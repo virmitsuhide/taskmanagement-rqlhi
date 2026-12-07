@@ -698,7 +698,12 @@ CREATE TABLE public.ekstra_peserta_luar (
   halaman integer,
   catatan text DEFAULT ''::text NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
-  updated_at timestamp with time zone DEFAULT now() NOT NULL
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  koreksi_tahsin_at timestamp with time zone,
+  tahfidz_surat_id smallint,
+  tahfidz_ayat_dari smallint,
+  tahfidz_ayat_ke smallint,
+  koreksi_tahfidz_at timestamp with time zone
 );
 
 CREATE TABLE public.ekstra_setoran_luar (
@@ -2394,6 +2399,9 @@ ALTER TABLE public.jilid_promotions ADD CONSTRAINT jilid_promotions_source_ujian
 ALTER TABLE public.jilid_promotions ADD CONSTRAINT jilid_promotions_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
 ALTER TABLE public.jilid_promotions ADD CONSTRAINT jilid_promotions_to_jilid_id_fkey FOREIGN KEY (to_jilid_id) REFERENCES jilid_levels(id) ON DELETE RESTRICT;
 ALTER TABLE public.juz_progress ADD CONSTRAINT juz_progress_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
+ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_ayat_dari_check CHECK (((tahfidz_ayat_dari IS NULL) OR (tahfidz_ayat_dari >= 1)));
+ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_ayat_ke_check CHECK (((tahfidz_ayat_ke IS NULL) OR (tahfidz_ayat_ke >= 1)));
+ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_surat_id_check CHECK (((tahfidz_surat_id IS NULL) OR ((tahfidz_surat_id >= 1) AND (tahfidz_surat_id <= 114))));
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_promoted_by_fkey FOREIGN KEY (promoted_by) REFERENCES teachers(id) ON DELETE SET NULL;
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_source_log_id_fkey FOREIGN KEY (source_log_id) REFERENCES tahfidz_logs(id) ON DELETE CASCADE;
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;

@@ -11,7 +11,10 @@ import { FormSlotEkstra } from '@/components/ekstra/FormEkstra'
 import { AksiPesertaEkstra } from '@/components/ekstra/AksiPesertaEkstra'
 import { TambahPesertaEkstra } from '@/components/ekstra/TambahPesertaEkstra'
 import { PitaHalaqohNonaktif } from '@/components/ekstra/StatusHalaqohEkstra'
-import { getPesertaLuar } from '@/lib/data/ekstra-luar'
+import { getMetodeLuar, getPesertaLuar } from '@/lib/data/ekstra-luar'
+import { getInfoSurat } from '@/lib/data/nama-surat'
+import { UbahCapaianLuar } from '@/components/ekstra/UbahCapaianLuar'
+import type { SuratLuar } from '@/components/ekstra/SetorLuarEkstra'
 import { Panel } from '@/components/dashboard/kit'
 import { bolehGuruEkstra, getCalonSiswa, getDataEkstra, getGuruEkstra, getHalaqohEkstra, HARI_PENDEK, hariIniWIB, labelSlot, nomorWa, rupiah, type StatusHadirEkstra } from '@/lib/data/ekstra'
 import { cn } from '@/lib/utils'
@@ -60,9 +63,17 @@ export default async function DetailHalaqohEkstraPage({ params }: { params: Prom
 
   // Peserta non-LHI (0122): posisi & setoran dari data peserta ekstra sendiri.
   const awalBulan = `${hariIniWIB().slice(0, 7)}-01`
-  const { peserta: luar } = await getPesertaLuar(peserta.filter(p => p.asal !== 'lhi').map(p => p.id), awalBulan)
+  const idLuar = peserta.filter(p => p.asal !== 'lhi').map(p => p.id)
+  const [{ peserta: luar }, metodeLuar, infoSurat] = await Promise.all([
+    getPesertaLuar(idLuar, awalBulan),
+    idLuar.length ? getMetodeLuar() : Promise.resolve([]),
+    idLuar.length ? getInfoSurat() : Promise.resolve(new Map<number, { name_latin: string; total_ayat: number }>()),
+  ])
+  const suratLuar: SuratLuar[] = [...infoSurat.entries()].sort((a, b) => a[0] - b[0]).map(([id, s]) => ({ id, nama: s.name_latin, ayat: s.total_ayat }))
 
   const j = slot.jenis
+  // Bidang 'materi' tidak punya capaian bacaan/hafalan.
+  const bidang = j?.bidang
   const bulan = labelBulanIni()
   const lhi = peserta.filter(p => p.asal === 'lhi').length
   const nHadir = peserta.reduce((n, p) => n + p.hadir, 0)
@@ -163,13 +174,22 @@ export default async function DetailHalaqohEkstraPage({ params }: { params: Prom
                         ) : p.asal !== 'lhi' && luar.get(p.id) ? (
                           <>
                             <p className="font-bold">{luar.get(p.id)!.setoran.length + luar.get(p.id)!.setoranTahfidz.length} setoran</p>
-                            <p className="text-muted-foreground">Tahsin: {luar.get(p.id)!.teksPosisi}</p>
-                            {luar.get(p.id)!.posisiTahfidz && <p className="text-muted-foreground">Hafalan: {luar.get(p.id)!.posisiTahfidz}</p>}
+                            <p className="text-muted-foreground">Tahsin: {luar.get(p.id)!.teksPosisi}{luar.get(p.id)!.dikoreksi.tahsin && <Koreksi />}</p>
+                            {luar.get(p.id)!.posisiTahfidz && <p className="text-muted-foreground">Hafalan: {luar.get(p.id)!.posisiTahfidz}{luar.get(p.id)!.dikoreksi.tahfidz && <Koreksi />}</p>}
                           </>
                         ) : <p className="text-muted-foreground">{p.asal === 'lhi' ? 'Tautkan dulu untuk mencatat setoran' : 'Belum ada setoran'}</p>}
                       </div>
                       <AksiPesertaEkstra id={p.id} nama={p.nama_anak} tujuan={tujuan} guruLain={guruLain} calon={calon.get(p.id) ?? null} />
                     </div>
+                    {p.asal !== 'lhi' && bidang !== 'materi' && (
+                      <div className="md:col-span-3">
+                        <UbahCapaianLuar bookingId={p.id} nama={p.nama_anak}
+                          posisi={luar.get(p.id)?.posisi ?? { method_id: null, jilid_id: null, halaman: null }}
+                          tahfidz={luar.get(p.id)?.tahfidz ?? null}
+                          metode={metodeLuar} surat={suratLuar}
+                          tampilTahsin={bidang !== 'tahfidz'} tampilTahfidz={bidang !== 'tahsin'} />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -236,6 +256,11 @@ export default async function DetailHalaqohEkstraPage({ params }: { params: Prom
 /** 'September 2026' menurut WIB — bulan yang dipakai kehadiran & setoran di atas. */
 function labelBulanIni(): string {
   return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date())
+}
+
+/** Penanda posisi yang ditetapkan koordinator lewat Ubah capaian, bukan dari setoran. */
+function Koreksi() {
+  return <span className="ml-1 rounded bg-info-wash px-1 py-px text-[10px] font-semibold text-info" title="Ditetapkan koordinator lewat Ubah capaian">koreksi koor</span>
 }
 
 function Angka({ nilai, label, kelas }: { nilai: string; label: string; kelas?: string }) {

@@ -589,6 +589,53 @@ export async function simpanSetoranTahfidzLuarAction(slotId: string, bookingId: 
   return { success: true }
 }
 
+/**
+ * Koordinator menetapkan capaian peserta non-LHI (0133) — mis. salah tempat
+ * atau pindahan dari lembaga lain. Disimpan sebagai koreksi di data peserta,
+ * bukan setoran, jadi jumlah setoran & laporan tidak bertambah. Setoran guru
+ * sesudahnya melanjutkan dari posisi baru ini. Bagian yang null tidak diubah.
+ */
+export async function ubahCapaianLuarAction(bookingId: string, isi: {
+  tahsin: { jilid_id: string; halaman: number | null } | null
+  tahfidz: { surat_id: number; ayat_dari: number; ayat_ke: number } | null
+}): Promise<Hasil> {
+  const k = await koordinator()
+  if ('error' in k) return { error: k.error }
+  if (!isi.tahsin && !isi.tahfidz) return { error: 'Tidak ada yang diubah.' }
+  const supabase = createServerClient()
+  const kini = new Date().toISOString()
+  const ubah: Record<string, unknown> = { updated_at: kini }
+
+  if (isi.tahsin) {
+    const { data: j } = await supabase.from('jilid_levels')
+      .select('id, method_id, total_pages, is_terminal, metode:tahsin_methods(name)').eq('id', isi.tahsin.jilid_id).maybeSingle()
+    const jilid = j as { id: string; method_id: string; total_pages: number | null; is_terminal: boolean; metode: { name: string } | null } | null
+    if (!jilid || jilid.is_terminal) return { error: 'Pilih jilid / tahap bacaan.' }
+    if (metodeNonSiswa([{ name: jilid.metode?.name ?? '' }]).length === 0) return { error: `Metode peserta non-LHI: ${METODE_NON_SISWA.join(', ')}.` }
+    const batas = jilid.total_pages ?? 604
+    const h = isi.tahsin.halaman
+    if (h !== null && (!Number.isInteger(h) || h < 1 || h > batas)) return { error: `Halaman 1–${batas}.` }
+    if (jilid.total_pages && h === null) return { error: 'Isi halaman jilidnya.' }
+    Object.assign(ubah, { method_id: jilid.method_id, jilid_id: jilid.id, halaman: h, koreksi_tahsin_at: kini })
+  }
+
+  if (isi.tahfidz) {
+    const { surat_id, ayat_dari: dari, ayat_ke: ke } = isi.tahfidz
+    const { data: s } = await supabase.from('surat_master').select('total_ayat').eq('id', surat_id).maybeSingle()
+    const total = (s as { total_ayat: number } | null)?.total_ayat
+    if (!total) return { error: 'Pilih surat hafalan.' }
+    if (!Number.isInteger(dari) || !Number.isInteger(ke) || dari < 1 || ke < dari || ke > total) return { error: `Ayat 1–${total}, dan ayat akhir tidak sebelum ayat awal.` }
+    Object.assign(ubah, { tahfidz_surat_id: surat_id, tahfidz_ayat_dari: dari, tahfidz_ayat_ke: ke, koreksi_tahfidz_at: kini })
+  }
+
+  const p = await pastikanPesertaLuar(bookingId)
+  if ('error' in p) return { error: p.error }
+  const { error } = await supabase.from('ekstra_peserta_luar').update(ubah).eq('id', p.id)
+  if (error) return { error: error.code === '42703' || error.code === 'PGRST204' ? 'Fitur Ubah capaian belum aktif. Minta admin menjalankan migrasi 0133 lebih dulu.' : 'Gagal menyimpan capaian.' }
+  segarkan()
+  return { success: true }
+}
+
 /** Hapus setoran peserta luar — oleh guru yang mencatatnya / pengampu halaqohnya, atau koordinator. */
 export async function hapusSetoranLuarAction(id: string, jenis: 'tahsin' | 'tahfidz' = 'tahsin'): Promise<Hasil> {
   const supabase = createServerClient()
