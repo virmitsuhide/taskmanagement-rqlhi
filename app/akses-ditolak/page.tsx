@@ -3,7 +3,7 @@ import { Home, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { getSession } from '@/lib/auth/session'
 import { getTeacherSession } from '@/lib/auth/teacher-session'
-import { DEFAULT_DASHBOARD, ROLE_LABELS } from '@/lib/auth/permissions'
+import { berandaPengurus, ROLE_LABELS } from '@/lib/auth/permissions'
 
 export const metadata = { title: 'Tidak punya akses — RQ LHI' }
 
@@ -23,7 +23,7 @@ export default async function AksesDitolakPage({ searchParams }: PageProps) {
   const [pengurus, guru] = await Promise.all([getSession(), getTeacherSession().catch(() => null)])
 
   const akun = pengurus
-    ? { nama: pengurus.displayName, peran: ROLE_LABELS[pengurus.role] ?? pengurus.role, beranda: `/dashboard/${DEFAULT_DASHBOARD[pengurus.role]}` }
+    ? { nama: pengurus.displayName, peran: ROLE_LABELS[pengurus.role] ?? pengurus.role, beranda: berandaPengurus(pengurus.role) }
     : guru
       ? { nama: guru.fullName, peran: 'Guru', beranda: '/guru' }
       : null

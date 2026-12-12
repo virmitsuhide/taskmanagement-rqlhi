@@ -1,0 +1,144 @@
+/**
+ * Membangun bank soal PKG dari Excel final Kepala RQ.
+ *
+ *     npx tsx scripts/pkg-bank-dari-excel.ts
+ *
+ * Masukan : docs/pkg-2026/final/BOBOT_PKG_final.xlsx  (teks soal, rubrik A–E, penilai)
+ *           docs/pkg-2026/v3/bank-item-pkg-2026-v3.json (kerangka: kelompok, rapor, bukti, catatan)
+ * Keluaran: docs/pkg-2026/bank-item-pkg-2026.json      (sumber `npm run seed:pkg`)
+ *
+ * Teks soal & rubrik SELALU diambil dari Excel; JSON v3 hanya menyumbang
+ * metadata yang tidak ada di Excel. Butir yang ada di v3 tapi tidak di Excel
+ * dibuang, butir baru di Excel (mis. GN01–GN05 Dukungan Ekstra RQ) ditambahkan.
+ */
+import XLSX from 'xlsx'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const DIR = resolve(process.cwd(), 'docs/pkg-2026')
+const wb = XLSX.readFile(resolve(DIR, 'final/BOBOT_PKG_final.xlsx'))
+const v3 = JSON.parse(readFileSync(resolve(DIR, 'v3/bank-item-pkg-2026-v3.json'), 'utf8'))
+
+type Baris = string[]
+const baris = (sheet: string): Baris[] =>
+  (XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, blankrows: false, defval: '' }) as unknown[][])
+    .map(r => r.map(v => String(v ?? '').trim()))
+    // Kolom A selalu kosong (sengaja dijadikan margin): mulai dari kolom B.
+    .map(r => (r[0] === '' ? r.slice(1) : r))
+
+interface Soal { kode: string; teks: string; rubrik: string[]; penilai: string[] | null; sumber: string | null }
+const soal = new Map<string, Soal>()
+const TIPE = /^(K|KO|E|P|S)(\s*,\s*(K|KO|E|P|S))*$/
+
+/** Baris soal: kolom A nomor, B teks, C–G rubrik A–E, H "KODE • penilai • sumber". */
+function bacaSoal(r: Baris, kodeCadangan?: string): Soal | null {
+  if (!/^\d+$/.test(r[0]) || !r[1]) return null
+  const h = r[7] ? r[7].split('•').map(s => s.trim()) : []
+  const kode = h[0] && /^[A-Z]{1,4}\d{2}[A-Za-z]?$/.test(h[0]) ? h[0] : kodeCadangan
+  if (!kode) return null
+  const penilai = h[1] && TIPE.test(h[1]) ? h[1].split(',').map(s => s.trim()) : null
+  return { kode, teks: r[1].replace(/\s+/g, ' ').trim(), rubrik: r.slice(2, 7), penilai, sumber: h.slice(2).join(' • ') || null }
+}
+
+for (const nama of wb.SheetNames.slice(2)) {
+  let bagian = ''
+  for (const r of baris(nama)) {
+    const judul = r[0].toLowerCase()
+    if (!/^\d+$/.test(r[0]) && r[0]) {
+      if (judul.startsWith('pertanyaan internal')) bagian = 'internal'
+      else if (judul.startsWith('pertanyaan eksternal')) bagian = 'eksternal'
+      else if (judul.startsWith('c. inisiatif')) bagian = 'umum'
+      continue
+    }
+    // Tab bendahara tidak mencantumkan kode: dinomori menurut bagiannya.
+    let cadangan: string | undefined
+    if (nama.startsWith('bendahara')) {
+      const n = r[0].padStart(2, '0')
+      cadangan = bagian === 'internal' ? `BD${n}` : bagian === 'eksternal' ? `EBD${n}` : undefined
+    }
+    const s = bacaSoal(r, cadangan)
+    if (s && !soal.has(s.kode)) soal.set(s.kode, s)
+  }
+}
+
+// Kelompok eksternal Bendahara mengikuti baris bobot di bawah tiap soal (×6 = KQ, ×8 = perilaku).
+const kelompokEbd = new Map<string, string>()
+{
+  const rs = baris(wb.SheetNames.find(n => n.startsWith('bendahara'))!)
+  let eks = false
+  for (let i = 0; i < rs.length; i++) {
+    if (rs[i][0].toLowerCase().startsWith('pertanyaan eksternal')) eks = true
+    if (eks && /^\d+$/.test(rs[i][0]) && Number(rs[i][0]) <= 9) {
+      const bobot = rs[i + 1]?.[1] ?? ''
+      kelompokEbd.set(`EBD${rs[i][0].padStart(2, '0')}`, /perilaku/i.test(bobot) ? 'PERILAKU_EKSTERNAL' : 'KQ_EKSTERNAL')
+    }
+  }
+}
+
+const HURUF = ['A', 'B', 'C', 'D', 'E']
+function rubrik(kode: string, teks: string[]) {
+  // Amalan Yaumiyah Bendahara: empat tingkat S/Sr/K/T bernilai 4–1, tanpa E.
+  if (kode.startsWith('MYB')) {
+    return teks.slice(0, 4).map((d, n) => ({ huruf: HURUF[n], skor: 4 - n, deskriptor: d }))
+  }
+  return teks.map((d, n) => ({ huruf: HURUF[n], skor: 4 - n, deskriptor: d }))
+}
+
+const SEMUA_RAPOR = ['SM', 'KK', 'BD', 'KU', 'KE', 'HM', 'GR']
+const lama = new Map<string, Record<string, unknown>>(v3.item.map((i: Record<string, unknown>) => [i.kode as string, i]))
+const item: Record<string, unknown>[] = []
+const dipakai = new Set<string>()
+
+for (const it of v3.item as Record<string, unknown>[]) {
+  const kode = it.kode as string
+  // KB01M (manajemen) memakai teks KB01; varian MY01b memakai baris "awal waktu" di Excel.
+  const s = soal.get(kode) ?? (kode === 'KB01M' ? soal.get('KB01') : undefined)
+  if (!s) { console.warn(`× ${kode} tidak ada di Excel — dibuang`); continue }
+  dipakai.add(s.kode)
+  const baru: Record<string, unknown> = { ...it, teks: s.teks, rubrik: rubrik(kode, s.rubrik) }
+  // Penilai dari Excel bila tercantum, kecuali KB01/KB01M yang dibedakan per rapor di v3.
+  if (s.penilai && !kode.startsWith('KB01')) baru.penilai = s.penilai
+  if (kode.startsWith('EBD')) baru.kelompok = kelompokEbd.get(kode) ?? it.kelompok
+  // Sumber data di Excel lebih baru dari v3 (mis. DS01 kini Jan–Nov).
+  if (s.sumber) baru.sumber_data = s.sumber
+  item.push(baru)
+}
+
+// Butir baru dari Excel yang belum ada di v3.
+for (const s of soal.values()) {
+  if (dipakai.has(s.kode) || lama.has(s.kode)) continue
+  if (s.kode.startsWith('GN')) {
+    item.push({
+      kode: s.kode, kelompok: 'KQ_MENGAJAR', peran: 'GN', rapor: ['GR'], teks: s.teks,
+      bukti: 'Masukan Koordinator Ekstra, data pendaftar ekstra, laporan orang tua',
+      sumber_data: s.sumber, penilai: s.penilai ?? ['K', 'KO', 'P', 'S'], bobot: 1, varian_gender: null,
+      metode: 'dinilai', catatan: 'Dukungan terhadap Ekstra RQ — pengganti blok Guru Ekstra bagi guru yang tidak mengampu ekstra.',
+      rubrik: rubrik(s.kode, s.rubrik),
+    })
+    console.log(`+ ${s.kode} ditambahkan`)
+  } else if (!['IN01', 'IN02', 'IN03', 'IN04', 'KS01', 'KS02', 'TJ01', 'TJ02'].includes(s.kode)) {
+    console.warn(`? ${s.kode} ada di Excel tapi tak punya tempat di kerangka — dilewati`)
+  }
+}
+
+// Urutan: GN tepat sesudah GE.
+const urut = (k: string) => k.startsWith('GN') ? item.findIndex(i => String(i.kode).startsWith('GK')) - 0.5 : item.findIndex(i => i.kode === k)
+item.sort((a, b) => urut(a.kode as string) - urut(b.kode as string))
+
+const peran = [...v3.peran]
+if (!peran.some((p: { kode: string }) => p.kode === 'GN')) {
+  const n = peran.findIndex((p: { kode: string }) => p.kode === 'GK')
+  peran.splice(n, 0, { kode: 'GN', nama: 'Dukungan terhadap Ekstra RQ', user_role_terkait: [], penilai_eksternal: '-' })
+}
+
+const kelompok = v3.kelompok.map((k: Record<string, unknown>) => k.kode === 'KQ_MENGAJAR'
+  ? { ...k, nama: 'Kualitas — pekerjaan guru (rata-rata modul: Qur\'an, Ekstra/Dukungan Ekstra, Gukar)' } : k)
+
+const bank = {
+  ...v3, versi: 'PKG-2026-final', kelompok, peran, item,
+  sumber: 'BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)',
+  modul_guru: { GQ: 'Guru Qur\'an reguler', GE: 'Guru Ekstra', GN: 'Dukungan terhadap Ekstra RQ', GK: 'Mentor Qur\'an gukar' },
+}
+for (const r of item) if (!(r.rapor as string[])?.length) r.rapor = SEMUA_RAPOR
+writeFileSync(resolve(DIR, 'bank-item-pkg-2026.json'), JSON.stringify(bank, null, 2) + '\n')
+console.log(`${item.length} butir, ${peran.length} peran → docs/pkg-2026/bank-item-pkg-2026.json`)

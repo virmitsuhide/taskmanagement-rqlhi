@@ -37,6 +37,8 @@ const ADMIN_PREFIXES = [
   '/ekstra',
   // Tahsin Rekomendasi SDIT (0115) — Koor SD; analitik juga Kumik & Kepala RQ.
   '/tahsin-rekomendasi',
+  // PKG tahunan (0129): Kepala RQ mengelola, pengurus/penilai BPH mengisi.
+  '/pkg',
 ]
 
 /** Halaman publik yang kebetulan berawalan sama dengan route pengurus. */
@@ -134,6 +136,14 @@ export async function proxy(request: NextRequest) {
   // '/profil' juga mencocokkan '/profil-guru' — halaman publik daftar guru
   // (dan pintu booking ekstra). Dikecualikan tegas, bukan dengan mengubah
   // cara pencocokan semua awalan.
+  // Penilai BPH di wilayah yang menjaga dirinya sendiri (bukan ADMIN_PREFIXES).
+  if (BATAS_BPH.some(p => pathname === p || pathname.startsWith(`${p}/`))) {
+    const t = request.cookies.get('rqlhi-session')?.value
+    const payload = t ? await verifyToken(t) : null
+    if (payload && ROLE_BPH.includes(payload.role as string)) return NextResponse.redirect(new URL('/pkg/isi', request.url))
+    return NextResponse.next()
+  }
+
   const isAdminProtected = ADMIN_PREFIXES.some(p => pathname.startsWith(p)) && !PUBLIK.some(p => pathname === p || pathname.startsWith(`${p}/`))
   if (!isAdminProtected) return NextResponse.next()
 
@@ -147,10 +157,25 @@ export async function proxy(request: NextRequest) {
   if (payload.role === 'admin' && !BOLEH_ADMIN.some(p => pathname === p || pathname.startsWith(`${p}/`))) {
     return NextResponse.redirect(new URL('/dashboard/admin', request.url))
   }
+  if (ROLE_BPH.includes(payload.role as string) && !BOLEH_BPH.some(p => pathname === p || pathname.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL('/pkg/isi', request.url))
+  }
   return perpanjang(lanjut(request), 'rqlhi-session', payload)
 }
 
 const BOLEH_ADMIN = ['/dashboard/admin', '/profil']
+
+/**
+ * Penilai BPH (bph_sdm/bph_keu/bph_kur/bph_humas, 0131 & 0132) dan Kepala Sekolah
+ * (kepsek_sd/kepsek_smp, 0134) ber-fitur tunggal: hanya tugas
+ * PKG dan profil (ganti password). Berlaku di semua wilayah pengurus yang dijaga
+ * proxy — BATAS_BPH melengkapi ADMIN_PREFIXES dengan modul yang menjaga dirinya
+ * sendiri di halaman (keuangan, kpi, akun, …), supaya akun ini tak tergantung
+ * pada tiap halaman mengingat menolaknya.
+ */
+const ROLE_BPH = ['bph_sdm', 'bph_keu', 'bph_kur', 'bph_humas', 'kepsek_sd', 'kepsek_smp']
+const BOLEH_BPH = ['/pkg/isi', '/profil']
+const BATAS_BPH = ['/akun', '/backup', '/keuangan', '/kpi', '/pengurus', '/program', '/rapor-quran', '/riyadhoh', '/tahun-ajaran', '/tugas-rutin']
 
 export const config: ProxyConfig = {
   matcher: [
@@ -175,6 +200,17 @@ export const config: ProxyConfig = {
     '/target-bulanan/:path*',
     '/panduan-guru/:path*',
     '/pembaruan/:path*',
+    '/pkg/:path*',
+    '/akun/:path*',
+    '/backup/:path*',
+    '/keuangan/:path*',
+    '/kpi/:path*',
+    '/pengurus/:path*',
+    '/program/:path*',
+    '/rapor-quran/:path*',
+    '/riyadhoh/:path*',
+    '/tahun-ajaran/:path*',
+    '/tugas-rutin/:path*',
     '/guru/:path*',
   ],
 }

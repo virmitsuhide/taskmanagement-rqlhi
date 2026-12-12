@@ -9,6 +9,10 @@ import { COOKIE_SIDEBAR_CIUT } from './sidebar-ciut-cookie'
 import { PaletPerintah } from './PaletPerintah'
 import { canViewChangelog } from '@/lib/auth/permissions'
 import { getTerbaruChangelog } from '@/lib/data/changelog'
+import { canManagePkg } from '@/lib/auth/permissions'
+import { getDaftarPeriode } from '@/lib/data/pkg'
+import { labelMenuPkg } from '@/lib/pkg/menu'
+import { hitungTugasMenunggu, identitasDari } from '@/lib/data/pkg-saya'
 
 interface Props {
   children: React.ReactNode
@@ -22,12 +26,18 @@ export async function AppShell({ children }: Props) {
   // menempel di navigasi yang ikut ke mana pun, dan pemberitahuan yang hanya
   // muncul di halaman KPI hanya akan sampai kepada orang yang memang sudah
   // membuka halaman KPI.
-  const [menungguKoor, bandingMenunggu, kue, terbaruPembaruan] = await Promise.all([
+  const [menungguKoor, bandingMenunggu, kue, terbaruPembaruan, menuPkg] = await Promise.all([
     hitungMenungguKoordinator(session.role),
     hitungBandingMenunggu(session.role),
     cookies(),
     // Titik merah menu Pembaruan Sistem — dibandingkan dengan penanda dibaca di peramban.
     canViewChangelog(session.role) ? getTerbaruChangelog('pengurus') : Promise.resolve(null),
+    // Menu PKG hanya ada selama periodenya berjalan — satu kali setahun.
+    // Kepala RQ: selalu (mengelola). Pengurus lain: hanya bila ada penilaian PKG yang ditugaskan.
+    canManagePkg(session.role)
+      ? getDaftarPeriode().then(d => labelMenuPkg(d, new Date())).then(nama => (nama ? { label: nama, href: '/pkg' } : null)).catch(() => null)
+      : identitasDari('user', session.userId, session.displayName).then(hitungTugasMenunggu)
+          .then(t => (t ? { label: t.nama, href: '/pkg/isi', menunggu: t.menunggu } : null)).catch(() => null),
   ])
   const lencanaKpi = { publikasi: menungguKoor, banding: bandingMenunggu }
 
@@ -49,6 +59,7 @@ export async function AppShell({ children }: Props) {
           username={session.username}
           lencanaKpi={lencanaKpi}
           terbaruPembaruan={terbaruPembaruan}
+          menuPkg={menuPkg}
           ciutAwal={kue.get(COOKIE_SIDEBAR_CIUT)?.value === '1'}
         />
       </div>
@@ -58,6 +69,7 @@ export async function AppShell({ children }: Props) {
         username={session.username}
         lencanaKpi={lencanaKpi}
         terbaruPembaruan={terbaruPembaruan}
+        menuPkg={menuPkg}
       />
       <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto pb-16 md:pb-0 outline-none print:overflow-visible print:pb-0">
         {children}

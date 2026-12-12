@@ -54,7 +54,7 @@ CREATE TYPE public.task_source AS ENUM ('rapat', 'mandiri', 'home_publik', 'huma
 CREATE TYPE public.task_status AS ENUM ('todo', 'in_progress', 'problem', 'submitted', 'done', 'returned');
 CREATE TYPE public.task_weight AS ENUM ('easy', 'medium', 'hard');
 CREATE TYPE public.teacher_employment AS ENUM ('tetap_yayasan', 'kontrak_yayasan', 'kontrak_rq');
-CREATE TYPE public.user_role AS ENUM ('kepala_rq', 'kumik', 'sdm', 'bendahara', 'koor_ekstra', 'koor_sd', 'koor_smp', 'humas', 'div_training', 'new_squad', 'koor_qulssd', 'div_quran_bpa', 'div_quran_bpi', 'admin', 'koor_tpait', 'koor_sdjuara', 'koor_sma');
+CREATE TYPE public.user_role AS ENUM ('kepala_rq', 'kumik', 'sdm', 'bendahara', 'koor_ekstra', 'koor_sd', 'koor_smp', 'humas', 'div_training', 'new_squad', 'koor_qulssd', 'div_quran_bpa', 'div_quran_bpi', 'admin', 'koor_tpait', 'koor_sdjuara', 'koor_sma', 'bph_sdm', 'bph_keu', 'bph_kur', 'bph_humas', 'kepsek_sd', 'kepsek_smp');
 
 -- ─── Sequence ──────────────────────────────────────────────────────────────
 
@@ -441,25 +441,38 @@ CREATE OR REPLACE FUNCTION public.upsert_juz_progress_from_tahfidz()
 AS $function$
 DECLARE
   r record;
+  n integer;
 BEGIN
   IF NEW.kind NOT IN ('ziyadah', 'hafalan_baru') OR NEW.ayat_dari IS NULL OR NEW.ayat_ke IS NULL THEN
     RETURN NEW;
   END IF;
 
+  -- Juz yang disentuh setoran ini.
   FOR r IN
-    SELECT b.juz,
-           GREATEST(NEW.ayat_dari, CASE WHEN b.mulai_surat = NEW.surat_id THEN b.mulai_ayat ELSE 1 END) AS dari,
-           LEAST(NEW.ayat_ke, CASE WHEN b.selesai_surat = NEW.surat_id THEN b.selesai_ayat ELSE NEW.ayat_ke END) AS ke
+    SELECT b.juz, b.mulai_surat, b.mulai_ayat, b.selesai_surat, b.selesai_ayat
       FROM batas_juz b
      WHERE (b.mulai_surat, b.mulai_ayat) <= (NEW.surat_id, NEW.ayat_ke)
        AND (b.selesai_surat, b.selesai_ayat) >= (NEW.surat_id, NEW.ayat_dari)
   LOOP
-    IF r.ke >= r.dari THEN
+    -- Ayat berbeda dari SELURUH ziyadah anak ini yang jatuh di juz r.
+    SELECT count(DISTINCT (l.surat_id, a))::int INTO n
+      FROM tahfidz_logs l
+      CROSS JOIN LATERAL generate_series(
+        GREATEST(l.ayat_dari, CASE WHEN r.mulai_surat = l.surat_id THEN r.mulai_ayat ELSE 1 END),
+        LEAST(l.ayat_ke, CASE WHEN r.selesai_surat = l.surat_id THEN r.selesai_ayat ELSE l.ayat_ke END)
+      ) AS a
+     WHERE l.student_id = NEW.student_id
+       AND l.kind IN ('ziyadah', 'hafalan_baru')
+       AND l.ayat_dari IS NOT NULL AND l.ayat_ke IS NOT NULL
+       AND (r.mulai_surat, r.mulai_ayat) <= (l.surat_id, l.ayat_ke)
+       AND (r.selesai_surat, r.selesai_ayat) >= (l.surat_id, l.ayat_dari);
+
+    IF n > 0 THEN
       INSERT INTO juz_progress (student_id, juz_number, ayat_hafal, last_setoran_at, updated_at)
-      VALUES (NEW.student_id, r.juz, r.ke - r.dari + 1, now(), now())
+      VALUES (NEW.student_id, r.juz, n, now(), now())
       ON CONFLICT (student_id, juz_number)
       DO UPDATE SET
-        ayat_hafal      = juz_progress.ayat_hafal + EXCLUDED.ayat_hafal,
+        ayat_hafal      = EXCLUDED.ayat_hafal,
         last_setoran_at = EXCLUDED.last_setoran_at,
         updated_at      = now();
     END IF;
@@ -750,7 +763,8 @@ CREATE TABLE public.ekstra_slot (
   hari_2 smallint,
   jam_mulai_2 time without time zone,
   jam_selesai_2 time without time zone,
-  tempat_2 text DEFAULT ''::text NOT NULL
+  tempat_2 text DEFAULT ''::text NOT NULL,
+  jadwal_tambahan jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 CREATE TABLE public.employees (
@@ -937,6 +951,21 @@ CREATE TABLE public.gukar_participants (
   status_pegawai gukar_status_pegawai,
   kategori_peran text DEFAULT ''::text NOT NULL,
   metode_id uuid
+);
+
+CREATE TABLE public.gukar_setoran (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  participant_id uuid NOT NULL,
+  tanggal date NOT NULL,
+  jilid_id uuid,
+  halaman smallint,
+  tahsin_surat smallint,
+  tahsin_ayat smallint,
+  tahfidz_surat smallint,
+  tahfidz_ayat smallint,
+  recorded_by uuid,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE public.guru_kartu_tersembunyi (
@@ -1283,6 +1312,164 @@ CREATE TABLE public.panduan_guru (
   file_size integer,
   diunggah_oleh uuid,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_hasil (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  peserta_id uuid NOT NULL,
+  nilai_akhir smallint NOT NULL,
+  predikat text DEFAULT ''::text NOT NULL,
+  lengkap boolean DEFAULT true NOT NULL,
+  rapor jsonb NOT NULL,
+  dikunci_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_input_kepala (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  peserta_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  skor smallint,
+  nilai_mentah text DEFAULT ''::text NOT NULL,
+  sumber text DEFAULT 'manual'::text NOT NULL,
+  catatan text DEFAULT ''::text NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_item (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  kode text NOT NULL,
+  kelompok text NOT NULL,
+  peran text,
+  teks text NOT NULL,
+  bukti text DEFAULT ''::text NOT NULL,
+  bobot numeric DEFAULT 1 NOT NULL,
+  metode text NOT NULL,
+  penilai text[] DEFAULT '{}'::text[] NOT NULL,
+  varian_gender text,
+  sumber_data text,
+  catatan text,
+  rubrik jsonb DEFAULT '[]'::jsonb NOT NULL,
+  urutan smallint DEFAULT 0 NOT NULL,
+  rapor text[] DEFAULT '{}'::text[] NOT NULL
+);
+
+CREATE TABLE public.pkg_jawaban (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  penugasan_id uuid NOT NULL,
+  item_id uuid NOT NULL,
+  skor smallint NOT NULL,
+  alasan text DEFAULT ''::text NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_kelompok (
+  periode_id uuid NOT NULL,
+  kode text NOT NULL,
+  komponen_sop text NOT NULL,
+  nama text NOT NULL,
+  poin_struktural numeric NOT NULL,
+  poin_guru numeric NOT NULL,
+  metode text NOT NULL,
+  gabung_multi_peran text DEFAULT '-'::text NOT NULL,
+  penilai text[] DEFAULT '{}'::text[] NOT NULL,
+  urutan smallint DEFAULT 0 NOT NULL,
+  komponen text DEFAULT ''::text NOT NULL
+);
+
+CREATE TABLE public.pkg_penugasan (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  peserta_id uuid NOT NULL,
+  penilai_jenis text NOT NULL,
+  penilai_id uuid NOT NULL,
+  tipe text NOT NULL,
+  lingkup text NOT NULL,
+  status text DEFAULT 'belum'::text NOT NULL,
+  dikirim_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_penyesuaian (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  peserta_id uuid NOT NULL,
+  kode text NOT NULL,
+  jumlah smallint DEFAULT 1 NOT NULL,
+  catatan text DEFAULT ''::text NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_peran (
+  periode_id uuid NOT NULL,
+  kode text NOT NULL,
+  nama text NOT NULL,
+  jenis text NOT NULL,
+  pengisi_ko text DEFAULT ''::text NOT NULL,
+  user_role_terkait text[] DEFAULT '{}'::text[] NOT NULL,
+  urutan smallint DEFAULT 0 NOT NULL
+);
+
+CREATE TABLE public.pkg_periode (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  tahun smallint NOT NULL,
+  nama text NOT NULL,
+  versi_bank text DEFAULT ''::text NOT NULL,
+  mulai date NOT NULL,
+  selesai date NOT NULL,
+  status text DEFAULT 'draft'::text NOT NULL,
+  buka_isi date,
+  tutup_isi date,
+  tutup_ko date,
+  cutoff_data date,
+  konfigurasi jsonb DEFAULT '{}'::jsonb NOT NULL,
+  final_at timestamp with time zone,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_persetujuan (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  peserta_id uuid NOT NULL,
+  dibagikan_at timestamp with time zone,
+  ttd_at timestamp with time zone,
+  ttd_oleh text,
+  keberatan text,
+  keberatan_at timestamp with time zone,
+  tanggapan text,
+  tanggapan_at timestamp with time zone,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE public.pkg_peserta (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  periode_id uuid NOT NULL,
+  pegawai_jenis text NOT NULL,
+  pegawai_id uuid NOT NULL,
+  user_id uuid,
+  nama text NOT NULL,
+  sapaan text,
+  porsi_mengajar jsonb DEFAULT '{}'::jsonb NOT NULL,
+  jabatan jsonb DEFAULT '[]'::jsonb NOT NULL,
+  status text DEFAULT 'aktif'::text NOT NULL,
+  catatan text DEFAULT ''::text NOT NULL,
+  created_at timestamp with time zone DEFAULT now() NOT NULL,
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  catatan_kalibrasi text DEFAULT ''::text NOT NULL,
+  rapor text[] DEFAULT '{}'::text[] NOT NULL,
+  lampiran text[] DEFAULT '{}'::text[] NOT NULL
+);
+
+CREATE TABLE public.pkg_refleksi_jawaban (
+  id uuid DEFAULT gen_random_uuid() NOT NULL,
+  penugasan_id uuid NOT NULL,
+  kode text NOT NULL,
+  jawaban text DEFAULT ''::text NOT NULL,
   updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
@@ -2034,7 +2221,6 @@ ALTER TABLE public.asrama_kelompok ADD CONSTRAINT asrama_kelompok_pkey PRIMARY K
 ALTER TABLE public.asrama_pengajuan_nonaktif ADD CONSTRAINT asrama_pengajuan_nonaktif_pkey PRIMARY KEY (id);
 ALTER TABLE public.batas_juz ADD CONSTRAINT batas_juz_pkey PRIMARY KEY (juz);
 ALTER TABLE public.changelog ADD CONSTRAINT changelog_pkey PRIMARY KEY (id);
-ALTER TABLE public.changelog ADD CONSTRAINT changelog_commit_sha_key UNIQUE (commit_sha);
 ALTER TABLE public.content_requests ADD CONSTRAINT content_requests_pkey PRIMARY KEY (id);
 ALTER TABLE public.drizzle_migrations ADD CONSTRAINT drizzle_migrations_pkey PRIMARY KEY (id);
 ALTER TABLE public.ekstra_booking ADD CONSTRAINT ekstra_booking_pkey PRIMARY KEY (id);
@@ -2058,6 +2244,7 @@ ALTER TABLE public.finance_trust_funds ADD CONSTRAINT finance_trust_funds_pkey P
 ALTER TABLE public.gukar_groups ADD CONSTRAINT gukar_groups_pkey PRIMARY KEY (id);
 ALTER TABLE public.gukar_monthly ADD CONSTRAINT gukar_monthly_pkey PRIMARY KEY (id);
 ALTER TABLE public.gukar_participants ADD CONSTRAINT gukar_participants_pkey PRIMARY KEY (id);
+ALTER TABLE public.gukar_setoran ADD CONSTRAINT gukar_setoran_pkey PRIMARY KEY (id);
 ALTER TABLE public.guru_kartu_tersembunyi ADD CONSTRAINT guru_kartu_tersembunyi_pkey PRIMARY KEY (teacher_id, ruang, kunci);
 ALTER TABLE public.halaqoh ADD CONSTRAINT halaqoh_pkey PRIMARY KEY (id);
 ALTER TABLE public.halaqoh_members ADD CONSTRAINT halaqoh_members_pkey PRIMARY KEY (halaqoh_id, student_id);
@@ -2084,6 +2271,18 @@ ALTER TABLE public.news_article_views_daily ADD CONSTRAINT news_article_views_da
 ALTER TABLE public.news_articles ADD CONSTRAINT news_articles_pkey PRIMARY KEY (id);
 ALTER TABLE public.notification_reads ADD CONSTRAINT notification_reads_pkey PRIMARY KEY (user_id, history_id);
 ALTER TABLE public.panduan_guru ADD CONSTRAINT panduan_guru_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_hasil ADD CONSTRAINT pkg_hasil_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_jawaban ADD CONSTRAINT pkg_jawaban_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_kelompok ADD CONSTRAINT pkg_kelompok_pkey PRIMARY KEY (periode_id, kode);
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_penyesuaian ADD CONSTRAINT pkg_penyesuaian_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_peran ADD CONSTRAINT pkg_peran_pkey PRIMARY KEY (periode_id, kode);
+ALTER TABLE public.pkg_periode ADD CONSTRAINT pkg_periode_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_persetujuan ADD CONSTRAINT pkg_persetujuan_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_peserta ADD CONSTRAINT pkg_peserta_pkey PRIMARY KEY (id);
+ALTER TABLE public.pkg_refleksi_jawaban ADD CONSTRAINT pkg_refleksi_jawaban_pkey PRIMARY KEY (id);
 ALTER TABLE public.private_notes ADD CONSTRAINT private_notes_pkey PRIMARY KEY (id);
 ALTER TABLE public.program_details ADD CONSTRAINT program_details_pkey PRIMARY KEY (slug);
 ALTER TABLE public.programs ADD CONSTRAINT programs_pkey PRIMARY KEY (id);
@@ -2136,6 +2335,7 @@ ALTER TABLE public.ujian_tahsin ADD CONSTRAINT ujian_tahsin_pkey PRIMARY KEY (id
 ALTER TABLE public.users ADD CONSTRAINT users_pkey PRIMARY KEY (id);
 ALTER TABLE public.verifikasi_riwayat_tahfidz ADD CONSTRAINT verifikasi_riwayat_tahfidz_pkey PRIMARY KEY (id);
 ALTER TABLE public.academic_terms ADD CONSTRAINT academic_terms_year_label_semester_key UNIQUE (year_label, semester);
+ALTER TABLE public.changelog ADD CONSTRAINT changelog_commit_sha_key UNIQUE (commit_sha);
 ALTER TABLE public.drizzle_migrations ADD CONSTRAINT drizzle_migrations_tag_key UNIQUE (tag);
 ALTER TABLE public.ekstra_materi ADD CONSTRAINT ekstra_materi_slot_id_tanggal_key UNIQUE (slot_id, tanggal);
 ALTER TABLE public.finance_accounts ADD CONSTRAINT finance_accounts_kind_slug_key UNIQUE (kind, slug);
@@ -2146,6 +2346,7 @@ ALTER TABLE public.finance_trust_funds ADD CONSTRAINT finance_trust_funds_slug_k
 ALTER TABLE public.gukar_groups ADD CONSTRAINT gukar_groups_term_id_name_key UNIQUE (term_id, name);
 ALTER TABLE public.gukar_monthly ADD CONSTRAINT gukar_monthly_participant_id_period_key UNIQUE (participant_id, period);
 ALTER TABLE public.gukar_participants ADD CONSTRAINT gukar_participants_group_id_full_name_key UNIQUE (group_id, full_name);
+ALTER TABLE public.gukar_setoran ADD CONSTRAINT gukar_setoran_participant_id_tanggal_key UNIQUE (participant_id, tanggal);
 ALTER TABLE public.halaqoh_sessions ADD CONSTRAINT halaqoh_sessions_halaqoh_id_day_of_week_start_time_key UNIQUE (halaqoh_id, day_of_week, start_time);
 ALTER TABLE public.jilid_levels ADD CONSTRAINT jilid_levels_method_id_order_num_key UNIQUE (method_id, order_num);
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_student_id_juz_number_key UNIQUE (student_id, juz_number);
@@ -2154,6 +2355,16 @@ ALTER TABLE public.kenaikan_riwayat ADD CONSTRAINT kenaikan_riwayat_term_id_stud
 ALTER TABLE public.kpi_monthly ADD CONSTRAINT kpi_monthly_guru_periode_unik UNIQUE (teacher_id, year, month);
 ALTER TABLE public.kurikulum_targets ADD CONSTRAINT kurikulum_targets_term_id_jenjang_tingkat_key UNIQUE (term_id, jenjang, tingkat);
 ALTER TABLE public.laporan_kurikulum ADD CONSTRAINT laporan_kurikulum_periode_key UNIQUE (periode);
+ALTER TABLE public.pkg_hasil ADD CONSTRAINT pkg_hasil_peserta_id_key UNIQUE (peserta_id);
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_peserta_id_item_id_key UNIQUE (peserta_id, item_id);
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_periode_id_kode_key UNIQUE (periode_id, kode);
+ALTER TABLE public.pkg_jawaban ADD CONSTRAINT pkg_jawaban_penugasan_id_item_id_key UNIQUE (penugasan_id, item_id);
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_peserta_id_penilai_jenis_penilai_id_tipe_ling_key UNIQUE (peserta_id, penilai_jenis, penilai_id, tipe, lingkup);
+ALTER TABLE public.pkg_penyesuaian ADD CONSTRAINT pkg_penyesuaian_peserta_id_kode_key UNIQUE (peserta_id, kode);
+ALTER TABLE public.pkg_periode ADD CONSTRAINT pkg_periode_tahun_key UNIQUE (tahun);
+ALTER TABLE public.pkg_persetujuan ADD CONSTRAINT pkg_persetujuan_peserta_id_key UNIQUE (peserta_id);
+ALTER TABLE public.pkg_peserta ADD CONSTRAINT pkg_peserta_periode_id_pegawai_jenis_pegawai_id_key UNIQUE (periode_id, pegawai_jenis, pegawai_id);
+ALTER TABLE public.pkg_refleksi_jawaban ADD CONSTRAINT pkg_refleksi_jawaban_penugasan_id_kode_key UNIQUE (penugasan_id, kode);
 ALTER TABLE public.programs ADD CONSTRAINT programs_slug_key UNIQUE (slug);
 ALTER TABLE public.sprint_goals ADD CONSTRAINT sprint_goals_satu_per_jabatan UNIQUE (sprint_id, jabatan);
 ALTER TABLE public.sprint_items ADD CONSTRAINT sprint_items_sekali_per_sprint UNIQUE (sprint_id, task_id);
@@ -2192,6 +2403,9 @@ ALTER TABLE public.ekstra_jenis ADD CONSTRAINT ekstra_jenis_kuota_check CHECK ((
 ALTER TABLE public.ekstra_materi ADD CONSTRAINT ekstra_materi_deskripsi_check CHECK ((length(btrim(deskripsi)) > 0));
 ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_halaman_check CHECK (((halaman IS NULL) OR ((halaman >= 1) AND (halaman <= 604))));
 ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_nama_check CHECK ((length(btrim(nama)) > 0));
+ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_ayat_dari_check CHECK (((tahfidz_ayat_dari IS NULL) OR (tahfidz_ayat_dari >= 1)));
+ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_ayat_ke_check CHECK (((tahfidz_ayat_ke IS NULL) OR (tahfidz_ayat_ke >= 1)));
+ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_surat_id_check CHECK (((tahfidz_surat_id IS NULL) OR ((tahfidz_surat_id >= 1) AND (tahfidz_surat_id <= 114))));
 ALTER TABLE public.ekstra_setoran_luar ADD CONSTRAINT ekstra_setoran_luar_baris_dari_check CHECK (((baris_dari IS NULL) OR ((baris_dari >= 1) AND (baris_dari <= 30))));
 ALTER TABLE public.ekstra_setoran_luar ADD CONSTRAINT ekstra_setoran_luar_baris_ke_check CHECK (((baris_ke IS NULL) OR ((baris_ke >= 1) AND (baris_ke <= 30))));
 ALTER TABLE public.ekstra_setoran_luar ADD CONSTRAINT ekstra_setoran_luar_halaman_check CHECK (((halaman IS NULL) OR ((halaman >= 1) AND (halaman <= 604))));
@@ -2201,6 +2415,7 @@ ALTER TABLE public.ekstra_setoran_tahfidz_luar ADD CONSTRAINT ekstra_setoran_tah
 ALTER TABLE public.ekstra_setoran_tahfidz_luar ADD CONSTRAINT ekstra_setoran_tahfidz_luar_jenis_check CHECK ((jenis = ANY (ARRAY['ziyadah'::text, 'murojaah'::text])));
 ALTER TABLE public.ekstra_slot ADD CONSTRAINT ekstra_slot_hari_check CHECK (((hari >= 1) AND (hari <= 7)));
 ALTER TABLE public.ekstra_slot ADD CONSTRAINT ekstra_slot_jadwal_2 CHECK ((((hari_2 IS NULL) AND (jam_mulai_2 IS NULL) AND (jam_selesai_2 IS NULL)) OR (((hari_2 >= 1) AND (hari_2 <= 7)) AND (jam_mulai_2 IS NOT NULL) AND (jam_selesai_2 > jam_mulai_2))));
+ALTER TABLE public.ekstra_slot ADD CONSTRAINT ekstra_slot_jadwal_tambahan_array CHECK (((jsonb_typeof(jadwal_tambahan) = 'array'::text) AND (jsonb_array_length(jadwal_tambahan) <= 13)));
 ALTER TABLE public.ekstra_slot ADD CONSTRAINT ekstra_slot_jam CHECK ((jam_selesai > jam_mulai));
 ALTER TABLE public.ekstra_slot ADD CONSTRAINT ekstra_slot_kuota_check CHECK (((kuota IS NULL) OR (kuota > 0)));
 ALTER TABLE public.employees ADD CONSTRAINT employees_suasana_gelap_check CHECK (((suasana_gelap IS NULL) OR (suasana_gelap = ANY (ARRAY['malam'::text, 'senja'::text, 'terang'::text]))));
@@ -2248,6 +2463,21 @@ ALTER TABLE public.meetings ADD CONSTRAINT meetings_notulen_status_check CHECK (
 ALTER TABLE public.news_articles ADD CONSTRAINT news_articles_status_check CHECK ((status = ANY (ARRAY['draf'::text, 'terbit'::text])));
 ALTER TABLE public.panduan_guru ADD CONSTRAINT panduan_guru_kategori_sah CHECK ((kategori = ANY (ARRAY['sop_kepegawaian'::text, 'sop_pembelajaran'::text, 'sop_keuangan'::text, 'dokumen'::text])));
 ALTER TABLE public.panduan_guru ADD CONSTRAINT panduan_guru_sasaran_sah CHECK ((sasaran = ANY (ARRAY['semua'::text, 'paud'::text, 'sd'::text, 'sd_juara'::text, 'smp'::text, 'sma'::text, 'quls_sd'::text])));
+ALTER TABLE public.pkg_hasil ADD CONSTRAINT pkg_hasil_nilai_akhir_check CHECK (((nilai_akhir >= 0) AND (nilai_akhir <= 100)));
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_skor_check CHECK (((skor >= 0) AND (skor <= 4)));
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_sumber_check CHECK ((sumber = ANY (ARRAY['manual'::text, 'usulan'::text])));
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_metode_check CHECK ((metode = ANY (ARRAY['dinilai'::text, 'input_kepala'::text, 'self'::text, 'eksternal'::text, 'input_kepala_self'::text])));
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_varian_gender_check CHECK ((varian_gender = ANY (ARRAY['L'::text, 'P'::text])));
+ALTER TABLE public.pkg_jawaban ADD CONSTRAINT pkg_jawaban_skor_check CHECK (((skor >= 0) AND (skor <= 4)));
+ALTER TABLE public.pkg_kelompok ADD CONSTRAINT pkg_kelompok_metode_check CHECK ((metode = ANY (ARRAY['dinilai'::text, 'input_kepala'::text, 'self'::text, 'eksternal'::text, 'input_kepala_self'::text])));
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_penilai_jenis_check CHECK ((penilai_jenis = ANY (ARRAY['teacher'::text, 'employee'::text, 'user'::text])));
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_status_check CHECK ((status = ANY (ARRAY['belum'::text, 'draf'::text, 'terkirim'::text])));
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_tipe_check CHECK ((tipe = ANY (ARRAY['K'::text, 'KO'::text, 'E'::text, 'P'::text, 'S'::text])));
+ALTER TABLE public.pkg_penyesuaian ADD CONSTRAINT pkg_penyesuaian_jumlah_check CHECK ((jumlah >= 0));
+ALTER TABLE public.pkg_peran ADD CONSTRAINT pkg_peran_jenis_check CHECK ((jenis = ANY (ARRAY['mengajar'::text, 'jabatan'::text])));
+ALTER TABLE public.pkg_periode ADD CONSTRAINT pkg_periode_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'isi'::text, 'kalibrasi'::text, 'final'::text])));
+ALTER TABLE public.pkg_peserta ADD CONSTRAINT pkg_peserta_pegawai_jenis_check CHECK ((pegawai_jenis = ANY (ARRAY['teacher'::text, 'employee'::text, 'user'::text])));
+ALTER TABLE public.pkg_peserta ADD CONSTRAINT pkg_peserta_status_check CHECK ((status = ANY (ARRAY['aktif'::text, 'dikecualikan'::text])));
 ALTER TABLE public.rapor_isian ADD CONSTRAINT rapor_isian_jenis_sah CHECK ((jenis = ANY (ARRAY['ats'::text, 'semester'::text])));
 ALTER TABLE public.rapor_templates ADD CONSTRAINT rapor_templates_jenis_sah CHECK ((jenis = ANY (ARRAY['ats'::text, 'semester'::text])));
 ALTER TABLE public.rapor_templates ADD CONSTRAINT rapor_templates_tingkat_masuk_akal CHECK ((tingkat_min <= tingkat_max));
@@ -2383,6 +2613,9 @@ ALTER TABLE public.gukar_monthly ADD CONSTRAINT gukar_monthly_participant_id_fke
 ALTER TABLE public.gukar_monthly ADD CONSTRAINT gukar_monthly_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES teachers(id) ON DELETE SET NULL;
 ALTER TABLE public.gukar_participants ADD CONSTRAINT gukar_participants_group_id_fkey FOREIGN KEY (group_id) REFERENCES gukar_groups(id) ON DELETE CASCADE;
 ALTER TABLE public.gukar_participants ADD CONSTRAINT gukar_participants_metode_id_fkey FOREIGN KEY (metode_id) REFERENCES tahsin_methods(id) ON DELETE SET NULL;
+ALTER TABLE public.gukar_setoran ADD CONSTRAINT gukar_setoran_jilid_id_fkey FOREIGN KEY (jilid_id) REFERENCES jilid_levels(id) ON DELETE SET NULL;
+ALTER TABLE public.gukar_setoran ADD CONSTRAINT gukar_setoran_participant_id_fkey FOREIGN KEY (participant_id) REFERENCES gukar_participants(id) ON DELETE CASCADE;
+ALTER TABLE public.gukar_setoran ADD CONSTRAINT gukar_setoran_recorded_by_fkey FOREIGN KEY (recorded_by) REFERENCES teachers(id) ON DELETE SET NULL;
 ALTER TABLE public.guru_kartu_tersembunyi ADD CONSTRAINT guru_kartu_tersembunyi_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES teachers(id) ON DELETE CASCADE;
 ALTER TABLE public.halaqoh ADD CONSTRAINT halaqoh_term_id_fkey FOREIGN KEY (term_id) REFERENCES academic_terms(id) ON DELETE RESTRICT;
 ALTER TABLE public.halaqoh ADD CONSTRAINT halaqoh_wali_teacher_id_fkey FOREIGN KEY (wali_teacher_id) REFERENCES teachers(id) ON DELETE SET NULL;
@@ -2399,9 +2632,6 @@ ALTER TABLE public.jilid_promotions ADD CONSTRAINT jilid_promotions_source_ujian
 ALTER TABLE public.jilid_promotions ADD CONSTRAINT jilid_promotions_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
 ALTER TABLE public.jilid_promotions ADD CONSTRAINT jilid_promotions_to_jilid_id_fkey FOREIGN KEY (to_jilid_id) REFERENCES jilid_levels(id) ON DELETE RESTRICT;
 ALTER TABLE public.juz_progress ADD CONSTRAINT juz_progress_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
-ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_ayat_dari_check CHECK (((tahfidz_ayat_dari IS NULL) OR (tahfidz_ayat_dari >= 1)));
-ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_ayat_ke_check CHECK (((tahfidz_ayat_ke IS NULL) OR (tahfidz_ayat_ke >= 1)));
-ALTER TABLE public.ekstra_peserta_luar ADD CONSTRAINT ekstra_peserta_luar_tahfidz_surat_id_check CHECK (((tahfidz_surat_id IS NULL) OR ((tahfidz_surat_id >= 1) AND (tahfidz_surat_id <= 114))));
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_promoted_by_fkey FOREIGN KEY (promoted_by) REFERENCES teachers(id) ON DELETE SET NULL;
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_source_log_id_fkey FOREIGN KEY (source_log_id) REFERENCES tahfidz_logs(id) ON DELETE CASCADE;
 ALTER TABLE public.juz_promotions ADD CONSTRAINT juz_promotions_student_id_fkey FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE;
@@ -2442,6 +2672,26 @@ ALTER TABLE public.news_articles ADD CONSTRAINT news_articles_author_id_fkey FOR
 ALTER TABLE public.notification_reads ADD CONSTRAINT notification_reads_history_id_fkey FOREIGN KEY (history_id) REFERENCES task_history(id) ON DELETE CASCADE;
 ALTER TABLE public.notification_reads ADD CONSTRAINT notification_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE;
 ALTER TABLE public.panduan_guru ADD CONSTRAINT panduan_guru_diunggah_oleh_fkey FOREIGN KEY (diunggah_oleh) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE public.pkg_hasil ADD CONSTRAINT pkg_hasil_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_hasil ADD CONSTRAINT pkg_hasil_peserta_id_fkey FOREIGN KEY (peserta_id) REFERENCES pkg_peserta(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_item_id_fkey FOREIGN KEY (item_id) REFERENCES pkg_item(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_input_kepala ADD CONSTRAINT pkg_input_kepala_peserta_id_fkey FOREIGN KEY (peserta_id) REFERENCES pkg_peserta(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_periode_id_kelompok_fkey FOREIGN KEY (periode_id, kelompok) REFERENCES pkg_kelompok(periode_id, kode) ON DELETE CASCADE;
+ALTER TABLE public.pkg_item ADD CONSTRAINT pkg_item_periode_id_peran_fkey FOREIGN KEY (periode_id, peran) REFERENCES pkg_peran(periode_id, kode) ON DELETE CASCADE;
+ALTER TABLE public.pkg_jawaban ADD CONSTRAINT pkg_jawaban_item_id_fkey FOREIGN KEY (item_id) REFERENCES pkg_item(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_jawaban ADD CONSTRAINT pkg_jawaban_penugasan_id_fkey FOREIGN KEY (penugasan_id) REFERENCES pkg_penugasan(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_kelompok ADD CONSTRAINT pkg_kelompok_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_penugasan ADD CONSTRAINT pkg_penugasan_peserta_id_fkey FOREIGN KEY (peserta_id) REFERENCES pkg_peserta(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_penyesuaian ADD CONSTRAINT pkg_penyesuaian_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_penyesuaian ADD CONSTRAINT pkg_penyesuaian_peserta_id_fkey FOREIGN KEY (peserta_id) REFERENCES pkg_peserta(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_peran ADD CONSTRAINT pkg_peran_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_persetujuan ADD CONSTRAINT pkg_persetujuan_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_persetujuan ADD CONSTRAINT pkg_persetujuan_peserta_id_fkey FOREIGN KEY (peserta_id) REFERENCES pkg_peserta(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_peserta ADD CONSTRAINT pkg_peserta_periode_id_fkey FOREIGN KEY (periode_id) REFERENCES pkg_periode(id) ON DELETE CASCADE;
+ALTER TABLE public.pkg_refleksi_jawaban ADD CONSTRAINT pkg_refleksi_jawaban_penugasan_id_fkey FOREIGN KEY (penugasan_id) REFERENCES pkg_penugasan(id) ON DELETE CASCADE;
 ALTER TABLE public.private_notes ADD CONSTRAINT private_notes_user_id_users_id_fk FOREIGN KEY (user_id) REFERENCES users(id);
 ALTER TABLE public.program_details ADD CONSTRAINT program_details_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE public.programs ADD CONSTRAINT programs_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES users(id);
@@ -2581,6 +2831,7 @@ CREATE INDEX gukar_monthly_period_idx ON public.gukar_monthly USING btree (perio
 CREATE INDEX gukar_monthly_peserta_periode_idx ON public.gukar_monthly USING btree (participant_id, period DESC);
 CREATE INDEX gukar_participants_group_idx ON public.gukar_participants USING btree (group_id, full_name);
 CREATE INDEX gukar_participants_status_idx ON public.gukar_participants USING btree (status_pegawai) WHERE (status_pegawai IS NOT NULL);
+CREATE INDEX gukar_setoran_tanggal_idx ON public.gukar_setoran USING btree (tanggal);
 CREATE INDEX halaqoh_jenjang_program_idx ON public.halaqoh USING btree (jenjang, program);
 CREATE INDEX halaqoh_sesi_idx ON public.halaqoh USING btree (term_id, sesi);
 CREATE INDEX halaqoh_term_idx ON public.halaqoh USING btree (term_id, jenjang);
@@ -2618,6 +2869,9 @@ CREATE INDEX news_article_views_daily_day_idx ON public.news_article_views_daily
 CREATE INDEX news_articles_status_publish_idx ON public.news_articles USING btree (status, publish_at);
 CREATE INDEX notification_reads_user_idx ON public.notification_reads USING btree (user_id);
 CREATE INDEX panduan_guru_sasaran_idx ON public.panduan_guru USING btree (sasaran, kategori);
+CREATE INDEX pkg_hasil_periode_idx ON public.pkg_hasil USING btree (periode_id);
+CREATE INDEX pkg_item_kelompok_idx ON public.pkg_item USING btree (periode_id, kelompok);
+CREATE INDEX pkg_penugasan_penilai_idx ON public.pkg_penugasan USING btree (periode_id, penilai_jenis, penilai_id);
 CREATE INDEX programs_order_idx ON public.programs USING btree (display_order, created_at);
 CREATE INDEX rapor_isian_term_idx ON public.rapor_isian USING btree (term_id);
 CREATE INDEX rapor_templates_jenjang_jenis_idx ON public.rapor_templates USING btree (jenjang, jenis, aktif);
@@ -2741,6 +2995,7 @@ ALTER TABLE public.finance_trust_funds ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gukar_groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gukar_monthly ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.gukar_participants ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.gukar_setoran ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.guru_kartu_tersembunyi ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.halaqoh ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.halaqoh_members ENABLE ROW LEVEL SECURITY;
@@ -2767,6 +3022,18 @@ ALTER TABLE public.news_article_views_daily ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.news_articles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notification_reads ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.panduan_guru ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_hasil ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_input_kepala ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_item ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_jawaban ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_kelompok ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_penugasan ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_penyesuaian ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_peran ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_periode ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_persetujuan ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_peserta ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pkg_refleksi_jawaban ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.private_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.program_details ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.programs ENABLE ROW LEVEL SECURITY;

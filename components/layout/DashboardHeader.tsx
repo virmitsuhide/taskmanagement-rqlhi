@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ChevronRight, LayoutDashboard, Home } from 'lucide-react'
-import { DEFAULT_DASHBOARD } from '@/lib/auth/permissions'
+import { berandaPengurus } from '@/lib/auth/permissions'
 import type { UserRole } from '@/types'
 import { BackButton } from './BackButton'
 import { ThemeToggle } from './ThemeToggle'
@@ -38,7 +38,7 @@ export const HEADER_STICKY_TOP = 'top-[85px]'
 // `displayName` masih diterima agar pemanggil lama tidak perlu diubah, tapi
 // identitas kini tampil di sidebar dan di kartu profil header beranda.
 export function DashboardHeader({ role, title, showBack, breadcrumbs, ownH1 }: Props) {
-  const dashboardHref = `/dashboard/${DEFAULT_DASHBOARD[role]}`
+  const dashboardHref = berandaPengurus(role)
 
   // Explicit breadcrumbs take priority; fall back to single crumb from title
   const crumbs: Crumb[] | null = breadcrumbs ?? (title ? [{ label: title }] : null)

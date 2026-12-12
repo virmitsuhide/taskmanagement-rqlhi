@@ -8,7 +8,7 @@ import { getTeacherSession } from '@/lib/auth/teacher-session'
 import { logoutTeacherAction } from '@/app/actions/teacher-auth'
 import { createServerClient } from '@/lib/supabase/server'
 import { getRingkasPemegang } from '@/lib/data/pengurus'
-import { ROLE_LABELS, DEFAULT_DASHBOARD, sapaanName } from '@/lib/auth/permissions'
+import { ROLE_LABELS, berandaPengurus, sapaanName } from '@/lib/auth/permissions'
 import { HeaderUserCard } from './HeaderUserCard'
 import { PublicMobileNav, type PublicNavItem } from './PublicMobileNav'
 import type { PhotoFocus } from '@/types'
@@ -150,7 +150,7 @@ export async function PublicHeader() {
             roleLabel={ROLE_LABELS[session.role]}
             photoUrl={profile?.photo_url ?? null}
             photoFocus={profile?.photo_focus ?? null}
-            dashboardHref={`/dashboard/${DEFAULT_DASHBOARD[session.role]}`}
+            dashboardHref={berandaPengurus(session.role)}
           />
         ) : teacher ? (
           <HeaderUserCard

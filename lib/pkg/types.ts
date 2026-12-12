@@ -1,0 +1,245 @@
+/**
+ * Tipe & konstanta fitur PKG (Penilaian Kinerja Guru, tahunan).
+ *
+ * Isi bank item (kelompok, peran, item, rubrik) TIDAK ditulis di kode: ia
+ * diseed dari docs/pkg-2026/bank-item-pkg-2026.json ke tabel pkg_* dan terikat
+ * ke periode. Berkas ini hanya memuat bentuk datanya.
+ */
+
+/**
+ * Tipe penilai: Kepala RQ, atasan internal (Kumik/koordinator), eksternal
+ * (BPH/Kepala Sekolah), Peer, Self.
+ */
+export type TipePenilai = 'K' | 'KO' | 'E' | 'P' | 'S'
+export const TIPE_PENILAI: TipePenilai[] = ['K', 'KO', 'E', 'P', 'S']
+export const LABEL_TIPE: Record<TipePenilai, string> = {
+  K: 'Kepala RQ', KO: 'Atasan internal', E: 'Penilai eksternal', P: 'Rekan (peer)', S: 'Diri sendiri',
+}
+
+/** Rapor jabatan & rapor Guru Qur'an (kode = pkg_peserta.rapor). */
+export const RAPOR_GURU = 'GR'
+/** Modul rapor Guru Qur'an (kunci pkg_peserta.porsi_mengajar & pkg_item.peran). */
+export const MODUL_GURU = ['GQ', 'GE', 'GN', 'GK'] as const
+export const adalahModul = (kode: string | null | undefined): boolean => !!kode && (MODUL_GURU as readonly string[]).includes(kode)
+
+export type StatusPeriode = 'draft' | 'isi' | 'kalibrasi' | 'final'
+export const URUTAN_STATUS: StatusPeriode[] = ['draft', 'isi', 'kalibrasi', 'final']
+export const LABEL_STATUS: Record<StatusPeriode, string> = {
+  draft: 'Persiapan', isi: 'Pengisian', kalibrasi: 'Kalibrasi', final: 'Final',
+}
+
+/**
+ * dinilai          = diisi penilai sesuai `penilai`
+ * eksternal        = hanya tampil untuk penilai E (instrumen BPH/Kepala Sekolah)
+ * input_kepala     = diisi Kepala RQ di halaman Input (disiplin)
+ * input_kepala_self= 90% input Kepala RQ + 10% self (tahsin, tahfidz)
+ * self             = hanya yang bersangkutan (mutaba'ah)
+ */
+export type MetodeItem = 'dinilai' | 'eksternal' | 'input_kepala' | 'input_kepala_self' | 'self'
+export const diinputKepala = (m: MetodeItem): boolean => m === 'input_kepala' || m === 'input_kepala_self'
+export type JenisPegawai = 'teacher' | 'employee' | 'user'
+export type StatusPenugasan = 'belum' | 'draf' | 'terkirim'
+
+/** Satu baris pkg_periode. */
+export interface PkgPeriode {
+  id: string
+  tahun: number
+  nama: string
+  versi_bank: string
+  mulai: string
+  selesai: string
+  status: StatusPeriode
+  buka_isi: string | null
+  tutup_isi: string | null
+  tutup_ko: string | null
+  cutoff_data: string | null
+  konfigurasi: PkgKonfigurasi
+  final_at: string | null
+}
+
+export type BobotPenilai = Record<TipePenilai, number>
+
+/** Satu rapor (SDM, Kumik, …, Guru Qur'an) dan bobot penilainya (persen). */
+export interface RaporDef {
+  kode: string
+  nama: string
+  bobot: BobotPenilai
+  penilai_KO?: string
+  penilai_E?: string
+  penilai_P?: string
+  catatan?: string
+}
+
+/** Komponen SOP (KQ 36, Perilaku 24, …) — penjumlahnya 100. */
+export interface KomponenDef {
+  kode: string
+  komponen_sop: string
+  poin: number
+  /** 'dinilai' = dari isian tiap penilai; selain itu komponen bersama. */
+  jenis: string
+}
+
+export interface PredikatDef { huruf: string; sebutan: string; min: number; maks: number }
+export interface PenyesuaianDef { kode: string; nama: string; poin: number }
+export interface RefleksiDef {
+  kode: string
+  untuk: string
+  pengisi: TipePenilai[]
+  pertanyaan: string
+  wajib: boolean
+}
+
+/** Isi kolom pkg_periode.konfigurasi. */
+export interface PkgKonfigurasi {
+  /** Model lama (v1) — tidak dipakai lagi oleh mesin hitung. */
+  bobot_penilai?: BobotPenilai
+  rapor?: RaporDef[]
+  /** Rapor yang dinilai juga sebagai Guru Qur'an, mis. {HM:['HM','GR']}. */
+  gabung_rapor?: Record<string, string[]>
+  komponen?: KomponenDef[]
+  modul_guru?: Record<string, string>
+  predikat?: PredikatDef[]
+  penyesuaian?: PenyesuaianDef[]
+  refleksi?: RefleksiDef[]
+  teks?: { pembuka: string; penutup: string }
+  rumus?: Record<string, string>
+}
+
+export interface PkgKelompok {
+  periode_id: string
+  kode: string
+  /** Kode komponen (KQ, PERILAKU, …); sub-blok di dalamnya berpoin `poin_struktural`. */
+  komponen: string
+  komponen_sop: string
+  nama: string
+  /** Poin sub-blok di dalam komponennya (model final: sama dengan poin_guru). */
+  poin_struktural: number
+  poin_guru: number
+  metode: MetodeItem
+  gabung_multi_peran: string
+  penilai: TipePenilai[]
+  urutan: number
+}
+
+export interface PkgPeran {
+  periode_id: string
+  kode: string
+  nama: string
+  jenis: 'mengajar' | 'jabatan'
+  pengisi_ko: string
+  user_role_terkait: string[]
+  urutan: number
+}
+
+export interface RubrikTingkat { huruf: string; skor: number; deskriptor: string }
+
+export interface PkgItem {
+  id: string
+  periode_id: string
+  kode: string
+  kelompok: string
+  /** Kode jabatan (KK, BD, …) atau modul guru (GQ, GE, GN, GK); null = umum. */
+  peran: string | null
+  /** Rapor tempat butir berlaku; kosong = semua rapor. */
+  rapor: string[]
+  teks: string
+  bukti: string
+  bobot: number
+  metode: MetodeItem
+  penilai: TipePenilai[]
+  varian_gender: 'L' | 'P' | null
+  sumber_data: string | null
+  catatan: string | null
+  rubrik: RubrikTingkat[]
+  urutan: number
+}
+
+export interface JabatanPorsi { peran: string; porsi: number }
+
+export interface PkgPeserta {
+  id: string
+  periode_id: string
+  pegawai_jenis: JenisPegawai
+  pegawai_id: string
+  user_id: string | null
+  nama: string
+  sapaan: string | null
+  /** Rapor yang dipakai: ['SM'], ['KU'], ['HM','GR'], ['GR'], … */
+  rapor: string[]
+  /** Modul rapor Guru Qur'an: {"GQ":1,"GN":1} — nilai diabaikan, modul dirata-rata sama. */
+  porsi_mengajar: Record<string, number>
+  /** Modul yang dinilai sebagai lampiran saja (tidak masuk nilai), mis. ['GE']. */
+  lampiran: string[]
+  /** Model lama — tidak dipakai mesin hitung. */
+  jabatan: JabatanPorsi[]
+  status: 'aktif' | 'dikecualikan'
+  catatan: string
+  /** Catatan Kepala RQ saat kalibrasi (0130); hanya terlihat olehnya. */
+  catatan_kalibrasi?: string
+}
+
+export interface PkgPenugasan {
+  id: string
+  periode_id: string
+  peserta_id: string
+  penilai_jenis: JenisPegawai
+  penilai_id: string
+  tipe: TipePenilai
+  lingkup: string
+  status: StatusPenugasan
+  dikirim_at: string | null
+}
+
+export interface PkgInputKepala {
+  id: string
+  periode_id: string
+  peserta_id: string
+  item_id: string
+  /** null = tidak berlaku bagi pegawai ini (mis. TF02 bagi yang tak lagi ziyadah). */
+  skor: number | null
+  nilai_mentah: string
+  sumber: 'manual' | 'usulan'
+  catatan: string
+}
+
+export interface PkgPenyesuaian {
+  id: string
+  periode_id: string
+  peserta_id: string
+  kode: string
+  jumlah: number
+  catatan: string
+}
+
+/**
+ * Lingkup penugasan model lama (perilaku & komponen umum). Model final memakai
+ * kode rapor (SM, GR, …) atau kode modul (GE, GN, GK) sebagai lingkup.
+ */
+export const LINGKUP_INTI = 'inti'
+
+/** Modul GR milik peserta (kunci porsi_mengajar yang dikenali). */
+export function modulPeserta(p: Pick<PkgPeserta, 'porsi_mengajar'>): string[] {
+  return MODUL_GURU.filter(m => (p.porsi_mengajar ?? {})[m] !== undefined && (p.porsi_mengajar[m] ?? 0) > 0)
+}
+
+/** Sapaan → varian gender item mutaba'ah (MY01 ikhwan / MY01b akhwat). */
+export function genderDariSapaan(sapaan: string | null | undefined): 'L' | 'P' | null {
+  const s = (sapaan ?? '').trim().toLowerCase()
+  if (s === 'ust' || s === 'ustadz') return 'L'
+  if (s === 'usth' || s === 'ustadzah') return 'P'
+  return null
+}
+
+/** Satu baris pkg_persetujuan (0130): alur sesudah final. */
+export interface PkgPersetujuan {
+  id: string
+  periode_id: string
+  peserta_id: string
+  dibagikan_at: string | null
+  ttd_at: string | null
+  ttd_oleh: string | null
+  keberatan: string | null
+  keberatan_at: string | null
+  tanggapan: string | null
+  tanggapan_at: string | null
+}

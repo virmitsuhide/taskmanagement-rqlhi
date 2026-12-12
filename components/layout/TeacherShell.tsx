@@ -6,7 +6,7 @@ import {
   BarChart3, ScrollText, GraduationCap, IdCard, Palette, ClipboardCheck, ListChecks,
   Table2, UserCheck,
   FileText, CalendarHeart, Play, PieChart, BookHeart,
-  LibraryBig, Sparkles,
+  LibraryBig, Sparkles, Award,
 } from 'lucide-react'
 import { cookies } from 'next/headers'
 import { getTeacherSession } from '@/lib/auth/teacher-session'
@@ -22,6 +22,7 @@ import { kelompokPengampu } from '@/lib/data/riyadhoh'
 import { punyaKelompokTR } from '@/lib/data/tahsin-rekomendasi'
 import { getTerbaruChangelog } from '@/lib/data/changelog'
 import { TitikPembaruan } from '@/components/changelog/PembaruanBaru'
+import { hitungTugasMenunggu, identitasDari } from '@/lib/data/pkg-saya'
 
 /**
  * Kerangka Portal Guru: navigasi tetap + wadah isi yang bisa digulung.
@@ -43,7 +44,7 @@ export async function TeacherShell({ children }: { children: React.ReactNode }) 
   // halaman masuk tidak perlu menu yang belum boleh ia pakai.
   if (!session) return <>{children}</>
 
-  const [bolehGukar, unitUjian, konteks, raporBaru, notifUjian, kue, riyadhoh, pengampuEkstra, pengampuAsrama, peranHalaqoh, pengampuTR, terbaruPembaruan] = await Promise.all([
+  const [bolehGukar, unitUjian, konteks, raporBaru, notifUjian, kue, riyadhoh, pengampuEkstra, pengampuAsrama, peranHalaqoh, pengampuTR, terbaruPembaruan, tugasPkg] = await Promise.all([
     bolehMengampuGukar(session.teacherId),
     getUnitUjianGuru(session.teacherId),
     getKonteksPengumuman(session.teacherId),
@@ -67,6 +68,8 @@ export async function TeacherShell({ children }: { children: React.ReactNode }) 
     punyaKelompokTR(session.teacherId),
     // Titik merah menu Pembaruan Sistem — dibandingkan dengan penanda dibaca di peramban.
     getTerbaruChangelog('guru'),
+    // PKG tahunan: menu hanya ada bila periodenya terbuka dan guru ini punya penilaian yang ditugaskan.
+    identitasDari('teacher', session.teacherId, session.fullName).then(hitungTugasMenunggu).catch(() => null),
   ])
   const halaqohSekolah = [...peranHalaqoh.keys()]
   // Guru SMA berperan khusus (halaqoh_teachers.role): menu sesi jenis lain
@@ -98,8 +101,10 @@ export async function TeacherShell({ children }: { children: React.ReactNode }) 
 
   const titikPembaruan = <TitikPembaruan pembaca="guru" terbaru={terbaruPembaruan} className="ml-0" />
 
+  const menuPkg = tugasPkg ? [{ label: tugasPkg.nama, href: '/guru/pkg', icon: <Award />, badge: tugasPkg.menunggu }] : []
+
   const groups: TeacherNavGroup[] = trSaja ? [
-    { title: null, items: [menuTR] },
+    { title: null, items: [menuTR, ...menuPkg] },
     {
       title: 'Lainnya',
       items: [
@@ -170,10 +175,11 @@ export async function TeacherShell({ children }: { children: React.ReactNode }) 
       ],
     },
     // Rapor KPI menilai kinerja guru sekolah — tidak untuk musyrif/ah murni.
-    ...(musyrifSaja ? [] : [{
+    ...(musyrifSaja && menuPkg.length === 0 ? [] : [{
       title: 'Kinerja Saya',
       items: [
-        { label: 'Rapor KPI', href: '/guru/rapor-kpi', icon: <ClipboardCheck />, badge: raporBaru },
+        ...(musyrifSaja ? [] : [{ label: 'Rapor KPI', href: '/guru/rapor-kpi', icon: <ClipboardCheck />, badge: raporBaru }]),
+        ...menuPkg,
       ],
     }]),
     {

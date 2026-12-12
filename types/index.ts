@@ -22,6 +22,16 @@ export type UserRole =
   /** Divisi Qur'an Boarding Putri — membina santri asrama putri SMPIT LHI. */
   | 'div_quran_bpi'
   /**
+   * Penilai PKG dari BPH yayasan (SDM / Keuangan / Kurikulum) — akun ber-fitur
+   * tunggal: hanya mengisi penilaian PKG yang ditugaskan Kepala RQ (0131).
+   */
+  | 'bph_sdm'
+  | 'bph_keu'
+  | 'bph_kur'
+  | 'bph_humas'
+  | 'kepsek_sd'
+  | 'kepsek_smp'
+  /**
    * Admin sistem — BUKAN jabatan pengurus. Hanya mengelola penempatan
    * pengurus, akun & password, dan data karyawan (migrasi 0090).
    */

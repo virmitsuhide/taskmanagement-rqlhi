@@ -174,7 +174,7 @@ export function getViewableMeetingTypes(role: UserRole): MeetingType[] {
  * tidak: mereka cukup membaca notulen di Rapat & Notulen.
  */
 export function canViewPapanRapat(role: UserRole): boolean {
-  return role !== 'koor_tpait' && role !== 'koor_sdjuara' && role !== 'koor_sma'
+  return !isPenilaiBph(role) && role !== 'koor_tpait' && role !== 'koor_sdjuara' && role !== 'koor_sma'
     && getViewableMeetingTypes(role).length > 0
 }
 
@@ -277,6 +277,13 @@ const TASK_ASSIGN_TO: Record<UserRole, UserRole[]> = {
   // mereka tugasi — dan tidak ada yang boleh menugasi mereka.
   div_quran_bpa: [],
   div_quran_bpi: [],
+  // Penilai BPH hanya mengisi PKG: tanpa modul tugas.
+  bph_sdm: [],
+  bph_keu: [],
+  bph_kur: [],
+  bph_humas: [],
+  kepsek_sd: [],
+  kepsek_smp: [],
   // Admin bukan jabatan: tidak menugasi dan tidak ditugasi.
   admin: [],
 }
@@ -609,6 +616,7 @@ export function canRequestToHumas(role: UserRole): boolean {
   // di unit yang berbeda dan tidak memesan lewat antrean itu. Tiga koor unit
   // 0099 (TPAIT, SD Juara, SMA) juga tidak memesan ke Humas.
   return role !== 'new_squad'
+    && !isPenilaiBph(role)
     && role !== 'humas'
     && role !== 'div_quran_bpa'
     && role !== 'div_quran_bpi'
@@ -1070,7 +1078,7 @@ export const KATEGORI_GURU_UNIT: Partial<Record<KategoriGuru, Jenjang>> = {
  * New Squad dikecualikan — mereka hanya punya pengaturan akun dasar.
  */
 export function canHavePengurusProfile(role: UserRole): boolean {
-  return role !== 'new_squad' && role !== 'admin'
+  return role !== 'new_squad' && role !== 'admin' && !isPenilaiBph(role)
 }
 
 /**
@@ -1106,6 +1114,12 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   new_squad: 'New Squad',
   div_quran_bpa: 'Div Qur’an BPA',
   div_quran_bpi: 'Div Qur’an BPI',
+  bph_sdm: 'BPH SDM',
+  bph_keu: 'BPH Keuangan',
+  bph_kur: 'BPH Kurikulum',
+  bph_humas: 'BPH Humas',
+  kepsek_sd: 'Kepala Sekolah SD',
+  kepsek_smp: 'Kepala Sekolah SMP',
   admin: 'Admin',
 }
 
@@ -1138,6 +1152,12 @@ export const AMANAH_LABELS: Record<UserRole, string> = {
   new_squad:   "New Squad",
   div_quran_bpa: "Divisi Qur’an Boarding Putra",
   div_quran_bpi: "Divisi Qur’an Boarding Putri",
+  bph_sdm: "Penilai PKG — BPH SDM",
+  bph_keu: "Penilai PKG — BPH Keuangan",
+  bph_kur: "Penilai PKG — BPH Kurikulum",
+  bph_humas: "Penilai PKG — BPH Humas",
+  kepsek_sd: "Penilai PKG — Kepala Sekolah SD",
+  kepsek_smp: "Penilai PKG — Kepala Sekolah SMP",
   // Bukan jabatan — tidak ada di JABATAN_ORDER, tidak bisa diduduki guru.
   admin: "Admin Sistem",
 }
@@ -1266,6 +1286,8 @@ export const DEFAULT_DASHBOARD: Record<UserRole, string> = {
   // jadi tidak ada papan divisi yang perlu dibuatkan sendiri.
   div_quran_bpa: 'pribadi',
   div_quran_bpi: 'pribadi',
+  // Tanpa dashboard: berandanya halaman tugas PKG (lihat berandaPengurus).
+  bph_sdm: 'pkg', bph_keu: 'pkg', bph_kur: 'pkg', bph_humas: 'pkg', kepsek_sd: 'pkg', kepsek_smp: 'pkg',
   admin: 'admin',
 }
 
@@ -1550,6 +1572,23 @@ export function canManageAllAccounts(role: UserRole): boolean {
  */
 export function isAdmin(role: UserRole): boolean {
   return role === 'admin'
+}
+
+/**
+ * Penilai PKG dari BPH yayasan (SDM / Keuangan / Kurikulum, migrasi 0131). Akun
+ * ber-fitur tunggal: tidak punya dashboard, tugas, rapat, maupun modul lain —
+ * hanya mengisi penilaian PKG yang ditugaskan Kepala RQ (/pkg/isi) dan mengganti
+ * password. Pembatasan dijaga di proxy.ts (BOLEH_BPH) dan menu (Sidebar/MobileNav).
+ */
+/** Penilai eksternal PKG ber-fitur tunggal: BPH yayasan (0131/0132) dan Kepala Sekolah SD/SMP (0134). */
+export const ROLE_PENILAI_BPH: readonly UserRole[] = ['bph_sdm', 'bph_keu', 'bph_kur', 'bph_humas', 'kepsek_sd', 'kepsek_smp']
+export function isPenilaiBph(role: UserRole): boolean {
+  return ROLE_PENILAI_BPH.includes(role)
+}
+
+/** Halaman awal setelah masuk: dashboard jabatan, atau tugas PKG bagi penilai BPH. */
+export function berandaPengurus(role: UserRole): string {
+  return isPenilaiBph(role) ? '/pkg/isi' : `/dashboard/${DEFAULT_DASHBOARD[role]}`
 }
 
 // ── Pembinaan Gukar ────────────────────────────────────────────────
@@ -1897,7 +1936,7 @@ export function canKelolaChangelog(role: UserRole): boolean {
 
 /** Membaca pembaruan sistem di dashboard: semua pengurus, bukan akun admin sistem. */
 export function canViewChangelog(role: UserRole): boolean {
-  return role !== 'admin'
+  return role !== 'admin' && !isPenilaiBph(role)
 }
 
 // ── Target bulanan tahsin & tahfidz (0103) ───────────────────────────────
@@ -1945,6 +1984,7 @@ export const KETERANGAN_PUBLIK_JABATAN: Record<UserRole, string> = {
   div_quran_bpa: "Divisi Qur'an Boarding Putra",
   div_quran_bpi: "Divisi Qur'an Boarding Putri",
   // Akun sistem, bukan jabatan — tidak pernah diduduki guru.
+  bph_sdm: '', bph_keu: '', bph_kur: '', bph_humas: '', kepsek_sd: '', kepsek_smp: '',
   admin: '',
 }
 
@@ -1955,4 +1995,16 @@ export const KETERANGAN_PUBLIK_UNIT: Record<Jenjang, string> = {
   sd_juara: "Guru Qur'an SD LHI Juara",
   smp: "Guru Qur'an SMPIT LHI",
   sma: "Guru Qur'an SMA LHI",
+}
+
+// ── PKG — Penilaian Kinerja Guru (tahunan) ──────────────────────────
+
+/**
+ * Menyiapkan dan memutuskan PKG: membuka periode, menetapkan peserta & porsi
+ * peran, menugaskan penilai, menginput beban kerja/disiplin/tahsin/tahfidz,
+ * kalibrasi, finalisasi. Sepenuhnya milik Kepala RQ (docs/pkg-2026/README.md).
+ * Pegawai lain hanya mengisi penilaian yang DITUGASKAN kepadanya.
+ */
+export function canManagePkg(role: UserRole): boolean {
+  return role === 'kepala_rq'
 }

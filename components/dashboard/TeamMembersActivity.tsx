@@ -25,7 +25,7 @@ const ROLE_RANK: Record<UserRole, number> = {
   koor_sd: 4, koor_smp: 5, koor_qulssd: 6,
   koor_tpait: 6.1, koor_sdjuara: 6.2, koor_sma: 6.3, koor_ekstra: 7,
   div_quran_bpa: 8, div_quran_bpi: 9,
-  humas: 10, div_training: 11, new_squad: 12, admin: 13,
+  humas: 10, div_training: 11, new_squad: 12, bph_sdm: 13, bph_keu: 13, bph_kur: 13, bph_humas: 13, kepsek_sd: 13, kepsek_smp: 13, admin: 14,
 }
 
 function initials(name: string) {

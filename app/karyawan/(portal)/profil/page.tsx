@@ -12,6 +12,8 @@ import { TautanTampilan } from '@/components/tampilan/TautanTampilan'
 import { getChangelog } from '@/lib/data/changelog'
 import { DaftarChangelog } from '@/components/changelog/DaftarChangelog'
 import { PembaruanBaru } from '@/components/changelog/PembaruanBaru'
+import { hitungTugasMenunggu, identitasDari } from '@/lib/data/pkg-saya'
+import Link from 'next/link'
 import type { EmployeeProfile } from '@/types'
 
 /**
@@ -36,6 +38,8 @@ export default async function ProfilKaryawanPage() {
   if (!data) redirect('/karyawan/login')
   const profile = data as unknown as EmployeeProfile
   const pembaruan = await getChangelog('karyawan', 20)
+  // PKG tahunan: portal ini tanpa menu, jadi ajakan mengisinya tampil di sini selama ada yang menunggu.
+  const tugasPkg = await identitasDari('employee', session.employeeId, session.fullName).then(hitungTugasMenunggu).catch(() => null)
 
   return (
     <div className="min-h-screen">
@@ -67,6 +71,13 @@ export default async function ProfilKaryawanPage() {
         <p className="mb-5 mt-1 text-sm text-muted-foreground">
           Lengkapi data diri Anda. Isian ini dipakai untuk arsip kepegawaian RQ.
         </p>
+
+        {tugasPkg && (
+          <Link href="/karyawan/pkg" className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary-wash p-4 text-sm">
+            <span><strong>{tugasPkg.nama}</strong> — {tugasPkg.menunggu > 0 ? `${tugasPkg.menunggu} penilaian menunggu Anda.` : 'semua penilaian Anda sudah terkirim.'}</span>
+            <span className="shrink-0 font-semibold text-primary">Buka →</span>
+          </Link>
+        )}
 
         <TautanTampilan href="/karyawan/profil/tampilan" className="mb-5" />
 

@@ -20,13 +20,13 @@ import { readFileSync } from 'fs'
 import { join } from 'path'
 
 const HARAP = {
-  tabel: 109,
+  tabel: 122,
   enum: 39,
-  constraint: 517,
-  indeks: 141,
+  constraint: 583,
+  indeks: 145,
   fungsi: 9,
   trigger: 14,
-  rls: 109,
+  rls: 122,
   bucket: 6,
 }
 

@@ -9,7 +9,7 @@ import {
   Users, UserCog, BookMarked, BarChart3, LayoutTemplate, Info, Wallet, CalendarRange, CalendarDays,
   ClipboardCheck, KeyRound, ScrollText, Repeat, IdCard, UsersRound, PencilLine, Briefcase, Stamp, Scale, ListChecks, Kanban,
   PanelLeftClose, PanelLeftOpen, CalendarHeart, BookHeart, Lock, UserRound,
-  Crosshair, LibraryBig, Sparkles, Table2, BedDouble, DatabaseBackup, Palette,
+  Crosshair, LibraryBig, Sparkles, Table2, BedDouble, DatabaseBackup, Palette, Award,
 } from 'lucide-react'
 import { domainBackupUntuk } from '@/lib/backup/domain'
 import { DASHBOARD_LABELS, getAccessibleDashboards, ROLE_LABELS , canManageTeacherProfiles } from '@/lib/auth/permissions'
@@ -19,7 +19,7 @@ import {
   canViewStudents, canViewHalaqoh, canViewAsrama, canViewTeachers, canViewUnitAnalytics, canViewAnalitikBthcq,
   canManageHomepage, canViewKpi, canCatatSetoranGuru, canManageAllAccounts, canManagePengurus, canManageEmployees, canViewUjian,
   canAccessKpiPublikasi, canManageRaporTemplate, canManageKalenderQuran, canManageRiyadhoh, canViewRiyadhohAnalitik, canManageTahsinRekomendasi, canViewTahsinRekomendasiAnalitik, canManageEkstra, canViewEkstraAnalitik, canManageKaldik, canViewKpiBanding, canViewTasks, canViewRoutineBoard,
-  isAdmin, canViewLaporanKurikulum, canViewPapanRapat, canViewTargetBulanan, canKelolaPanduanGuru, canViewChangelog,
+  isAdmin, isPenilaiBph, canViewLaporanKurikulum, canViewPapanRapat, canViewTargetBulanan, canKelolaPanduanGuru, canViewChangelog,
 } from '@/lib/auth/permissions'
 import type { UserRole } from '@/types'
 import { logoutAction } from '@/app/actions/auth'
@@ -44,6 +44,8 @@ interface Props {
   ciutAwal?: boolean
   /** Waktu terbit pembaruan sistem terbaru untuk pengurus — titik merah menunya. */
   terbaruPembaruan?: string | null
+  /** Nama periode PKG yang berjalan (mis. "PKG 2026"); null = menu disembunyikan. */
+  menuPkg?: { label: string; href: string; menunggu?: number } | null
 }
 
 const DASHBOARD_ICONS: Record<string, React.ReactNode> = {
@@ -62,7 +64,7 @@ const DASHBOARD_ICONS: Record<string, React.ReactNode> = {
   pribadi: <LayoutDashboard className="h-4 w-4" />,
 }
 
-export function Sidebar({ role, displayName, username, lencanaKpi, ciutAwal = false, terbaruPembaruan = null }: Props) {
+export function Sidebar({ role, displayName, username, lencanaKpi, ciutAwal = false, terbaruPembaruan = null, menuPkg = null }: Props) {
   const pathname = usePathname()
   const [ciut, gantiCiut] = useSidebarCiut(ciutAwal)
   const dashboards = getAccessibleDashboards(role)
@@ -97,7 +99,18 @@ export function Sidebar({ role, displayName, username, lencanaKpi, ciutAwal = fa
 
       {/* Navigation */}
       <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-6 group-data-[ciut=true]/sb:px-2 group-data-[ciut=true]/sb:[scrollbar-width:none]">
-        {isAdmin(role) ? (
+        {isPenilaiBph(role) ? (
+          // Penilai BPH: akun ber-fitur tunggal — hanya tugas PKG dan ganti password.
+          <div>
+            <p className={cn('px-2 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50', SEMBUNYI_SAAT_CIUT)}>
+              Penilai PKG
+            </p>
+            <ul className="space-y-1">
+              <NavItem href="/pkg/isi" icon={<Award className="h-4 w-4" />} label={menuPkg?.label ?? 'PKG · Tugas saya'} active={isActive('/pkg')} badge={menuPkg?.menunggu} />
+              <NavItem href="/profil#ganti-password" icon={<Lock className="h-4 w-4" />} label="Ganti Password" active={isActive('/profil')} />
+            </ul>
+          </div>
+        ) : isAdmin(role) ? (
           // Admin bukan pengurus: tanpa dashboard jabatan, rapat, tugas, maupun
           // modul tahsin/tahfidz — hanya tiga pengelolaan ini.
           <div>
@@ -205,6 +218,9 @@ export function Sidebar({ role, displayName, username, lencanaKpi, ciutAwal = fa
                 // idiom yang sama dengan /tasks terhadap /tasks/board.
                 active={isActive('/kpi') && !pathname.startsWith('/kpi/publikasi') && !pathname.startsWith('/kpi/banding') && !pathname.startsWith('/kpi/analisis') && !pathname.startsWith('/kpi/setoran-guru')}
               />
+            )}
+            {menuPkg && (
+              <NavItem href={menuPkg.href} icon={<Award className="h-4 w-4" />} label={menuPkg.label} active={isActive('/pkg')} badge={menuPkg.menunggu} />
             )}
             {canCatatSetoranGuru(role) && (
               <NavItem

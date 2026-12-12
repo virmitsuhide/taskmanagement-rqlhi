@@ -12,6 +12,7 @@ export const userRoleEnum = pgEnum('user_role', [
   'koor_tpait', 'koor_sdjuara', 'koor_sma',
   'humas', 'div_training', 'new_squad',
   'div_quran_bpa', 'div_quran_bpi',
+  'bph_sdm', 'bph_keu', 'bph_kur', 'bph_humas', 'kepsek_sd', 'kepsek_smp',
   'admin',
 ])
 export const meetingTypeEnum = pgEnum('meeting_type', [

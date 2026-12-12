@@ -8,7 +8,7 @@ import {
   ImageIcon, Megaphone, FileText, User, LogOut, GraduationCap, Newspaper, LayoutGrid,
   Users, UserCog, BookMarked, BarChart3, LayoutTemplate, Info, Wallet, CalendarRange, CalendarDays,
   ClipboardCheck, KeyRound, ScrollText, Repeat, IdCard, UsersRound, PencilLine, Briefcase, Stamp, Scale, ListChecks, Kanban, CalendarHeart, BookHeart, Lock, UserRound,
-  Crosshair, LibraryBig, Sparkles, Table2, BedDouble, DatabaseBackup, Palette,
+  Crosshair, LibraryBig, Sparkles, Table2, BedDouble, DatabaseBackup, Palette, Award,
 } from 'lucide-react'
 import { domainBackupUntuk } from '@/lib/backup/domain'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ import {
   canViewStudents, canViewHalaqoh, canViewAsrama, canViewTeachers, canViewUnitAnalytics, canViewAnalitikBthcq,
   canManageHomepage,
   canViewKpi, canCatatSetoranGuru, canManageAllAccounts, canManagePengurus, canManageEmployees, canViewUjian, canManageTeacherProfiles,
-  canAccessKpiPublikasi, canManageRaporTemplate, canManageKalenderQuran, canManageRiyadhoh, canViewRiyadhohAnalitik, canManageTahsinRekomendasi, canViewTahsinRekomendasiAnalitik, canManageEkstra, canViewEkstraAnalitik, canManageKaldik, canViewKpiBanding, canViewTasks, canViewRoutineBoard, isAdmin, canViewLaporanKurikulum, canViewPapanRapat, canViewTargetBulanan, canKelolaPanduanGuru, canViewChangelog } from '@/lib/auth/permissions'
+  canAccessKpiPublikasi, canManageRaporTemplate, canManageKalenderQuran, canManageRiyadhoh, canViewRiyadhohAnalitik, canManageTahsinRekomendasi, canViewTahsinRekomendasiAnalitik, canManageEkstra, canViewEkstraAnalitik, canManageKaldik, canViewKpiBanding, canViewTasks, canViewRoutineBoard, isAdmin, isPenilaiBph, canViewLaporanKurikulum, canViewPapanRapat, canViewTargetBulanan, canKelolaPanduanGuru, canViewChangelog } from '@/lib/auth/permissions'
 import type { UserRole } from '@/types'
 import { logoutAction } from '@/app/actions/auth'
 import { Logo } from '@/components/brand/Logo'
@@ -54,6 +54,8 @@ interface Props {
   lencanaKpi?: { publikasi: number; banding: number }
   /** Waktu terbit pembaruan sistem terbaru untuk pengurus — titik merah menunya. */
   terbaruPembaruan?: string | null
+  /** Nama periode PKG yang berjalan; null = menu disembunyikan. */
+  menuPkg?: { label: string; href: string; menunggu?: number } | null
 }
 
 const navLinkClass = (active: boolean) => cn(
@@ -94,7 +96,7 @@ function DrawerLink({ href, icon, label, active, onNavigate, badge, tanda }: {
   )
 }
 
-export function MobileNav({ role, displayName, username, lencanaKpi, terbaruPembaruan = null }: Props) {
+export function MobileNav({ role, displayName, username, lencanaKpi, terbaruPembaruan = null, menuPkg = null }: Props) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   const dashboards = getAccessibleDashboards(role)
@@ -183,7 +185,15 @@ export function MobileNav({ role, displayName, username, lencanaKpi, terbaruPemb
         </div>
 
         <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-          {isAdmin(role) ? (
+          {isPenilaiBph(role) ? (
+            <div>
+              <p className="px-2 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">Penilai PKG</p>
+              <ul className="space-y-1">
+                <DrawerLink href="/pkg/isi" icon={<Award className="h-4 w-4" />} label={menuPkg?.label ?? 'PKG · Tugas saya'} active={isActive('/pkg')} onNavigate={close} badge={menuPkg?.menunggu} />
+                <DrawerLink href="/profil#ganti-password" icon={<Lock className="h-4 w-4" />} label="Ganti Password" active={isActive('/profil')} onNavigate={close} />
+              </ul>
+            </div>
+          ) : isAdmin(role) ? (
             <div>
               <p className="px-2 mb-2 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50">Admin</p>
               <ul className="space-y-1">
@@ -256,6 +266,9 @@ export function MobileNav({ role, displayName, username, lencanaKpi, terbaruPemb
                   active={isActive('/kpi') && !pathname.startsWith('/kpi/publikasi') && !pathname.startsWith('/kpi/banding') && !pathname.startsWith('/kpi/analisis') && !pathname.startsWith('/kpi/setoran-guru')}
                   onNavigate={close}
                 />
+              )}
+              {menuPkg && (
+                <DrawerLink href={menuPkg.href} icon={<Award className="h-4 w-4" />} label={menuPkg.label} active={isActive('/pkg')} onNavigate={close} badge={menuPkg.menunggu} />
               )}
               {canCatatSetoranGuru(role) && (
                 <DrawerLink
@@ -443,6 +456,16 @@ export function MobileNav({ role, displayName, username, lencanaKpi, terbaruPemb
 
       {/* Bottom tab bar */}
       <nav aria-label="Navigasi bawah" className="fixed bottom-0 left-0 right-0 z-30 flex h-16 items-center justify-around border-t bg-background px-2 md:hidden print:hidden">
+        {isPenilaiBph(role) ? (
+          <Link
+            href="/pkg/isi"
+            aria-current={isActive('/pkg') ? 'page' : undefined}
+            className={cn('flex flex-col items-center gap-0.5 px-3 py-1 rounded-lg text-xs transition-colors', isActive('/pkg') ? 'text-primary' : 'text-muted-foreground')}
+          >
+            <Award className="h-5 w-5" />
+            PKG
+          </Link>
+        ) : (<>
         <Link
           href={`/dashboard/${defaultDashboard}`}
           aria-current={isActive(`/dashboard/${defaultDashboard}`) ? 'page' : undefined}
@@ -498,6 +521,7 @@ export function MobileNav({ role, displayName, username, lencanaKpi, terbaruPemb
             Rapat
           </Link>
         )}
+        </>)}
         <button
           ref={menuBtnRef}
           onClick={() => setOpen(true)}

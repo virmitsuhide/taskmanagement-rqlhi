@@ -1,0 +1,7099 @@
+{
+  "versi": "PKG-2026-v2",
+  "periode": {
+    "mulai": "2026-01-01",
+    "selesai": "2026-12-31"
+  },
+  "tipe_penilai": {
+    "K": "Kepala RQ",
+    "KO": "Koordinator/atasan internal (Kumik, Koord.)",
+    "E": "Penilai eksternal (BPH/Kepsek)",
+    "P": "Peer",
+    "S": "Self"
+  },
+  "skala": [
+    {
+      "huruf": "A",
+      "skor": 4
+    },
+    {
+      "huruf": "B",
+      "skor": 3
+    },
+    {
+      "huruf": "C",
+      "skor": 2
+    },
+    {
+      "huruf": "D",
+      "skor": 1
+    },
+    {
+      "huruf": "E",
+      "skor": 0
+    }
+  ],
+  "profil": [
+    {
+      "kode": "MNJ",
+      "nama": "Manajemen",
+      "peran": [
+        "SM",
+        "KK",
+        "BD"
+      ],
+      "bobot": {
+        "K": 60,
+        "KO": 0,
+        "P": 20,
+        "S": 10
+      },
+      "porsi_eksternal": 0.2,
+      "penilai_E": "BPH terkait (BPH SDM / BPH Kurikulum / BPH Keuangan)",
+      "penilai_KO": "-",
+      "ko_menilai_kelompok": []
+    },
+    {
+      "kode": "KOR",
+      "nama": "Koordinator",
+      "peran": [
+        "KU",
+        "KE"
+      ],
+      "bobot": {
+        "K": 60,
+        "KO": 20,
+        "P": 20,
+        "S": 10
+      },
+      "porsi_eksternal": 0.2,
+      "penilai_E": "Manajemen unit (Kepala Sekolah SD / SMP)",
+      "penilai_KO": "Kumik — hanya untuk Karya konkret",
+      "ko_menilai_kelompok": [
+        "KQ_KARYA"
+      ]
+    },
+    {
+      "kode": "HMS",
+      "nama": "Humas",
+      "peran": [
+        "HM"
+      ],
+      "bobot": {
+        "K": 60,
+        "KO": 10,
+        "P": 10,
+        "S": 10
+      },
+      "porsi_eksternal": 0.2,
+      "penilai_E": "BPH Humas",
+      "penilai_KO": "Kumik (koordinator di atasnya)",
+      "ko_menilai_kelompok": [
+        "*"
+      ]
+    },
+    {
+      "kode": "GRU",
+      "nama": "Guru (reguler, ekstra, mentoring)",
+      "peran": [
+        "GQ",
+        "GE",
+        "GK"
+      ],
+      "bobot": {
+        "K": 60,
+        "KO": 20,
+        "P": 20,
+        "S": 10
+      },
+      "porsi_eksternal": 0.0,
+      "penilai_E": "-",
+      "penilai_KO": "Koordinator di atasnya (unit/ekstra); Kumik untuk Karya konkret",
+      "ko_menilai_kelompok": [
+        "*"
+      ]
+    }
+  ],
+  "peran": [
+    {
+      "kode": "SM",
+      "nama": "SDM RQ",
+      "profil": "MNJ",
+      "user_role_terkait": [
+        "sdm"
+      ],
+      "penilai_eksternal": "BPH SDM (bph_sdm)"
+    },
+    {
+      "kode": "KK",
+      "nama": "Kurikulum, Kaderisasi & Pengembangan (Kumik)",
+      "profil": "MNJ",
+      "user_role_terkait": [
+        "kumik"
+      ],
+      "penilai_eksternal": "BPH Kurikulum (bph_kur)"
+    },
+    {
+      "kode": "BD",
+      "nama": "Bendahara RQ",
+      "profil": "MNJ",
+      "user_role_terkait": [
+        "bendahara"
+      ],
+      "penilai_eksternal": "BPH Keuangan (bph_keu)"
+    },
+    {
+      "kode": "KU",
+      "nama": "Koordinator Unit",
+      "profil": "KOR",
+      "user_role_terkait": [
+        "koor_sd",
+        "koor_smp",
+        "koor_sdjuara",
+        "koor_tpait",
+        "koor_sma"
+      ],
+      "penilai_eksternal": "Kepala Sekolah unit"
+    },
+    {
+      "kode": "KE",
+      "nama": "Koordinator Ekstra",
+      "profil": "KOR",
+      "user_role_terkait": [
+        "koor_ekstra"
+      ],
+      "penilai_eksternal": "Kepala Sekolah SD & SMP (dirata-rata)"
+    },
+    {
+      "kode": "HM",
+      "nama": "Humas RQ",
+      "profil": "HMS",
+      "user_role_terkait": [
+        "humas"
+      ],
+      "penilai_eksternal": "BPH Humas (bph_humas)"
+    },
+    {
+      "kode": "GQ",
+      "nama": "Guru Qur'an reguler",
+      "profil": "GRU",
+      "user_role_terkait": [],
+      "penilai_eksternal": "-"
+    },
+    {
+      "kode": "GE",
+      "nama": "Guru Ekstra RQ",
+      "profil": "GRU",
+      "user_role_terkait": [],
+      "penilai_eksternal": "-"
+    },
+    {
+      "kode": "GK",
+      "nama": "Mentor Qur'an Gukar",
+      "profil": "GRU",
+      "user_role_terkait": [],
+      "penilai_eksternal": "-"
+    }
+  ],
+  "kelompok": [
+    {
+      "kode": "KQ_BEBAN",
+      "komponen_sop": "Kualitas & Kuantitas",
+      "nama": "Kuantitas — beban kerja",
+      "instrumen": "internal",
+      "poin_instrumen": 8,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 6.4,
+        "KOR": 6.4,
+        "HMS": 6.4,
+        "GRU": 8.0
+      }
+    },
+    {
+      "kode": "KQ_KARYA",
+      "komponen_sop": "Kualitas & Kuantitas",
+      "nama": "Kuantitas — karya konkret",
+      "instrumen": "internal",
+      "poin_instrumen": 8,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 6.4,
+        "KOR": 6.4,
+        "HMS": 6.4,
+        "GRU": 8.0
+      }
+    },
+    {
+      "kode": "KQ_YAYASAN",
+      "komponen_sop": "Kualitas & Kuantitas",
+      "nama": "Kualitas — tanggung jawab kepada Yayasan",
+      "instrumen": "internal",
+      "poin_instrumen": 8,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 6.4,
+        "KOR": 6.4,
+        "HMS": 6.4,
+        "GRU": 8.0
+      }
+    },
+    {
+      "kode": "KQ_JABATAN",
+      "komponen_sop": "Kualitas & Kuantitas",
+      "nama": "Kualitas — pekerjaan jabatan (internal RQ)",
+      "instrumen": "internal",
+      "poin_instrumen": 12,
+      "berlaku_profil": "MNJ, KOR, HMS",
+      "gabung": "rata-rata jabatan",
+      "poin_efektif": {
+        "MNJ": 9.6,
+        "KOR": 9.6,
+        "HMS": 9.6,
+        "GRU": 0
+      }
+    },
+    {
+      "kode": "KQ_MENGAJAR",
+      "komponen_sop": "Kualitas & Kuantitas",
+      "nama": "Kualitas — pekerjaan guru (reguler/ekstra/mentoring)",
+      "instrumen": "internal",
+      "poin_instrumen": 12,
+      "berlaku_profil": "GRU",
+      "gabung": "rata-rata sama rata",
+      "poin_efektif": {
+        "MNJ": 0,
+        "KOR": 0,
+        "HMS": 0,
+        "GRU": 12.0
+      }
+    },
+    {
+      "kode": "KQ_EKSTERNAL",
+      "komponen_sop": "Kualitas & Kuantitas",
+      "nama": "Kualitas, kuantitas & perilaku — penilai eksternal",
+      "instrumen": "eksternal",
+      "poin_instrumen": 36,
+      "berlaku_profil": "MNJ, KOR, HMS",
+      "gabung": "rata-rata penilai E",
+      "poin_efektif": {
+        "MNJ": 7.2,
+        "KOR": 7.2,
+        "HMS": 7.2,
+        "GRU": 0
+      }
+    },
+    {
+      "kode": "PERILAKU",
+      "komponen_sop": "Perilaku",
+      "nama": "Perilaku (6 indikator)",
+      "instrumen": "internal",
+      "poin_instrumen": 24,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 24,
+        "KOR": 24,
+        "HMS": 24,
+        "GRU": 24
+      }
+    },
+    {
+      "kode": "DISIPLIN",
+      "komponen_sop": "Disiplin",
+      "nama": "Disiplin (keterlambatan, piket, seragam)",
+      "instrumen": "data",
+      "poin_instrumen": 12,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 12,
+        "KOR": 12,
+        "HMS": 12,
+        "GRU": 12
+      }
+    },
+    {
+      "kode": "SPIRITUAL",
+      "komponen_sop": "Spiritual",
+      "nama": "Mutaba'ah yaumiyah (self, tersembunyi)",
+      "instrumen": "self",
+      "poin_instrumen": 8,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 8,
+        "KOR": 8,
+        "HMS": 8,
+        "GRU": 8
+      }
+    },
+    {
+      "kode": "INISIATIF",
+      "komponen_sop": "Inisiatif",
+      "nama": "Inisiatif",
+      "instrumen": "internal",
+      "poin_instrumen": 4,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 4,
+        "KOR": 4,
+        "HMS": 4,
+        "GRU": 4
+      }
+    },
+    {
+      "kode": "KERJASAMA",
+      "komponen_sop": "Kerjasama",
+      "nama": "Kerjasama",
+      "instrumen": "internal",
+      "poin_instrumen": 4,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 4,
+        "KOR": 4,
+        "HMS": 4,
+        "GRU": 4
+      }
+    },
+    {
+      "kode": "TANGGUNG_JAWAB",
+      "komponen_sop": "Tanggung Jawab",
+      "nama": "Tanggung jawab",
+      "instrumen": "internal",
+      "poin_instrumen": 4,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 4,
+        "KOR": 4,
+        "HMS": 4,
+        "GRU": 4
+      }
+    },
+    {
+      "kode": "TAHSIN",
+      "komponen_sop": "Tahsin",
+      "nama": "Tahsin guru",
+      "instrumen": "data",
+      "poin_instrumen": 4,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 4,
+        "KOR": 4,
+        "HMS": 4,
+        "GRU": 4
+      }
+    },
+    {
+      "kode": "TAHFIDZ",
+      "komponen_sop": "Tahfidz",
+      "nama": "Tahfidz guru",
+      "instrumen": "data",
+      "poin_instrumen": 4,
+      "berlaku_profil": "semua",
+      "gabung": "-",
+      "poin_efektif": {
+        "MNJ": 4,
+        "KOR": 4,
+        "HMS": 4,
+        "GRU": 4
+      }
+    }
+  ],
+  "item": [
+    {
+      "kode": "KB01",
+      "kelompok": "KQ_BEBAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": null,
+      "teks": "Seberapa berat beban kerja yang dipikul sepanjang 2026 dibanding jam kerja efektifnya?",
+      "bukti": "Jadwal halaqah/ekstra/mentoring, SK amanah, tugas (tasks) & tugas rutin aktif, kepanitiaan",
+      "sumber_data": "tasks, routine_tasks, halaqoh, gukar_groups + sheet Beban_Kerja",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Lembur yang dibawa pulang TIDAK menaikkan nilai; yang diukur andil terjadwal, bukan kesibukan yang diklaim.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "SANGAT BERAT (8) — jam tugas terjadwal ≥90% jam kerja efektif; memegang ≥3 amanah aktif sekaligus; hampir tidak ada jam kosong dalam sepekan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "BERAT (6) — 80–89% jam kerja terisi tugas terjadwal; 2–3 amanah aktif; jam kosong <3 jam/pekan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "CUKUP (4) — 65–79% jam kerja terisi; 1–2 amanah aktif; ada jam kosong yang bisa dialihkan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "RINGAN (2) — 50–64% jam kerja terisi; banyak jam kosong (mis. siang hari tanpa aktivitas terjadwal)"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "SANGAT RINGAN (0) — <50% jam kerja terisi tugas terjadwal"
+        }
+      ],
+      "urutan": 1
+    },
+    {
+      "kode": "KB01K",
+      "kelompok": "KQ_BEBAN",
+      "profil": [
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa berat beban kerja yang dipikul sepanjang 2026 dibanding jam kerja efektifnya?",
+      "bukti": "Sama dengan KB01",
+      "sumber_data": "tasks, routine_tasks, halaqoh, gukar_groups + sheet Beban_Kerja",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Hanya diisi Kepala RQ.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "SANGAT BERAT (8) — jam tugas terjadwal ≥90% jam kerja efektif; memegang ≥3 amanah aktif sekaligus; hampir tidak ada jam kosong dalam sepekan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "BERAT (6) — 80–89% jam kerja terisi tugas terjadwal; 2–3 amanah aktif; jam kosong <3 jam/pekan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "CUKUP (4) — 65–79% jam kerja terisi; 1–2 amanah aktif; ada jam kosong yang bisa dialihkan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "RINGAN (2) — 50–64% jam kerja terisi; banyak jam kosong (mis. siang hari tanpa aktivitas terjadwal)"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "SANGAT RINGAN (0) — <50% jam kerja terisi tugas terjadwal"
+        }
+      ],
+      "urutan": 2
+    },
+    {
+      "kode": "KR01",
+      "kelompok": "KQ_KARYA",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": null,
+      "teks": "Seberapa banyak karya konkret (dokumen, sistem, panduan, program, produk, perbaikan proses) yang dihasilkan dan dipakai lembaga di 2026?",
+      "bukti": "Daftar output yang disepakati Januari/awal amanah + tautan bukti; tugas berstatus done (bobot medium/hard) di sistem",
+      "sumber_data": "tasks (status done, weight), sprint_goals",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Output yang disepakati di awal tahun tercapai >100% (ada output tambahan bernilai) dan sudah DIPAKAI lembaga; semua punya tautan bukti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "100% output yang disepakati selesai dan dipakai; bukti lengkap"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "75–99% output selesai; sebagian belum dipakai atau buktinya belum lengkap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–74% output selesai"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50% output selesai atau tidak ada daftar output yang bisa dibuktikan"
+        }
+      ],
+      "urutan": 3
+    },
+    {
+      "kode": "KR01K",
+      "kelompok": "KQ_KARYA",
+      "profil": [
+        "KOR"
+      ],
+      "peran": null,
+      "teks": "Seberapa banyak karya konkret (dokumen, sistem, panduan, program, produk, perbaikan proses) yang dihasilkan dan dipakai lembaga di 2026?",
+      "bukti": "Daftar output yang disepakati Januari/awal amanah + tautan bukti; tugas berstatus done (bobot medium/hard) di sistem",
+      "sumber_data": "tasks, sprint_goals",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "KO = Kumik.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Output yang disepakati di awal tahun tercapai >100% (ada output tambahan bernilai) dan sudah DIPAKAI lembaga; semua punya tautan bukti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "100% output yang disepakati selesai dan dipakai; bukti lengkap"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "75–99% output selesai; sebagian belum dipakai atau buktinya belum lengkap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–74% output selesai"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50% output selesai atau tidak ada daftar output yang bisa dibuktikan"
+        }
+      ],
+      "urutan": 4
+    },
+    {
+      "kode": "KR01H",
+      "kelompok": "KQ_KARYA",
+      "profil": [
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa banyak karya konkret (dokumen, sistem, panduan, program, produk, perbaikan proses) yang dihasilkan dan dipakai lembaga di 2026?",
+      "bukti": "Daftar output yang disepakati Januari/awal amanah + tautan bukti; tugas berstatus done (bobot medium/hard) di sistem",
+      "sumber_data": "tasks, content_requests",
+      "penilai": [
+        "KO"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Hanya diisi Kumik (ditugaskan sebagai KO lingkup karya).",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Output yang disepakati di awal tahun tercapai >100% (ada output tambahan bernilai) dan sudah DIPAKAI lembaga; semua punya tautan bukti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "100% output yang disepakati selesai dan dipakai; bukti lengkap"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "75–99% output selesai; sebagian belum dipakai atau buktinya belum lengkap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–74% output selesai"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50% output selesai atau tidak ada daftar output yang bisa dibuktikan"
+        }
+      ],
+      "urutan": 5
+    },
+    {
+      "kode": "Y01",
+      "kelompok": "KQ_YAYASAN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa jauh target/program kerja 2026 yang ditetapkan Yayasan dan RQ untuk amanahnya tercapai?",
+      "bukti": "Dokumen proker/target 2026 + evaluasi",
+      "sumber_data": "tasks (horizon panjang), sprint_goals, target_bulanan",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥100% target tercapai, sebagian dilampaui; capaian dilaporkan dengan data"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "90–99% target tercapai dan dilaporkan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "75–89% tercapai"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–74% tercapai"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50% tercapai atau target tidak pernah dievaluasi"
+        }
+      ],
+      "urutan": 6
+    },
+    {
+      "kode": "Y02",
+      "kelompok": "KQ_YAYASAN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa sungguh ia memperjuangkan standar mutu Qur'an Yayasan (kualitas bacaan, kemampuan menulis, jumlah & kualitas hafalan, kecintaan pada Al-Qur'an, adab penghafal Qur'an) di amanahnya?",
+      "bukti": "Program, catatan supervisi, data capaian",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Kelima nilai diperjuangkan dengan teknis yang jelas, terjadwal, dan terlihat hasilnya pada siswa/peserta"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Kelima nilai diperjuangkan; teknis sebagian belum jelas tetapi aktivitasnya sudah sistemik"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian nilai diperjuangkan dengan teknis yang jelas"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sebagian nilai diperjuangkan tanpa teknis yang jelas"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak terlihat upaya memperjuangkan nilai-nilai tersebut"
+        }
+      ],
+      "urutan": 7
+    },
+    {
+      "kode": "Y03",
+      "kelompok": "KQ_YAYASAN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Bagaimana ia melaksanakan dan mendukung kebijakan/keputusan Yayasan dan RQ?",
+      "bukti": "Notulen rapat, catatan pelaksanaan kebijakan",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Melaksanakan penuh, ikut menyosialisasikan dan menjelaskan alasannya kepada rekan/ortu; keberatan disampaikan lewat jalur resmi sebelum keputusan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Melaksanakan penuh tanpa perlu diingatkan; keberatan disampaikan lewat jalur yang benar"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Melaksanakan setelah diingatkan; sesekali mengeluhkan kebijakan di luar forum"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Melaksanakan sebagian atau setengah hati; sering mengeluhkan kebijakan di depan rekan/ortu"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Mengabaikan atau melemahkan kebijakan"
+        }
+      ],
+      "urutan": 8
+    },
+    {
+      "kode": "Y04",
+      "kelompok": "KQ_YAYASAN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Bagaimana ia menjaga nama baik dan kerahasiaan Yayasan/RQ (lisan, media sosial, interaksi dengan ortu dan mitra)?",
+      "bukti": "Catatan Kepala RQ, media sosial",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu menjaga, bahkan meluruskan informasi keliru tentang lembaga dengan santun; tidak pernah membocorkan urusan internal"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Selalu menjaga; tidak pernah ada catatan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Umumnya menjaga; pernah sekali lalai (mis. unggahan/obrolan kurang patut) lalu segera memperbaiki"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa kali lalai atau membicarakan urusan internal kepada pihak luar"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Merugikan nama baik lembaga atau membocorkan hal rahasia"
+        }
+      ],
+      "urutan": 9
+    },
+    {
+      "kode": "SM01",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Rekap kepegawaian bulanan (presensi, keterlambatan, izin, seragam, piket) masuk ke sistem lengkap dan tepat waktu?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly (seragam, late_minutes, izin) per bulan",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 bulan lengkap & akurat, masuk ≤ tanggal 5 bulan berikutnya, tanpa koreksi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "12/12 bulan lengkap; 1–2 kali terlambat atau koreksi minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "10–11 bulan lengkap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "7–9 bulan lengkap"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "≤6 bulan lengkap"
+        }
+      ],
+      "urutan": 10
+    },
+    {
+      "kode": "SM02",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Bagaimana pengelolaan KPI bulanan guru — isian data, pengajuan ke koordinator, sampai rapor terbit?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.status, terbit_at",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥95% rapor KPI terbit tepat waktu tiap bulan; angka jarang dibanding karena salah data"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "85–94% terbit tepat waktu"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "70–84% terbit tepat waktu"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–69% terbit tepat waktu"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50% terbit tepat waktu"
+        }
+      ],
+      "urutan": 11
+    },
+    {
+      "kode": "SM03",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Seberapa cepat dan berbasis bukti ia memutus banding fakta KPI (tingkat 1)?",
+      "bukti": "",
+      "sumber_data": "kpi_banding",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Bila tidak ada banding sepanjang 2026, item ditandai 'tidak berlaku'.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua banding diputus ≤7 hari kerja dengan bukti tertulis dan penjelasan ke guru"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Semua diputus ≤14 hari kerja dengan bukti"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Diputus ≤30 hari, bukti tidak selalu dilampirkan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sebagian banding >30 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Banding dibiarkan tanpa keputusan"
+        }
+      ],
+      "urutan": 12
+    },
+    {
+      "kode": "SM04",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Seberapa lengkap dan mutakhir data induk pegawai (TMT, jenis kepegawaian, masa kontrak, sapaan, profil)?",
+      "bukti": "",
+      "sumber_data": "teachers, employees (employment_type, contract_end, sapaan)",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "100% lengkap & mutakhir; pengingat kontrak berakhir dikirim ≥30 hari sebelumnya"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≥95% lengkap; pengingat kontrak berjalan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "85–94% lengkap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "70–84% lengkap"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<70% lengkap / ada kontrak yang kedaluwarsa tanpa tindak lanjut"
+        }
+      ],
+      "urutan": 13
+    },
+    {
+      "kode": "SM05",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Seberapa responsif layanan kepegawaian kepada guru (izin, cuti, pencarian pengganti, keluhan)?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.pengganti_cases/found, izin_wa_cases",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Direspons ≤1 hari kerja, tercatat, dan selalu ada solusi pengganti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Direspons ≤2 hari kerja, tercatat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Direspons ≤3 hari kerja / sebagian tidak tercatat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering lambat; guru harus menagih"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak direspons"
+        }
+      ],
+      "urutan": 14
+    },
+    {
+      "kode": "SM06",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Bagaimana rekrutmen, orientasi pegawai baru, dan pemetaan kebutuhan pengembangan SDM dijalankan?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Terencana & terdokumentasi; pegawai baru mendapat orientasi lengkap di pekan pertama; peta kebutuhan pelatihan dipakai menyusun program"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Terlaksana baik dan terdokumentasi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Terlaksana seadanya, dokumentasi minim"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tidak tuntas / orientasi tidak diberikan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dilakukan"
+        }
+      ],
+      "urutan": 15
+    },
+    {
+      "kode": "KK01",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Seberapa lengkap dokumen kurikulum tiap program (SD, SMP, QULS, Syajaroh, Ekstra, Gukar): capaian, tujuan, materi, metode, evaluasi?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua program lengkap, sistematis, saling terhubung, dan sudah disahkan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Semua komponen utama ada; beberapa bagian kurang detail"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian program lengkap, sebagian masih kerangka"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak komponen utama belum ada"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Belum tersusun"
+        }
+      ],
+      "urutan": 16
+    },
+    {
+      "kode": "KK02",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Seberapa tepat milestone pengembangan kurikulum 2026 dicapai (rencana vs realisasi)?",
+      "bukti": "",
+      "sumber_data": "tasks berlabel kurikulum, sprint_goals",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua milestone tepat waktu atau lebih cepat"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Terlambat ≤1 bulan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Terlambat 2–3 bulan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Terlambat 4–6 bulan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Terlambat >6 bulan / tidak ada timeline"
+        }
+      ],
+      "urutan": 17
+    },
+    {
+      "kode": "KK03",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Bagaimana laporan kurikulum bulanan diajukan — ketepatan waktu dan kedalaman analisis data capaian?",
+      "bukti": "",
+      "sumber_data": "laporan_kurikulum (periode, diajukan_at, narasi)",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 laporan diajukan tepat waktu, berisi analisis data capaian dan rekomendasi yang ditindaklanjuti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "10–11 laporan tepat waktu dengan analisis"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "8–9 laporan; analisis masih deskriptif"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "5–7 laporan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "≤4 laporan"
+        }
+      ],
+      "urutan": 18
+    },
+    {
+      "kode": "KK04",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Bagaimana implementasi kurikulum dikawal — pelatihan/sosialisasi ke guru dan pemantauan pelaksanaan di kelas?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Seluruh guru terlatih; pelaksanaan dipantau rutin dan hasil pantauan ditindaklanjuti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Seluruh guru tersosialisasi; pemantauan berjalan tidak rutin"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian guru tersosialisasi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sosialisasi minim, tanpa pemantauan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 19
+    },
+    {
+      "kode": "KK05",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Bagaimana pengembangan bahan ajar dan instrumen evaluasi (materi tahsin, soal/rubrik ujian & munaqosyah)?",
+      "bukti": "",
+      "sumber_data": "tahsin_materi, ujian_tahfidz/ujian_tahsin",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Bahan & instrumen baru tersedia, diuji coba, dan dipakai seluruh guru"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tersedia dan dipakai sebagian besar guru"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tersedia, belum diuji coba/dipakai luas"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sangat minim"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada pengembangan"
+        }
+      ],
+      "urutan": 20
+    },
+    {
+      "kode": "KK06",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Bagaimana program kaderisasi guru (penyiapan guru baru, penguji, musyrif, sertifikasi internal) berjalan?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Program berjalan dengan target jumlah kader tercapai dan terdokumentasi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Berjalan, target sebagian besar tercapai"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Berjalan insidental"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Baru rencana"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 21
+    },
+    {
+      "kode": "BD01",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Payroll bulanan (gaji + insentif)",
+      "bukti": "",
+      "sumber_data": "finance_* ",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Rumusan dari BOBOT_PKG; skala A=2…E=0 setara A=4…E=0 setelah dinormalkan.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu tepat waktu dan akurat"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tepat waktu, koreksi minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "1–2 kali terlambat/salah"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "3–4 kali terlambat/salah"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Sering terlambat/salah"
+        }
+      ],
+      "urutan": 22
+    },
+    {
+      "kode": "BD02",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Pengelolaan inventaris (pendataan, pelabelan, perawatan, laporan berkala)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Rumusan dari BOBOT_PKG; skala A=2…E=0 setara A=4…E=0 setelah dinormalkan.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Lengkap, berlabel, dilaporkan berkala"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Lengkap, laporan tidak rutin"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian terdata"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Pendataan minim"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 23
+    },
+    {
+      "kode": "BD03",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Kesekretariatan: surat, dokumen, arsip fisik & digital",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Rumusan dari BOBOT_PKG; skala A=2…E=0 setara A=4…E=0 setelah dinormalkan.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tertata, mudah dicari, tepat waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tertata"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup, beberapa sulit dicari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Berantakan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 24
+    },
+    {
+      "kode": "BD04",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Kelengkapan rekap kepegawaian (keterlambatan, cuti, izin)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Rumusan dari BOBOT_PKG; skala A=2…E=0 setara A=4…E=0 setelah dinormalkan. Pastikan tidak dobel dengan SM01 bila rekap sudah dipegang SDM.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 bulan lengkap dan akurat"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "10–11 bulan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "8–9 bulan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "5–7 bulan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "≤4 bulan"
+        }
+      ],
+      "urutan": 25
+    },
+    {
+      "kode": "BD05",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Koordinasi konsumsi & logistik guru OS dan kontrak/tetap",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Rumusan dari BOBOT_PKG; skala A=2…E=0 setara A=4…E=0 setelah dinormalkan.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu lancar, tanpa keluhan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Lancar, keluhan minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kendala"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering kendala"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 26
+    },
+    {
+      "kode": "BD06",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Sinergi dan komunikasi dengan sesama manajemen",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Rumusan dari BOBOT_PKG; skala A=2…E=0 setara A=4…E=0 setelah dinormalkan.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu lancar, tanpa keluhan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Lancar, keluhan minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kendala"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering kendala"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Selalu kendala"
+        }
+      ],
+      "urutan": 27
+    },
+    {
+      "kode": "KU01",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Bagaimana supervisi guru di unitnya — terjadwal, berbasis data, ada feedback & tindak lanjut — termasuk pengesahan rapor KPI guru?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly (diajukan_at → terbit_at), catatan supervisi",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua guru disupervisi terjadwal (≥1x/bulan) berbasis data; feedback tertulis; rapor KPI disahkan ≤3 hari setelah diajukan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Semua guru disupervisi, sebagian belum berbasis data; rapor KPI disahkan ≤7 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian guru disupervisi; pengesahan rapor sering tertunda"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Supervisi insidental"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada supervisi"
+        }
+      ],
+      "urutan": 28
+    },
+    {
+      "kode": "KU02",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Apakah ia punya sistem peningkatan capaian tahsin–tahfidz unit (target bulanan, analisis, intervensi siswa tertinggal) yang dievaluasi rutin?",
+      "bukti": "",
+      "sumber_data": "target_bulanan, student_monthly, juz_progress",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Target bulanan dipantau, siswa tertinggal diintervensi terjadwal, evaluasi bulanan terbukti menaikkan capaian"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sistem jelas, evaluasi per semester"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sistem ada, evaluasi tidak rutin"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Belum ada sistem yang jelas"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 29
+    },
+    {
+      "kode": "KU03",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Seberapa akurat dan tepat waktu data & agenda unit dikelola di sistem (halaqoh, siswa, ujian/munaqosyah, tahsin rekomendasi)?",
+      "bukti": "",
+      "sumber_data": "halaqoh, students, ujian_tahfidz, ujian_tahsin",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu mutakhir; ujian dijadwalkan & direkap tepat waktu; tidak ada data yatim"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mutakhir, sesekali terlambat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa data usang/terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak data usang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 30
+    },
+    {
+      "kode": "KE01",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Bagaimana supervisi dan pembinaan guru ekstra (jadwal, observasi, feedback, rapat evaluasi)?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua guru ekstra disupervisi terjadwal berbasis data; rapat evaluasi bulanan dengan tindak lanjut"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Semua disupervisi; evaluasi tidak selalu bulanan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian guru disupervisi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Insidental"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 31
+    },
+    {
+      "kode": "KE02",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Seberapa rapi pengelolaan kelompok, peserta, dan data setoran ekstra di sistem?",
+      "bukti": "",
+      "sumber_data": "halaqoh ekstra, halaqoh_members, tahsin_logs/tahfidz_logs",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Kelompok & peserta selalu mutakhir (aktif/nonaktif, pindah tahsin↔tahfidz); setoran guru ekstra lengkap tiap bulan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mutakhir, sesekali terlambat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa data usang"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak data usang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 32
+    },
+    {
+      "kode": "KE03",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Bagaimana pertumbuhan, retensi, dan capaian peserta ekstra dibanding target 2026?",
+      "bukti": "",
+      "sumber_data": "halaqoh_members (awal vs akhir), capaian ekstra",
+      "penilai": [
+        "K",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Peserta ≥ target, retensi ≥90%, ≥80% peserta mencapai target capaian"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Peserta 90–99% target, retensi 80–89%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Peserta 75–89% target atau retensi 70–79%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Peserta 50–74% target atau retensi 50–69%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Di bawah itu"
+        }
+      ],
+      "urutan": 33
+    },
+    {
+      "kode": "HM01",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Seberapa cepat permintaan konten dari rekan/unit diselesaikan?",
+      "bukti": "",
+      "sumber_data": "content_requests (requested_date vs finished_at, status)",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥95% permintaan selesai sebelum tanggal yang diminta; tidak ada yang terbengkalai"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "85–94% tepat waktu"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "70–84% tepat waktu"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–69% tepat waktu"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50% / banyak terbengkalai"
+        }
+      ],
+      "urutan": 34
+    },
+    {
+      "kode": "HM02",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Seberapa mutakhir kanal publik RQ (berita, pengumuman, profil guru di web, media sosial)?",
+      "bukti": "",
+      "sumber_data": "news_articles, public_posts, teachers.is_public",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Berita kegiatan penting terbit ≤24 jam; pengumuman & profil guru selalu mutakhir; jadwal unggah medsos konsisten"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Terbit ≤3 hari; mutakhir"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Terbit ≤7 hari; beberapa halaman usang"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering terlambat; banyak halaman usang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 35
+    },
+    {
+      "kode": "HM03",
+      "kelompok": "KQ_JABATAN",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Bagaimana kalender konten dan arsip dokumentasi kegiatan RQ dikelola?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Kalender konten bulanan disusun di muka & dipatuhi; arsip foto/video terorganisir per kegiatan dan mudah dicari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Kalender ada dan sebagian besar dipatuhi; arsip tertata"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kalender tidak konsisten; arsip sebagian"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tanpa kalender; arsip berantakan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 36
+    },
+    {
+      "kode": "GQ01",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GQ",
+      "teks": "Seberapa besar capaian hafalan kelompok halaqahnya dibanding target bulanan/prosem?",
+      "bukti": "",
+      "sumber_data": "target_bulanan, juz_progress, student_monthly",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥90% siswa normal–high mencapai/melampaui target"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "75–89% siswa mencapai target"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "60–74%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "40–59%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<40%"
+        }
+      ],
+      "urutan": 37
+    },
+    {
+      "kode": "GQ02",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GQ",
+      "teks": "Bagaimana kualitas bacaan siswanya (hasil ujian tahsin/kenaikan jilid, tashih)?",
+      "bukti": "",
+      "sumber_data": "ujian_tahsin.siswa, jilid_promotions",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥90% siswa lulus ujian pada level target pertama kali"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "75–89% lulus"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "60–74% lulus"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "40–59% lulus"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<40% lulus"
+        }
+      ],
+      "urutan": 38
+    },
+    {
+      "kode": "GQ03",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GQ",
+      "teks": "Seberapa tepat waktu ia menginput setoran dan data siswa ke sistem?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.db_late_days (dijumlah Jan–Des)",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu di hari yang sama; 0 hari terlambat input dalam setahun"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≤5 hari terlambat setahun"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "6–15 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "16–30 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": ">30 hari"
+        }
+      ],
+      "urutan": 39
+    },
+    {
+      "kode": "GQ04",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GQ",
+      "teks": "Bagaimana pengelolaan halaqahnya — membuka dan menutup tepat waktu, tertib, siswa terlibat, adab terjaga?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.halaqoh_hadir/akhiri, catatan supervisi",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu tepat waktu; halaqah tertib dan hidup; tanpa catatan supervisi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tepat waktu; catatan supervisi minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kali terlambat/kurang kondusif, sudah diperbaiki"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering tidak kondusif; catatan berulang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak kondusif tanpa perbaikan"
+        }
+      ],
+      "urutan": 40
+    },
+    {
+      "kode": "GQ05",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GQ",
+      "teks": "Bagaimana komunikasinya dengan orang tua — laporan rutin ke grup ortu dan Quality Time?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.lapor_ortu_daily",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Laporan grup ortu ≥95% hari aktif; QT terlaksana untuk semua siswa dengan catatan & tindak lanjut"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Laporan 85–94%; QT terlaksana & tercatat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Laporan 70–84%; QT terlaksana tanpa catatan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Laporan 50–69%; QT sebagian"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Laporan <50% / QT tidak terlaksana"
+        }
+      ],
+      "urutan": 41
+    },
+    {
+      "kode": "GQ06",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GQ",
+      "teks": "Bagaimana administrasi mengajarnya (buku pegangan, rapor ATS/akhir) dan tindak lanjut siswa bermasalah?",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.buku_pegangan_meetings, rapor",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Lengkap, tepat waktu, tanpa revisi; kasus siswa ditangani tuntas bersama wali kelas"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Lengkap & tepat waktu, revisi minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Lengkap tetapi terlambat / kasus ditangani setelah diingatkan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tidak lengkap"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Sebagian besar tidak dikerjakan"
+        }
+      ],
+      "urutan": 42
+    },
+    {
+      "kode": "GE01",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GE",
+      "teks": "Apakah ia menjalankan SOP mengajar tahsin–tahfidz ekstra di setiap pertemuan?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Seluruh langkah SOP terlaksana di setiap pertemuan yang disupervisi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Hampir seluruh langkah"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian besar langkah"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak langkah terlewat"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "SOP tidak dijalankan"
+        }
+      ],
+      "urutan": 43
+    },
+    {
+      "kode": "GE02",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GE",
+      "teks": "Seberapa tepat waktu setoran peserta ekstra diinput ke sistem?",
+      "bukti": "",
+      "sumber_data": "tahsin_logs/tahfidz_logs halaqoh ekstra (tanggal setor vs created_at)",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu di hari yang sama"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Terlambat ≤1 pekan, jarang"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sering terlambat 1–2 pekan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering terlambat >2 pekan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak menginput"
+        }
+      ],
+      "urutan": 44
+    },
+    {
+      "kode": "GE03",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GE",
+      "teks": "Berapa persen peserta ekstranya mencapai target capaian?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥90%"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "75–89%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "60–74%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "40–59%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<40%"
+        }
+      ],
+      "urutan": 45
+    },
+    {
+      "kode": "GE04",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GE",
+      "teks": "Bagaimana kehadirannya di sesi ekstra dan rapat evaluasi ekstra (termasuk mencarikan pengganti bila berhalangan)?",
+      "bukti": "",
+      "sumber_data": "halaqoh_sessions ekstra",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Hadir ≥95%; bila berhalangan selalu ada pengganti yang ia carikan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Hadir 85–94%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Hadir 70–84%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Hadir 50–69%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Hadir <50%"
+        }
+      ],
+      "urutan": 46
+    },
+    {
+      "kode": "GE05",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GE",
+      "teks": "Bagaimana retensi peserta dan komunikasinya dengan orang tua peserta ekstra?",
+      "bukti": "",
+      "sumber_data": "halaqoh_members (awal vs akhir tahun)",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Retensi ≥95%; ortu mendapat kabar perkembangan rutin"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Retensi 85–94%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Retensi 75–84%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Retensi 60–74%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Retensi <60%"
+        }
+      ],
+      "urutan": 47
+    },
+    {
+      "kode": "GK01",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GK",
+      "teks": "Seberapa konsisten sesi mentoring Qur'an guru-karyawan (gukar) yang ia ampu terlaksana sesuai jadwal?",
+      "bukti": "",
+      "sumber_data": "gukar_monthly.jumlah_hadir/jumlah_siklus",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥90% sesi terlaksana; sesi yang batal selalu diganti"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "80–89%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "70–79%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–69%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50%"
+        }
+      ],
+      "urutan": 48
+    },
+    {
+      "kode": "GK02",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GK",
+      "teks": "Seberapa lengkap dan tepat waktu rekap bulanan peserta mentoring diinput?",
+      "bukti": "",
+      "sumber_data": "gukar_monthly (period, dikunci_at)",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 bulan lengkap & terkunci tepat waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "10–11 bulan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "8–9 bulan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "5–7 bulan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "≤4 bulan"
+        }
+      ],
+      "urutan": 49
+    },
+    {
+      "kode": "GK03",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GK",
+      "teks": "Berapa persen peserta mentoringnya naik tahap tahsin atau menuntaskan juz baru di 2026?",
+      "bukti": "",
+      "sumber_data": "gukar_monthly (tahap_tahsin, juz_tuntas)",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥75% peserta"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "60–74%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "45–59%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "30–44%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<30%"
+        }
+      ],
+      "urutan": 50
+    },
+    {
+      "kode": "GK04",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GK",
+      "teks": "Bagaimana adab dan pendekatannya membina orang dewasa yang juga rekan kerja?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Santun, menjaga kehormatan peserta, membuat peserta betah dan termotivasi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Santun dan sabar"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup, sesekali kaku/menggurui"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa peserta merasa tidak nyaman"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Banyak keluhan peserta"
+        }
+      ],
+      "urutan": 51
+    },
+    {
+      "kode": "GK05",
+      "kelompok": "KQ_MENGAJAR",
+      "profil": [
+        "GRU"
+      ],
+      "peran": "GK",
+      "teks": "Bagaimana ia menindaklanjuti peserta mentoring yang sering absen atau tertinggal?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu dihubungi personal, dicarikan jadwal pengganti, dan dilaporkan ke penanggung jawab gukar"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Dihubungi dan dilaporkan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Dilaporkan saja"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang ditindaklanjuti"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Dibiarkan"
+        }
+      ],
+      "urutan": 52
+    },
+    {
+      "kode": "EBD01",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Laporan keuangan RQ setiap bulan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 laporan keuangan selesai di awal waktu, tidak pernah ada kesalahan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "12/12 laporan keuangan tepat waktu, beberapa kali ada kesalahan kecil"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tersedia setiap bulan, kadang terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tersedia sebagian (≤9 bulan)"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak tersedia"
+        }
+      ],
+      "urutan": 53
+    },
+    {
+      "kode": "EBD02",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Laporan gaji payroll",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 laporan payroll selesai di awal waktu, tidak pernah ada kesalahan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "12/12 laporan payroll tepat waktu, beberapa kali ada kesalahan kecil"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tersedia setiap bulan, kadang terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tersedia sebagian (≤9 bulan)"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak tersedia"
+        }
+      ],
+      "urutan": 54
+    },
+    {
+      "kode": "EBD03",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Laporan gaji untuk PPh 21",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 laporan PPh 21 selesai di awal waktu, tidak pernah ada kesalahan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "12/12 laporan PPh 21 tepat waktu, beberapa kali ada kesalahan kecil"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tersedia setiap bulan, kadang terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tersedia sebagian (≤9 bulan)"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak tersedia"
+        }
+      ],
+      "urutan": 55
+    },
+    {
+      "kode": "EBD04",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "RAB awal tahun dan RAB revisi awal semester",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua RAB selesai sebelum tenggat, realistis, dan tidak perlu revisi besar"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Selesai tepat waktu, revisi kecil"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Selesai, terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Hanya sebagian"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dibuat"
+        }
+      ],
+      "urutan": 56
+    },
+    {
+      "kode": "EBD05",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Evaluasi anggaran akhir semester dan akhir tahun",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tepat waktu, menyajikan serapan per pos dan rekomendasi yang dipakai menyusun RAB berikutnya"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tepat waktu, rekomendasi umum"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Ada, terlambat atau tanpa analisis"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Hanya sebagian"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dibuat"
+        }
+      ],
+      "urutan": 57
+    },
+    {
+      "kode": "EBD06",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Kesekretariatan: surat, dokumen, arsip fisik & digital",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tertata, mudah dicari, tepat waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tertata"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup, beberapa sulit dicari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Berantakan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 58
+    },
+    {
+      "kode": "EBD07",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Keaktifan dalam diskusi bendahara",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Sangat aktif, memberi masukan dan insight keuangan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Aktif, bertanya teknis detail, turut memberi masukan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup aktif"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Kurang aktif"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah aktif / tidak hadir"
+        }
+      ],
+      "urutan": 59
+    },
+    {
+      "kode": "EBD08",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Memperjuangkan efisiensi dan efektivitas anggaran",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Aktif mengusulkan penghematan yang terbukti; menolak pengeluaran di luar RAB dengan santun"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Menjaga pengeluaran sesuai RAB dan memberi catatan bila ada pemborosan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Menjalankan sesuai RAB tanpa inisiatif efisiensi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa kali membiarkan pengeluaran di luar RAB"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak peduli efisiensi"
+        }
+      ],
+      "urutan": 60
+    },
+    {
+      "kode": "EBD09",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "BD",
+      "teks": "Transparansi dan amanah: keterbukaan data, bukti transaksi lengkap, tidak ada dana yang tak tercatat",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua transaksi berbukti & dapat ditelusuri; data dibuka kapan pun diminta"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Bukti lengkap, sesekali perlu ditagih"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa bukti menyusul"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak bukti tidak lengkap"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Ada dana yang tidak dapat dipertanggungjawabkan"
+        }
+      ],
+      "urutan": 61
+    },
+    {
+      "kode": "ESM01",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Rekap kepegawaian RQ (kehadiran, keterlambatan, izin, cuti) yang dikirim ke yayasan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "12/12 bulan tepat waktu dan akurat"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tepat waktu, koreksi minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sebagian bulan saja"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikirim"
+        }
+      ],
+      "urutan": 62
+    },
+    {
+      "kode": "ESM02",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Kelengkapan & kemutakhiran data pegawai dan kontrak",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "100% lengkap; tidak ada kontrak kedaluwarsa tanpa tindak lanjut"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≥95% lengkap"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "85–94%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "70–84%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<70%"
+        }
+      ],
+      "urutan": 63
+    },
+    {
+      "kode": "ESM03",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Pelaksanaan penilaian kinerja (KPI bulanan & PKG) sesuai SOP yayasan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Berjalan penuh sesuai SOP, tepat jadwal, terdokumentasi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sesuai SOP, sedikit terlambat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Berjalan, beberapa tahapan dilewati"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak tahapan tidak dijalankan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak berjalan"
+        }
+      ],
+      "urutan": 64
+    },
+    {
+      "kode": "ESM04",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Rekrutmen dan orientasi pegawai baru",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Terencana, sesuai kebutuhan, pegawai baru siap kerja di pekan pertama"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Terlaksana baik"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Seadanya"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tidak tuntas"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dilakukan"
+        }
+      ],
+      "urutan": 65
+    },
+    {
+      "kode": "ESM05",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Penegakan aturan kepegawaian (teguran, SP) sesuai prosedur",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Konsisten, sesuai prosedur, terdokumentasi, tanpa tebang pilih"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sesuai prosedur"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang tidak konsisten"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering tidak sesuai prosedur"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ditegakkan"
+        }
+      ],
+      "urutan": 66
+    },
+    {
+      "kode": "ESM06",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Laporan dan usulan kebijakan SDM kepada yayasan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Rutin, berbasis data, usulan dipakai yayasan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Rutin, usulan umum"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Insidental"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 67
+    },
+    {
+      "kode": "ESM07",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Objektivitas dan keadilan dalam urusan kepegawaian",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu objektif berbasis data; tidak pernah ada keluhan pilih kasih"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Objektif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Umumnya objektif, pernah dipertanyakan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa kali dinilai tidak adil"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak objektif"
+        }
+      ],
+      "urutan": 68
+    },
+    {
+      "kode": "ESM08",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Menjaga kerahasiaan data pegawai",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu menjaga; akses data dibatasi sesuai keperluan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Menjaga"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Pernah lalai kecil"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa kali bocor"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Membocorkan"
+        }
+      ],
+      "urutan": 69
+    },
+    {
+      "kode": "ESM09",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "SM",
+      "teks": "Responsif dan solutif terhadap arahan BPH SDM",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Arahan ditindaklanjuti ≤3 hari dengan solusi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≤7 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "≤14 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering perlu ditagih"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Diabaikan"
+        }
+      ],
+      "urutan": 70
+    },
+    {
+      "kode": "EKK01",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Keselarasan kurikulum Qur'an RQ dengan kurikulum yayasan dan unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Sepenuhnya selaras dan terdokumentasi pemetaannya"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Selaras, sebagian belum terdokumentasi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian selaras"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak yang belum selaras"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak selaras"
+        }
+      ],
+      "urutan": 71
+    },
+    {
+      "kode": "EKK02",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Kelengkapan dokumen kurikulum tiap jenjang/program",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Lengkap, sistematis, disahkan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Lengkap, sebagian kurang detail"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian program"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Kerangka saja"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Belum ada"
+        }
+      ],
+      "urutan": 72
+    },
+    {
+      "kode": "EKK03",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Laporan kurikulum ke yayasan (ketepatan & kedalaman)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tepat waktu dengan analisis data & rekomendasi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tepat waktu, analisis deskriptif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering terlambat"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 73
+    },
+    {
+      "kode": "EKK04",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Pemanfaatan data capaian siswa sebagai dasar perbaikan kurikulum",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Setiap revisi berbasis data dan terukur dampaknya"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Revisi berbasis data"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Berdasar masukan, belum data"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Insidental"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 74
+    },
+    {
+      "kode": "EKK05",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Inovasi metode & program (mis. Syajaroh, QULS) yang berdampak",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Inovasi berjalan dengan dampak terukur"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Inovasi berjalan, dampak mulai terlihat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Masih uji coba"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Masih ide"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 75
+    },
+    {
+      "kode": "EKK06",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Ketepatan milestone pengembangan kurikulum",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tepat/lebih cepat"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Terlambat ≤1 bulan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "2–3 bulan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "4–6 bulan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": ">6 bulan"
+        }
+      ],
+      "urutan": 76
+    },
+    {
+      "kode": "EKK07",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Keterbukaan terhadap masukan BPH dan unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Meminta masukan secara aktif dan menindaklanjutinya"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Menerima dan menindaklanjuti"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Menerima, tindak lanjut lambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Defensif"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Menolak masukan"
+        }
+      ],
+      "urutan": 77
+    },
+    {
+      "kode": "EKK08",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Komunikasi & koordinasi dengan BPH Kurikulum dan unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Proaktif, terjadwal, jelas"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Responsif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Bila diminta"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sulit dihubungi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak berkoordinasi"
+        }
+      ],
+      "urutan": 78
+    },
+    {
+      "kode": "EKK09",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "MNJ"
+      ],
+      "peran": "KK",
+      "teks": "Tanggung jawab menindaklanjuti arahan BPH",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tuntas ≤ tenggat dengan laporan balik"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tuntas, laporan balik kadang terlambat"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian tuntas"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering perlu ditagih"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Diabaikan"
+        }
+      ],
+      "urutan": 79
+    },
+    {
+      "kode": "EKU01",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Capaian tahsin–tahfidz siswa unit dibanding target (termasuk kelas akhir 3 juz SD / 5 juz SMP)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": ">80% siswa mencapai target"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "61–80%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "41–60%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "21–40%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "≤20%"
+        }
+      ],
+      "urutan": 80
+    },
+    {
+      "kode": "EKU02",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Laporan perkembangan Qur'an ke manajemen unit (bulanan, tengah & akhir semester)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Tepat waktu, lengkap, dengan grafik & analisis yang relevan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tepat waktu & lengkap, grafik seadanya"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tepat waktu & lengkap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Tepat waktu, tidak lengkap"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak tepat waktu"
+        }
+      ],
+      "urutan": 81
+    },
+    {
+      "kode": "EKU03",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Penyelarasan jadwal Qur'an dengan kegiatan akademik unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu selaras; bentrok diantisipasi sebelum terjadi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Bentrok minor, cepat diatasi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kali bentrok"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering bentrok"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 82
+    },
+    {
+      "kode": "EKU04",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Penyelenggaraan program Qur'an unit (munaqosyah, khotaman, wisuda, QT, SBQ, riyadhoh)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua terlaksana sesuai rencana, rapi, dan dievaluasi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Semua terlaksana"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian besar terlaksana"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Banyak tidak terlaksana"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 83
+    },
+    {
+      "kode": "EKU05",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Penanganan siswa bermasalah (adab, bacaan, hafalan) bersama wali kelas/BK",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Responsif, tuntas, terdokumentasi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Responsif dan tuntas"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Ditangani setelah diingatkan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Lambat"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Dibiarkan"
+        }
+      ],
+      "urutan": 84
+    },
+    {
+      "kode": "EKU06",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Layanan dan komunikasi kepada orang tua",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Proaktif, santun, menjaga kepercayaan; tanpa keluhan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Responsif dan santun"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Merespons bila ditanya"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa keluhan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Banyak keluhan"
+        }
+      ],
+      "urutan": 85
+    },
+    {
+      "kode": "EKU07",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Responsif dan profesional terhadap kebutuhan manajemen unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu cepat dan profesional"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Responsif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Perlu ditagih"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering lambat"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Mengabaikan"
+        }
+      ],
+      "urutan": 86
+    },
+    {
+      "kode": "EKU08",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Menjaga citra program Qur'an dan nama baik unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Mengangkat citra program secara nyata"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Menjaga dengan baik"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Pernah merugikan citra"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Merugikan citra"
+        }
+      ],
+      "urutan": 87
+    },
+    {
+      "kode": "EKU09",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KU",
+      "teks": "Kolaborasi dengan wali kelas dan guru lain di unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Menjadi mitra yang dicari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Kolaboratif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Bila diminta"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sulit diajak kolaborasi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Menolak kolaborasi"
+        }
+      ],
+      "urutan": 88
+    },
+    {
+      "kode": "EKE01",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Ekstra Qur'an berjalan sesuai jadwal tanpa mengganggu kegiatan akademik",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu sesuai jadwal; perubahan dikoordinasikan di muka"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sesuai jadwal, perubahan sesekali"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kali berubah mendadak"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering berubah"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak teratur"
+        }
+      ],
+      "urutan": 89
+    },
+    {
+      "kode": "EKE02",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Capaian peserta ekstra dibanding target",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥90% peserta mencapai target"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "75–89%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "60–74%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "40–59%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<40%"
+        }
+      ],
+      "urutan": 90
+    },
+    {
+      "kode": "EKE03",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Laporan ekstra ke unit dan orang tua",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Rutin, tepat waktu, informatif"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Rutin"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang terlambat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 91
+    },
+    {
+      "kode": "EKE04",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Promosi dan pertumbuhan jumlah peserta ekstra di unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥ target peserta"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "90–99%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "75–89%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–74%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50%"
+        }
+      ],
+      "urutan": 92
+    },
+    {
+      "kode": "EKE05",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Koordinasi ruang, jadwal, penjemputan, dan keamanan siswa ekstra",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu tertib, tanpa insiden"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tertib, kendala kecil"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kendala"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering kendala"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak dikelola"
+        }
+      ],
+      "urutan": 93
+    },
+    {
+      "kode": "EKE06",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Layanan kepada orang tua peserta ekstra",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Proaktif, tanpa keluhan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Responsif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Bila ditanya"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa keluhan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Banyak keluhan"
+        }
+      ],
+      "urutan": 94
+    },
+    {
+      "kode": "EKE07",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Responsif dan profesional terhadap kebutuhan manajemen unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu cepat dan profesional"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Responsif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Perlu ditagih"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering lambat"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Mengabaikan"
+        }
+      ],
+      "urutan": 95
+    },
+    {
+      "kode": "EKE08",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Menjaga citra program ekstra dan nama baik unit",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Mengangkat citra secara nyata"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Menjaga dengan baik"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Pernah merugikan citra"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Merugikan citra"
+        }
+      ],
+      "urutan": 96
+    },
+    {
+      "kode": "EKE09",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "KOR"
+      ],
+      "peran": "KE",
+      "teks": "Kolaborasi dengan wali kelas dan pembina ekstra lain",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Menjadi mitra yang dicari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Kolaboratif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Bila diminta"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sulit diajak kolaborasi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Menolak kolaborasi"
+        }
+      ],
+      "urutan": 97
+    },
+    {
+      "kode": "EHM01",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Ketercapaian target publikasi RQ (jumlah & jadwal)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥100% target, tepat jadwal"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "85–99%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "70–84%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–69%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50%"
+        }
+      ],
+      "urutan": 98
+    },
+    {
+      "kode": "EHM02",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Kualitas konten: akurat, sesuai identitas RQ, beradab, menarik",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Konsisten berkualitas tinggi, jarang revisi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Berkualitas, revisi minor"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Cukup, sering revisi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Kualitas rendah"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak layak publikasi"
+        }
+      ],
+      "urutan": 99
+    },
+    {
+      "kode": "EHM03",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Kecepatan liputan kegiatan penting",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Terbit ≤24 jam"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≤3 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "≤7 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": ">7 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak diliput"
+        }
+      ],
+      "urutan": 100
+    },
+    {
+      "kode": "EHM04",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Keselarasan dengan brand dan kebijakan humas yayasan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu selaras tanpa koreksi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Selaras, koreksi kecil"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kali tidak selaras"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering tidak selaras"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak memperhatikan"
+        }
+      ],
+      "urutan": 101
+    },
+    {
+      "kode": "EHM05",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Dokumentasi & arsip yang bisa dipakai humas yayasan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Lengkap, terorganisir, mudah diakses yayasan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tertata"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Minim"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 102
+    },
+    {
+      "kode": "EHM06",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Dukungan pada agenda humas yayasan (PPDB, event, kampanye)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — kualitas/kuantitas",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Proaktif dan berkontribusi nyata"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mendukung bila diminta, tepat waktu"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Mendukung sebagian"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak mendukung"
+        }
+      ],
+      "urutan": 103
+    },
+    {
+      "kode": "EHM07",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Responsif terhadap permintaan BPH Humas",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≤1 hari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≤3 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "≤7 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Perlu ditagih berulang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Diabaikan"
+        }
+      ],
+      "urutan": 104
+    },
+    {
+      "kode": "EHM08",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Terbuka terhadap masukan dan koreksi",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Meminta masukan dan cepat memperbaiki"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Menerima dan memperbaiki"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Menerima, lambat memperbaiki"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Defensif"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Menolak"
+        }
+      ],
+      "urutan": 105
+    },
+    {
+      "kode": "EHM09",
+      "kelompok": "KQ_EKSTERNAL",
+      "profil": [
+        "HMS"
+      ],
+      "peran": "HM",
+      "teks": "Etika publikasi: izin foto siswa, privasi, tidak membuka urusan internal",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "E"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "eksternal",
+      "catatan": "Instrumen eksternal — perilaku",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu patuh dan mengingatkan pihak lain"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Patuh"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Pernah lalai kecil"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa kali lalai"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Melanggar"
+        }
+      ],
+      "urutan": 106
+    },
+    {
+      "kode": "PR01",
+      "kelompok": "PERILAKU",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Bagaimana sikapnya terhadap tugas dan kebijakan?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu bersikap positif, cepat memahami, dan melaksanakan tugas dengan baik dan sungguh-sungguh"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tidak menyatakan keberatan, memahami, dan melaksanakan tugas dengan sungguh-sungguh"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sesekali menolak, tetapi tetap memahami, menerima, dan melaksanakan kebijakan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering menolak, kurang memahami, melaksanakan kebijakan setengah hati"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Hampir selalu menolak, tidak memahami, melaksanakan kebijakan semaunya"
+        }
+      ],
+      "urutan": 107
+    },
+    {
+      "kode": "PR02",
+      "kelompok": "PERILAKU",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa fokus ia pada solusi ketika menghadapi masalah?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Setiap menyampaikan masalah selalu membawa usulan solusi yang bisa langsung dijalankan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sering membawa usulan solusi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Menyampaikan masalah, solusi menunggu arahan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Lebih banyak mengeluhkan masalah daripada mencari solusi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Membesar-besarkan masalah dan menghambat penyelesaian"
+        }
+      ],
+      "urutan": 108
+    },
+    {
+      "kode": "PR03",
+      "kelompok": "PERILAKU",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Bagaimana ia menghargai rekan kerja?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Kritik disampaikan tertutup dan solutif; tidak pernah menyalahkan rekan di depan umum; mudah berterima kasih"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Jarang mengeluh; masalah dengan rekan disampaikan dengan baik"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sesekali mengeluh atau menyalahkan rekan, tidak berlarut"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Cukup sering menyalahkan rekan di forum/grup"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Kebiasaan merendahkan atau menyalahkan rekan, merusak suasana tim"
+        }
+      ],
+      "urutan": 109
+    },
+    {
+      "kode": "PR04",
+      "kelompok": "PERILAKU",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa jujur dan amanah ia dalam data, laporan, waktu, dan uang?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Data & laporan selalu sesuai fakta; mengakui kesalahan sendiri tanpa diminta"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Jujur dan amanah; kesalahan diakui ketika ditanya"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Umumnya jujur; pernah ada ketidaksesuaian kecil yang tidak disengaja"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Pernah ditemukan data/laporan tidak sesuai dan tidak segera diklarifikasi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Ditemukan ketidakjujuran yang disengaja"
+        }
+      ],
+      "urutan": 110
+    },
+    {
+      "kode": "PR05",
+      "kelompok": "PERILAKU",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa kuat kemauannya belajar dan meningkatkan kapasitas diri?",
+      "bukti": "",
+      "sumber_data": "teachers.trainings, quran_competencies",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Aktif mencari pelatihan/kajian/sertifikasi sendiri dan membagikan ilmunya ke tim"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mengikuti seluruh pembinaan dengan antusias dan menerapkan hasilnya"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Mengikuti pembinaan wajib; penerapan belum terlihat"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Mengikuti pembinaan setengah hati atau sering tidak hadir"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Menolak atau menghindari pembinaan"
+        }
+      ],
+      "urutan": 111
+    },
+    {
+      "kode": "PR06",
+      "kelompok": "PERILAKU",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa ia menjadi teladan — akhlak islami, gaya hidup sederhana (tidak flexing), bebas rokok — di depan siswa dan rekan?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Menjadi rujukan teladan; siswa/ortu/rekan menyebutnya sebagai contoh"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Konsisten berakhlak baik dan sederhana"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Umumnya baik; sesekali kurang menjaga sikap"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Beberapa kali menunjukkan sikap yang tidak layak dicontoh"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Sering menunjukkan perilaku yang bertentangan dengan nilai sekolah (termasuk merokok)"
+        }
+      ],
+      "urutan": 112
+    },
+    {
+      "kode": "IN01",
+      "kelompok": "INISIATIF",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa mandiri ia menjalankan pekerjaannya?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Bekerja atas prakarsa sendiri; jarang perlu diarahkan bahkan pada tugas baru"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mandiri pada tugas rutin; tugas baru kadang perlu diarahkan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Bekerja sesuai petunjuk yang digariskan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Masih perlu didorong untuk mencapai hasil rata-rata"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Pasif, selalu harus didorong"
+        }
+      ],
+      "urutan": 113
+    },
+    {
+      "kode": "IN02",
+      "kelompok": "INISIATIF",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Apakah ia menjalankan inovasi (bukan sekadar ide) di amanahnya?",
+      "bukti": "Daftar inovasi + bukti implementasi",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥3 inovasi terimplementasi dan berdampak di 2026"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "2 inovasi terimplementasi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "1 inovasi terimplementasi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Ada usulan, belum dijalankan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada"
+        }
+      ],
+      "urutan": 114
+    },
+    {
+      "kode": "IN03",
+      "kelompok": "INISIATIF",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Apakah ia menginisiasi komunikasi terkait amanahnya (melapor, bertanya, mengabarkan kendala) tanpa menunggu ditanya?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu mengabarkan perkembangan & kendala lebih dulu, sebelum ditanya"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sering"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang-kadang"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang; baru mengabarkan bila ditanya"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah; kabar diketahui dari pihak lain"
+        }
+      ],
+      "urutan": 115
+    },
+    {
+      "kode": "IN04",
+      "kelompok": "INISIATIF",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Apakah ia suka mengingatkan/memberi reminder kepada tim meskipun bukan bagiannya?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu, dengan cara yang santun dan tepat waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sering"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang-kadang"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah"
+        }
+      ],
+      "urutan": 116
+    },
+    {
+      "kode": "KS01",
+      "kelompok": "KERJASAMA",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa terlibat ia dalam kerja sama tim dan kegiatan bersama (rapat, kepanitiaan, agenda RQ & yayasan)?",
+      "bukti": "",
+      "sumber_data": "kehadiran rapat (meetings)",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu terlibat dan menjadi dinamisator kelompok; mengutamakan kepentingan kelompok"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Hampir selalu terlibat dan giat demi tujuan kelompok"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Mau terlibat bila diajak"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Kurang terlibat; kadang mendahulukan kepentingan pribadi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Acuh dan tidak mau terlibat"
+        }
+      ],
+      "urutan": 117
+    },
+    {
+      "kode": "KS02",
+      "kelompok": "KERJASAMA",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa mudah ia diajak bekerja sama?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Sangat mudah; responsif, fleksibel, dan menyenangkan diajak bekerja"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mudah dan responsif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Bisa, tetapi masih pasif"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sulit diajak, perlu dibujuk"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Menolak bekerja sama"
+        }
+      ],
+      "urutan": 118
+    },
+    {
+      "kode": "TJ01",
+      "kelompok": "TANGGUNG_JAWAB",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Bagaimana daya tahannya menghadapi beban dan tekanan pekerjaan?",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Teruji menyelesaikan tugas berat; gigih dan positif menghadapi tambahan beban"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tambahan beban diterima baik; cara kerja efektif"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tetap menyelesaikan tugas meski menghadapi rintangan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Kinerja terganggu saat ada tekanan; bersikap negatif"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Mudah menyerah dan tidak menyelesaikan pekerjaan saat ada rintangan"
+        }
+      ],
+      "urutan": 119
+    },
+    {
+      "kode": "TJ02",
+      "kelompok": "TANGGUNG_JAWAB",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seberapa tepat waktu ia menuntaskan amanah tanpa perlu ditagih?",
+      "bukti": "",
+      "sumber_data": "tasks (due_date vs selesai, status returned)",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥95% tugas tuntas sebelum/tepat tenggat tanpa ditagih"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "85–94%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "70–84%, beberapa kali ditagih"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–69%, sering ditagih"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50%"
+        }
+      ],
+      "urutan": 120
+    },
+    {
+      "kode": "DS01",
+      "kelompok": "DISIPLIN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Keterlambatan hadir kerja Jan–Des 2026 (total menit) dan alpha",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.late_minutes (Σ 12 bulan) + rekap alpha SDM",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": "Ambang menit perlu disahkan SDM.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≤60 menit setahun dan 0 alpha"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "61–240 menit, 0 alpha"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "241–480 menit atau 1 alpha"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "481–960 menit atau 2–3 alpha"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": ">960 menit atau >3 alpha"
+        }
+      ],
+      "urutan": 121
+    },
+    {
+      "kode": "DS02",
+      "kelompok": "DISIPLIN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Pelaksanaan piket terjadwal",
+      "bukti": "",
+      "sumber_data": "Jadwal & presensi piket (SDM)",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥95% terlaksana"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "85–94%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "70–84%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–69%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50%"
+        }
+      ],
+      "urutan": 122
+    },
+    {
+      "kode": "DS03",
+      "kelompok": "DISIPLIN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Seragam lengkap: pakaian sesuai dresscode, ID card, sepatu (akhwat: tidak tabarruj, jilbab ≥1 jengkal dari bahu)",
+      "bukti": "",
+      "sumber_data": "kpi_monthly.seragam_daily / seragam_total",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥98% hari kerja lengkap"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "95–97%"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "90–94%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "80–89%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<80%"
+        }
+      ],
+      "urutan": 123
+    },
+    {
+      "kode": "MY01",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Shalat wajib berjamaah di masjid tepat waktu (Dzuhur hari kerja dihitung berjamaah) — per hari",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": "L",
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "5 waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "4 waktu"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3 waktu"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–2 waktu"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Jarang"
+        }
+      ],
+      "urutan": 124
+    },
+    {
+      "kode": "MY01b",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Shalat wajib di awal waktu — per hari",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": "P",
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "5 waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "4 waktu"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3 waktu"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–2 waktu"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Jarang"
+        }
+      ],
+      "urutan": 125
+    },
+    {
+      "kode": "MY02",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Shalat sunnah: rawatib dan dhuha",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Rawatib di ≥4 waktu shalat/hari dan dhuha ≥5x/pekan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Rawatib 3 waktu/hari dan dhuha 3–4x/pekan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Rawatib 2 waktu/hari dan dhuha 1–2x/pekan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Rawatib 1 waktu/hari, dhuha jarang"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak rutin"
+        }
+      ],
+      "urutan": 126
+    },
+    {
+      "kode": "MY03",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Qiyamul lail — per pekan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "6–7 malam"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "4–5 malam"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "2–3 malam"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1 malam"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah"
+        }
+      ],
+      "urutan": 127
+    },
+    {
+      "kode": "MY04",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Puasa sunnah — per bulan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥8 hari (mis. Senin–Kamis rutin)"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "5–7 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3–4 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–2 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah"
+        }
+      ],
+      "urutan": 128
+    },
+    {
+      "kode": "MY05",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Sedekah/infaq harta — hari per pekan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Setiap hari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "5–6 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3–4 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–2 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah"
+        }
+      ],
+      "urutan": 129
+    },
+    {
+      "kode": "MY06",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Dzikir pagi dan petang (Al-Ma'tsurat/wirid) — sesi dari 14 sesi per pekan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "13–14 sesi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "10–12 sesi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "6–9 sesi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "2–5 sesi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "0–1 sesi"
+        }
+      ],
+      "urutan": 130
+    },
+    {
+      "kode": "MY07",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Muroja'ah hafalan di luar jam mengajar (minimal ½ juz, atau seluruh hafalan bila < ½ juz) — hari per pekan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Setiap hari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "5–6 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3–4 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–2 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah"
+        }
+      ],
+      "urutan": 131
+    },
+    {
+      "kode": "MY08",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Tilawah 1 juz di luar jam mengajar — hari per pekan",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Setiap hari"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "5–6 hari"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3–4 hari"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–2 hari"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak pernah"
+        }
+      ],
+      "urutan": 132
+    },
+    {
+      "kode": "MY09",
+      "kelompok": "SPIRITUAL",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Menghindari khalwat dan ikhtilat (termasuk percakapan pribadi dengan lawan jenis non-mahram di luar urusan kerja)",
+      "bukti": "",
+      "sumber_data": null,
+      "penilai": [
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu menjaga; komunikasi lawan jenis hanya urusan kerja dan lebih memilih grup"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Sering menjaga"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kadang-kadang"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Jarang menjaga"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak berusaha menjaga"
+        }
+      ],
+      "urutan": 133
+    },
+    {
+      "kode": "TH01",
+      "kelompok": "TAHSIN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Jumlah mikro-kredensial Qur'an selain sertifikat UMMI (sertifikat metode lain, ijazah matan, sanad, syahadah)",
+      "bukti": "",
+      "sumber_data": "teachers.quran_competencies, ijazah_sanad (diverifikasi Kepala RQ)",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥5, atau memiliki ijazah sanad"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "3–4"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "2"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "0"
+        }
+      ],
+      "urutan": 134
+    },
+    {
+      "kode": "TH02",
+      "kelompok": "TAHSIN",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Jumlah bait Tuhfatul Athfal yang dihafal dan disetorkan ke RQ (dari 61 bait)",
+      "bukti": "",
+      "sumber_data": "setoran_guru (jenis tuhfatul, bait_ke) / kpi_monthly.tuhfatul_bait",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "61 bait tuntas"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "46–60 bait"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "31–45 bait"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "16–30 bait"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "≤15 bait"
+        }
+      ],
+      "urutan": 135
+    },
+    {
+      "kode": "TF01",
+      "kelompok": "TAHFIDZ",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Hafalan tersetor ke RQ dibanding target (SD: 3 juz, SMP: 5 juz)",
+      "bukti": "",
+      "sumber_data": "setoran_guru (juz_selesai terakhir)",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥ target + 2 juz (SD ≥5, SMP ≥7)"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Mencapai target (SD 3–<5, SMP 5–<7)"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Kurang 1 juz dari target"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Kurang 2 juz"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Kurang >2 juz"
+        }
+      ],
+      "urutan": 136
+    },
+    {
+      "kode": "TF02",
+      "kelompok": "TAHFIDZ",
+      "profil": [
+        "MNJ",
+        "KOR",
+        "HMS",
+        "GRU"
+      ],
+      "peran": null,
+      "teks": "Ziyadah 2026 (target 1 juz per semester) — hanya bagi yang masih ziyadah",
+      "bukti": "",
+      "sumber_data": "setoran_guru (selisih juz Jan vs Des)",
+      "penilai": [
+        "K"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala",
+      "catatan": "Tidak berlaku bagi yang sudah 30 juz / dibebaskan Kepala RQ → bobot pindah ke TF01.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "≥2,5 juz setahun"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "2–<2,5 juz (target tercapai)"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "1,5–<2 juz"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1–<1,5 juz"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<1 juz"
+        }
+      ],
+      "urutan": 137
+    }
+  ],
+  "penyesuaian": [
+    {
+      "kode": "TEGURAN",
+      "nama": "Surat Teguran",
+      "poin": -10
+    },
+    {
+      "kode": "SP1",
+      "nama": "Surat Peringatan I",
+      "poin": -20
+    },
+    {
+      "kode": "SP2",
+      "nama": "Surat Peringatan II",
+      "poin": -30
+    },
+    {
+      "kode": "SP3",
+      "nama": "Surat Peringatan III",
+      "poin": -40
+    },
+    {
+      "kode": "PH_UNIT",
+      "nama": "Penghargaan dalam unit",
+      "poin": 10
+    },
+    {
+      "kode": "PH_KEC",
+      "nama": "Penghargaan tingkat kecamatan",
+      "poin": 10
+    },
+    {
+      "kode": "PH_KAB",
+      "nama": "Penghargaan tingkat kabupaten",
+      "poin": 20
+    },
+    {
+      "kode": "PH_NAS",
+      "nama": "Penghargaan tingkat nasional",
+      "poin": 30
+    },
+    {
+      "kode": "PH_INT",
+      "nama": "Penghargaan tingkat internasional",
+      "poin": 40
+    }
+  ],
+  "predikat": [
+    {
+      "huruf": "A",
+      "sebutan": "Sangat Baik",
+      "min": 91,
+      "maks": 100
+    },
+    {
+      "huruf": "B",
+      "sebutan": "Baik",
+      "min": 81,
+      "maks": 90
+    },
+    {
+      "huruf": "C",
+      "sebutan": "Cukup",
+      "min": 71,
+      "maks": 80
+    },
+    {
+      "huruf": "D",
+      "sebutan": "Kurang",
+      "min": 60,
+      "maks": 70
+    },
+    {
+      "huruf": "E",
+      "sebutan": "Sangat Kurang",
+      "min": 0,
+      "maks": 59
+    }
+  ],
+  "refleksi": [
+    {
+      "kode": "RF01",
+      "untuk": "semua",
+      "pengisi": [
+        "K",
+        "KO",
+        "P"
+      ],
+      "pertanyaan": "Sebutkan 1 hal yang paling Antum hargai dari rekan ini dan 1 hal yang paling perlu ia perbaiki, dengan contoh kejadian.",
+      "wajib": true
+    },
+    {
+      "kode": "RF02",
+      "untuk": "MNJ, KOR, HMS",
+      "pengisi": [
+        "E"
+      ],
+      "pertanyaan": "Kesan dan pesan Antum untuk pegawai RQ yang Antum nilai. Apa satu hal yang paling ingin Antum lihat berubah di 2027?",
+      "wajib": true
+    },
+    {
+      "kode": "RF03",
+      "untuk": "semua",
+      "pengisi": [
+        "S"
+      ],
+      "pertanyaan": "Target yang sudah tercapai di 2026 dan 3 target yang akan Antum capai di 2027.",
+      "wajib": true
+    },
+    {
+      "kode": "RF04",
+      "untuk": "semua",
+      "pengisi": [
+        "S"
+      ],
+      "pertanyaan": "Dukungan apa yang Antum butuhkan dari Kepala RQ/lembaga agar kinerja 2027 lebih baik?",
+      "wajib": false
+    },
+    {
+      "kode": "RF05",
+      "untuk": "semua",
+      "pengisi": [
+        "S"
+      ],
+      "pertanyaan": "Keberatan atas hasil penilaian (diisi setelah rapor dibagikan, SOP poin 9).",
+      "wajib": false
+    }
+  ]
+}
