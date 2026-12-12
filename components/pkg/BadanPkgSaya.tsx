@@ -7,7 +7,7 @@ import { getRaporPeserta } from '@/lib/data/pkg-hasil'
 import { LembarRapor } from '@/components/pkg/LembarRapor'
 import { AksiPegawai } from '@/components/pkg/AksiPersetujuan'
 import { PrintButton } from '@/components/keuangan/PrintButton'
-import { LABEL_TIPE, type TipePenilai } from '@/lib/pkg/types'
+import { LABEL_TIPE, TIPE_PENILAI, type TipePenilai } from '@/lib/pkg/types'
 import { tanggalPanjang } from '@/components/pkg/PkgKepala'
 
 /**
@@ -103,7 +103,8 @@ export async function FormulirPkgBadan({ identitas, pesertaId, tipe, basePath }:
   tipe: string
   basePath: string
 }) {
-  const sah = (['S', 'P', 'KO', 'K'] as string[]).includes(tipe)
+  // Daftar resmi (termasuk E, penilai eksternal) — jangan disalin manual di sini.
+  const sah = (TIPE_PENILAI as string[]).includes(tipe)
   const m = sah ? await muatFormulir(identitas, pesertaId, tipe as TipePenilai) : null
   if (!m) {
     return (
