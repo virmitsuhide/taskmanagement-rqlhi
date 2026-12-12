@@ -20,7 +20,7 @@ export default async function NewTeacherPage() {
       <div className="p-4 md:p-8 max-w-5xl mx-auto">
         <h1 className="text-3xl leading-tight mb-1">Tambah Akun Guru</h1>
         <p className="text-sm text-muted-foreground mb-6">
-          Akun ini akan dipakai guru untuk login ke <code className="px-1 py-0.5 bg-muted rounded text-xs">/guru/login</code>
+          Akun ini akan dipakai guru untuk login ke <code className="px-1 py-0.5 bg-muted rounded text-xs">/login</code>
         </p>
         <TeacherForm mode="create" />
       </div>

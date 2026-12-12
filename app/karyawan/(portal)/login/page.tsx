@@ -1,36 +1,14 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import { useActionState } from 'react'
-import { loginEmployeeAction } from '@/app/actions/employee-auth'
-import {
-  LoginShell, LoginFields, LoginError, LoginSubmit, LoginHelp, LoginLinks,
-} from '@/components/auth/LoginShell'
-
-export default function EmployeeLoginPage() {
-  const [state, action, isPending] = useActionState(loginEmployeeAction, null)
-
-  return (
-    <LoginShell
-      gambar="mushaf"
-      eyebrow="Masuk sebagai karyawan"
-      title={<>Assalamu&rsquo;alaikum.</>}
-      subtitle="Masukkan username & password yang diberikan admin."
-      footer={
-        <LoginLinks
-          label="Bukan karyawan? Masuk sebagai"
-          links={[
-            { href: '/guru/login', label: 'Guru' },
-            { href: '/login', label: 'Pengurus' },
-          ]}
-        />
-      }
-    >
-      <form action={action} className="space-y-4">
-        <LoginFields disabled={isPending} usernamePlaceholder="contoh: dewi_maghfiroh" />
-        <LoginError message={state?.error} />
-        <LoginSubmit pending={isPending} />
-        <LoginHelp />
-      </form>
-    </LoginShell>
-  )
+/**
+ * Login karyawan sudah disatukan di /login (jenis akun dikenali dari username).
+ * Halaman ini tetap ada agar tautan & penanda lama tidak putus; parameter
+ * (?next=, ?sesi=habis) ikut dibawa.
+ */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string') q.set(k, v)
+  const s = q.toString()
+  redirect(s ? `/login?${s}` : '/login')
 }

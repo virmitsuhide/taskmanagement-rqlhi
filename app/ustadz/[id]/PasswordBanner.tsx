@@ -25,7 +25,7 @@ export function PasswordBanner({ password, username }: Props) {
   }
 
   async function copyShareText() {
-    const text = `Akun Portal Guru RQ LHI\n\nUsername: ${username}\nPassword: ${password}\n\nLogin di: https://rumahquranlhi.id/guru/login`
+    const text = `Akun Portal Guru RQ LHI\n\nUsername: ${username}\nPassword: ${password}\n\nLogin di: https://rumahquranlhi.id/login`
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)

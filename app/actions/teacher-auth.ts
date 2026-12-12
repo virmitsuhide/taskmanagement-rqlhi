@@ -65,5 +65,5 @@ export async function loginTeacherAction(_: unknown, formData: FormData) {
 
 export async function logoutTeacherAction() {
   await destroyTeacherSession()
-  redirect('/guru/login')
+  redirect('/login')
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowUpRight, Info, KeyRound, UserRound } from 'lucide-react'
@@ -120,15 +120,51 @@ function Merek({ kecil }: { kecil?: boolean }) {
   )
 }
 
-/** Kolom username + kata sandi (dengan tombol Tampilkan yang murni di peramban). */
+/** Username terakhir yang dicentang "Ingat saya" — hanya username, bukan kata sandi. */
+const KUNCI_USERNAME = 'rqlhi-ingat-username'
+
+/**
+ * Kolom username + kata sandi (dengan tombol Tampilkan yang murni di peramban),
+ * plus kotak "Ingat saya" bila `ingat` diaktifkan: sesi 30 hari dan username
+ * terisi otomatis di perangkat ini. Kata sandi tidak pernah disimpan aplikasi —
+ * penyimpanannya diserahkan ke pengelola kata sandi peramban.
+ */
 export function LoginFields({
   disabled,
   usernamePlaceholder,
+  ingat: tampilIngat = false,
 }: {
   disabled?: boolean
   usernamePlaceholder?: string
+  ingat?: boolean
 }) {
   const [lihat, setLihat] = useState(false)
+  const [ingat, setIngat] = useState(true)
+  // Terkendali, bukan bebas: React mengosongkan kolom bebas sesudah server
+  // action selesai — username yang salah sandi tak perlu diketik ulang.
+  const [nama, setNama] = useState('')
+  const kolomSandi = useRef<HTMLInputElement>(null)
+
+  // Isi username yang diingat; fokus langsung ke kata sandi.
+  useEffect(() => {
+    if (!tampilIngat) return
+    try {
+      const tersimpan = localStorage.getItem(KUNCI_USERNAME)
+      if (tersimpan) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage baru ada di browser
+        setNama(n => n || tersimpan)
+        kolomSandi.current?.focus()
+      }
+    } catch { /* penyimpanan peramban dimatikan: abaikan */ }
+  }, [tampilIngat])
+
+  const simpanUsername = (nilai: string, centang: boolean) => {
+    try {
+      if (centang && nilai.trim()) localStorage.setItem(KUNCI_USERNAME, nilai.trim())
+      else localStorage.removeItem(KUNCI_USERNAME)
+    } catch { /* abaikan */ }
+  }
+
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -138,6 +174,8 @@ export function LoginFields({
           <Input
             id="username"
             name="username"
+            value={nama}
+            onChange={e => { setNama(e.target.value); if (tampilIngat) simpanUsername(e.target.value, ingat) }}
             type="text"
             placeholder={usernamePlaceholder}
             autoComplete="username"
@@ -156,6 +194,7 @@ export function LoginFields({
         <div className="relative">
           <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
+            ref={kolomSandi}
             id="password"
             name="password"
             type={lihat ? 'text' : 'password'}
@@ -175,6 +214,25 @@ export function LoginFields({
           </button>
         </div>
       </div>
+      {tampilIngat && (
+        <label className="flex cursor-pointer items-start gap-2.5 text-sm">
+          <input
+            type="checkbox"
+            name="ingat"
+            checked={ingat}
+            disabled={disabled}
+            onChange={e => {
+              setIngat(e.target.checked)
+              simpanUsername(nama, e.target.checked)
+            }}
+            className="mt-0.5 size-4 accent-primary"
+          />
+          <span>
+            <span className="font-semibold">Ingat saya</span>
+            <span className="block text-xs text-muted-foreground">Tetap masuk selama 30 hari di perangkat ini. Jangan dicentang di HP atau komputer bersama.</span>
+          </span>
+        </label>
+      )}
     </div>
   )
 }

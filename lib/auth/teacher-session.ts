@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
+import { masaSesi } from './masa-sesi'
 import type { TeacherSessionData } from '@/types'
 import { createServerClient } from '@/lib/supabase/server'
 import { isContractExpired } from './contract'
@@ -11,11 +12,12 @@ function getSecret() {
   return new TextEncoder().encode(process.env.SESSION_SECRET!)
 }
 
-export async function createTeacherSession(data: Omit<TeacherSessionData, 'isLoggedIn' | 'type'>) {
-  const token = await new SignJWT({ ...data, isLoggedIn: true, type: 'teacher' })
+export async function createTeacherSession(data: Omit<TeacherSessionData, 'isLoggedIn' | 'type'>, ingat = true) {
+  const masa = masaSesi(ingat)
+  const token = await new SignJWT({ ...data, isLoggedIn: true, type: 'teacher', ingat })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(masa.kedaluwarsa)
     .sign(getSecret())
 
   const cookieStore = await cookies()
@@ -23,7 +25,8 @@ export async function createTeacherSession(data: Omit<TeacherSessionData, 'isLog
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 7,
+    // undefined = cookie sesi peramban ("Ingat saya" tidak dicentang).
+    maxAge: masa.maxAge,
     path: '/',
   })
 }
@@ -32,7 +35,7 @@ export async function createTeacherSession(data: Omit<TeacherSessionData, 'isLog
  * Sesi guru untuk halaman & action di /guru.
  *
  * Selain memverifikasi JWT, fungsi ini memastikan akunnya masih berlaku di
- * database. Token-nya berumur 7 hari dan tidak menyimpan status apa pun di
+ * database. Token-nya bisa berumur 30 hari ("Ingat saya") dan tidak menyimpan status apa pun di
  * dalamnya, jadi tanpa pemeriksaan ini guru yang baru dihapus atau
  * dinonaktifkan tetap bisa memakai sesi lamanya sampai seminggu ke depan —
  * termasuk untuk menyimpan setoran baru.

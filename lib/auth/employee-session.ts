@@ -4,6 +4,7 @@ import { cookies } from 'next/headers'
 import type { EmployeeSessionData } from '@/types'
 import { createServerClient } from '@/lib/supabase/server'
 import { isContractExpired } from './contract'
+import { masaSesi } from './masa-sesi'
 
 const COOKIE_NAME = 'rqlhi-employee-session'
 
@@ -13,11 +14,13 @@ function getSecret() {
 
 export async function createEmployeeSession(
   data: Omit<EmployeeSessionData, 'isLoggedIn' | 'type'>,
+  ingat = true,
 ) {
-  const token = await new SignJWT({ ...data, isLoggedIn: true, type: 'employee' })
+  const masa = masaSesi(ingat)
+  const token = await new SignJWT({ ...data, isLoggedIn: true, type: 'employee', ingat })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(masa.kedaluwarsa)
     .sign(getSecret())
 
   const cookieStore = await cookies()
@@ -25,7 +28,8 @@ export async function createEmployeeSession(
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 7,
+    // undefined = cookie sesi peramban ("Ingat saya" tidak dicentang).
+    maxAge: masa.maxAge,
     path: '/',
   })
 }
@@ -38,9 +42,9 @@ export async function createEmployeeSession(
  * disalin ke cookie ini akan lolos sebagai karyawan.
  *
  * Sama seperti sesi guru, akunnya diperiksa ulang ke database tiap request —
- * token berumur 7 hari dan tidak membawa status apa pun, sehingga karyawan yang
+ * token bisa berumur 30 hari ("Ingat saya") dan tidak membawa status apa pun, sehingga karyawan yang
  * baru dinonaktifkan atau dihapus tetap bisa memakai sesi lamanya sampai
- * seminggu ke depan kalau tidak diperiksa.
+ * berminggu-minggu kalau tidak diperiksa.
  */
 export const getEmployeeSession = cache(async (): Promise<EmployeeSessionData | null> => {
   const cookieStore = await cookies()

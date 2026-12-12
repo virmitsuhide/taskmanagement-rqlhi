@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest, ProxyConfig } from 'next/server'
 import { jwtVerify, SignJWT } from 'jose'
+import { masaSesi } from '@/lib/auth/masa-sesi'
 
 // Route admin (pakai cookie rqlhi-session, role-based)
 const ADMIN_PREFIXES = [
@@ -65,12 +66,13 @@ async function verifyToken(token: string | undefined) {
 
 // ── Sesi bergeser ────────────────────────────────────────────────
 //
-// Token berumur 7 hari sejak DITERBITKAN. Dulu umur itu dihitung dari login
-// saja, jadi guru yang membuka aplikasi setiap hari tetap terlempar ke halaman
-// login tepat seminggu sesudahnya — sering di tengah mengisi setoran. Kini
-// token diterbitkan ulang (paling sering sehari sekali) selama akunnya
-// dipakai; sesi baru berakhir sesudah 7 hari TIDAK dibuka sama sekali.
-const UMUR_SESI = 60 * 60 * 24 * 7
+// Token diterbitkan ulang (paling sering sehari sekali) selama akunnya
+// dipakai, jadi pengguna yang membuka aplikasi tiap hari tidak terlempar ke
+// halaman login di tengah mengisi setoran. Umurnya mengikuti pilihan
+// "Ingat saya" yang tersimpan di token (lib/auth/masa-sesi.ts):
+//   ingat        → 30 hari sejak terakhir dibuka
+//   tidak ingat  → cookie sesi peramban, token 12 jam (diperpanjang selama dipakai)
+// Token lama tanpa penanda dianggap "ingat".
 const PERBARUI_SESUDAH = 60 * 60 * 24
 
 async function perpanjang(response: NextResponse, cookie: string, payload: Record<string, unknown>) {
@@ -78,16 +80,17 @@ async function perpanjang(response: NextResponse, cookie: string, payload: Recor
   if (Date.now() / 1000 - iat < PERBARUI_SESUDAH) return response
   const { iat: _i, exp: _e, ...isi } = payload
   void _i; void _e
+  const masa = masaSesi(isi.ingat !== false)
   const token = await new SignJWT(isi)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(masa.kedaluwarsa)
     .sign(getSecret())
   response.cookies.set(cookie, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: UMUR_SESI,
+    maxAge: masa.maxAge,
     path: '/',
   })
   return response

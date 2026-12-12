@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose'
 import { cookies } from 'next/headers'
+import { masaSesi } from './masa-sesi'
 import type { SessionData } from '@/types'
 
 const COOKIE_NAME = 'rqlhi-session'
@@ -8,11 +9,12 @@ function getSecret() {
   return new TextEncoder().encode(process.env.SESSION_SECRET!)
 }
 
-export async function createSession(data: Omit<SessionData, 'isLoggedIn'>) {
-  const token = await new SignJWT({ ...data, isLoggedIn: true })
+export async function createSession(data: Omit<SessionData, 'isLoggedIn'>, ingat = true) {
+  const masa = masaSesi(ingat)
+  const token = await new SignJWT({ ...data, isLoggedIn: true, ingat })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime('7d')
+    .setExpirationTime(masa.kedaluwarsa)
     .sign(getSecret())
 
   const cookieStore = await cookies()
@@ -20,7 +22,8 @@ export async function createSession(data: Omit<SessionData, 'isLoggedIn'>) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 7,
+    // undefined = cookie sesi peramban ("Ingat saya" tidak dicentang).
+    maxAge: masa.maxAge,
     path: '/',
   })
 }

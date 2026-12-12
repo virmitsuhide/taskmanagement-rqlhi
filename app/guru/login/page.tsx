@@ -1,38 +1,14 @@
-'use client'
+import { redirect } from 'next/navigation'
 
-import { useActionState } from 'react'
-import { loginTeacherAction } from '@/app/actions/teacher-auth'
-import {
-  LoginShell, LoginFields, LoginError, LoginSubmit, LoginHelp, LoginLinks,
-} from '@/components/auth/LoginShell'
-import { LoginTujuan } from '@/components/auth/LoginTujuan'
-
-export default function TeacherLoginPage() {
-  const [state, action, isPending] = useActionState(loginTeacherAction, null)
-
-  return (
-    <LoginShell
-      gambar="halaqah"
-      eyebrow="Masuk sebagai guru"
-      title={<>Assalamu&rsquo;alaikum, <em>Ustadz/ah.</em></>}
-      subtitle="Masukkan username & password yang diberikan admin."
-      footer={
-        <LoginLinks
-          label="Bukan guru? Masuk sebagai"
-          links={[
-            { href: '/login', label: 'Admin / koor' },
-            { href: '/karyawan/login', label: 'Karyawan' },
-          ]}
-        />
-      }
-    >
-      <form action={action} className="space-y-4">
-        <LoginTujuan />
-        <LoginFields disabled={isPending} usernamePlaceholder="contoh: ust_ahmad" />
-        <LoginError message={state?.error} />
-        <LoginSubmit pending={isPending} />
-        <LoginHelp />
-      </form>
-    </LoginShell>
-  )
+/**
+ * Login guru sudah disatukan di /login (jenis akun dikenali dari username).
+ * Halaman ini tetap ada agar tautan & penanda lama tidak putus; parameter
+ * (?next=, ?sesi=habis) ikut dibawa.
+ */
+export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(sp)) if (typeof v === 'string') q.set(k, v)
+  const s = q.toString()
+  redirect(s ? `/login?${s}` : '/login')
 }

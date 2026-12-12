@@ -21,7 +21,7 @@ export default async function KaryawanBaruPage() {
         <h1 className="mb-1 text-3xl leading-tight">Tambah Akun Karyawan</h1>
         <p className="mb-6 text-sm text-muted-foreground">
           Akun ini dipakai untuk login ke{' '}
-          <code className="rounded bg-muted px-1 py-0.5 text-xs">/karyawan/login</code> — portalnya
+          <code className="rounded bg-muted px-1 py-0.5 text-xs">/login</code> — portalnya
           hanya berisi halaman Profil.
         </p>
         <EmployeeForm mode="create" />

@@ -59,7 +59,7 @@ export default async function AksesDitolakPage({ searchParams }: PageProps) {
           </Button>
           {akun && (
             <Button asChild size="sm" variant="outline">
-              <Link href={akun.beranda === '/guru' ? '/login' : '/guru/login'}>Masuk dengan akun lain</Link>
+              <Link href="/login">Masuk dengan akun lain</Link>
             </Button>
           )}
         </div>

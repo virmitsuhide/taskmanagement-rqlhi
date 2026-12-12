@@ -25,8 +25,8 @@ export function LoginTujuan() {
       {next && <input type="hidden" name="next" value={next} />}
       {habis && (
         <p role="status" className="rounded-xl border bg-muted px-4 py-3 text-sm">
-          <span className="font-semibold">Sesi Anda berakhir</span> karena akun ini tidak dibuka lebih
-          dari 7 hari. Masuk lagi untuk kembali ke halaman yang tadi Anda buka.
+          <span className="font-semibold">Sesi Anda berakhir.</span> Masuk lagi untuk kembali ke halaman yang
+          tadi Anda buka. Centang &ldquo;Ingat saya&rdquo; agar tetap masuk selama 30 hari.
         </p>
       )}
     </>

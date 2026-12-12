@@ -52,5 +52,5 @@ export async function loginEmployeeAction(_: unknown, formData: FormData) {
 
 export async function logoutEmployeeAction() {
   await destroyEmployeeSession()
-  redirect('/karyawan/login')
+  redirect('/login')
 }
