@@ -44,6 +44,7 @@ async function main() {
     predikat: bank.predikat,
     penyesuaian: bank.penyesuaian,
     refleksi: bank.refleksi,
+    form_dasar: bank.form_dasar,
     teks: bank.teks,
     rumus: bank.rumus,
     sumber: bank.sumber,

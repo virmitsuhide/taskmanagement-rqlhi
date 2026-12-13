@@ -90,7 +90,7 @@ export async function ubahStatusPeriodeAction(periodeId: string, ke: StatusPerio
 }
 
 /**
- * Mengosongkan SEMUA isian satu periode: jawaban penilai, refleksi, input
+ * Mengosongkan SEMUA isian satu periode: jawaban penilai (rinci & form dasar), refleksi, input
  * Kepala RQ, penyesuaian, dan catatan kalibrasi. Penugasan kembali ke "belum".
  * Peserta, porsi, penilai, bank soal, jadwal, dan tahap periode tidak berubah.
  * Periode final tidak bisa direset — hasilnya sudah dibekukan.
@@ -114,13 +114,15 @@ export async function resetIsianPeriodeAction(periodeId: string, konfirmasiNama:
     if (a.error) return { error: a.error.message }
     const b = await db.from('pkg_refleksi_jawaban').delete().in('penugasan_id', potong)
     if (b.error) return { error: b.error.message }
+    const c = await db.from('pkg_jawaban_dasar').delete().in('penugasan_id', potong)
+    if (c.error && c.error.code !== '42P01' && c.error.code !== 'PGRST205') return { error: c.error.message }
   }
   for (const tabel of ['pkg_input_kepala', 'pkg_penyesuaian', 'pkg_persetujuan', 'pkg_hasil']) {
     const r = await db.from(tabel).delete().eq('periode_id', periodeId)
     if (r.error) return { error: r.error.message }
   }
   const sekarang = new Date().toISOString()
-  const p = await db.from('pkg_penugasan').update({ status: 'belum', dikirim_at: null, updated_at: sekarang }).eq('periode_id', periodeId)
+  const p = await db.from('pkg_penugasan').update({ status: 'belum', dikirim_at: null, bentuk: null, updated_at: sekarang }).eq('periode_id', periodeId)
   if (p.error) return { error: p.error.message }
   const k = await db.from('pkg_peserta').update({ catatan_kalibrasi: '', updated_at: sekarang }).eq('periode_id', periodeId)
   if (k.error) return { error: k.error.message }

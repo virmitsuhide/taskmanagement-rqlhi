@@ -18,6 +18,10 @@ import {
  *      Sub-blok yang tak boleh diisi t dikeluarkan lalu sisanya diskalakan
  *      (mis. beban kerja hanya diisi Kepala RQ). Sub-blok Kualitas Mengajar =
  *      rata-rata modul GQ/GE/GN/GK yang diampu.
+ *      Penilai yang memakai FORM DASAR (peer selalu; atasan internal bila
+ *      memilihnya) memberi satu angka per komponen (0–poin) — dirata-rata per
+ *      orang bersama hasil rinci slot itu:
+ *         komponen_slot = (Σ angka dasar + komponen_rinci × n orang rinci) ÷ (n dasar + n rinci)
  *   3. Komponen bersama, sama untuk semua penilai:
  *         Disiplin 12 (input Kepala RQ), Spiritual 8 (mutaba'ah self),
  *         Tahsin 4 & Tahfidz 4 (90% input Kepala RQ + 10% self).
@@ -46,7 +50,10 @@ export interface JawabanHitung {
   /** Kunci penilai ("jenis:id") — membedakan dua peer yang menjawab butir sama. */
   penilai: string
   lingkup: string[]
+  /** Skor butir 0–4; untuk isian form dasar = angka komponen (0–poin). */
   skor: number
+  /** Isian form dasar: kode komponen (KQ, PERILAKU, …); itemKode diabaikan. */
+  dasar?: string
 }
 
 export interface PesertaHitung {
@@ -100,6 +107,12 @@ export function mencakup(lingkup: string[], rapor: string, item: PkgItem, kompon
   return lingkup.includes(rapor) || (!!pov && lingkup.some(l => l in pov))
 }
 
+/** Isian form dasar seseorang berlaku di rapor ini (lingkup rapor, atau sudut pandang modul yang diampu). */
+export function mencakupDasar(lingkup: string[], def: RaporDef, modul: string[]): boolean {
+  if (lingkup.includes(def.kode)) return true
+  return !!def.ko_pov && lingkup.some(l => l in def.ko_pov! && (!adalahModul(l) || modul.includes(l)))
+}
+
 /** Penilai berbobot di satu rapor: satu tipe, atau satu sudut pandang atasan ("KO:GE"). */
 export interface Slot {
   slot: string
@@ -132,9 +145,12 @@ type PerSlot = Record<string, number>
 /** Rata-rata skor tiap slot per butir, hanya dari jawaban yang mencakup rapor ini. */
 function skorPerSlot(
   jawaban: JawabanHitung[], def: RaporDef, slots: Slot[], items: Map<string, PkgItem>, komponenDari: Map<string, string>,
+  /** Diisi: orang yang menjawab rinci per "slot|komponen". */
+  orang?: Map<string, Set<string>>,
 ): Map<string, PerSlot> {
   const kumpul = new Map<string, Record<string, number[]>>()
   for (const j of jawaban) {
+    if (j.dasar) continue
     const item = items.get(j.itemKode)
     if (!item || !mencakup(j.lingkup, def.kode, item, komponenDari.get(item.kelompok) ?? '', def.ko_pov)) continue
     const slot = slotJawaban(def, j.tipe, j.lingkup)
@@ -142,6 +158,8 @@ function skorPerSlot(
     // Sudut pandang atasan hanya menilai modul miliknya (Koord. Ekstra → GE/GN, SDM → GK).
     const modul = slots.find(s => s.slot === slot)?.modul
     if (modul && adalahModul(item.peran) && !modul.includes(item.peran!)) continue
+    const kunci = `${slot}|${komponenDari.get(item.kelompok) ?? ''}`
+    if (orang) orang.set(kunci, (orang.get(kunci) ?? new Set()).add(j.penilai))
     const cur = kumpul.get(j.itemKode) ?? {}
     ;(cur[slot] ??= []).push(j.skor)
     kumpul.set(j.itemKode, cur)
@@ -291,7 +309,18 @@ export function hitungRapor(p: {
   const itemMap = new Map(bank.items.map(i => [i.kode, i]))
   const komponenDari = new Map(bank.kelompok.map(k => [k.kode, k.komponen]))
   const slots = slotRapor(def)
-  const perSlot = skorPerSlot(p.jawaban, def, slots, itemMap, komponenDari)
+  const orangRinci = new Map<string, Set<string>>()
+  const perSlot = skorPerSlot(p.jawaban, def, slots, itemMap, komponenDari, orangRinci)
+
+  // Isian form dasar per "slot|komponen" (satu angka per orang, skala poin komponen).
+  const dasar = new Map<string, number[]>()
+  for (const j of p.jawaban) {
+    if (!j.dasar || !mencakupDasar(j.lingkup, def, p.peserta.modul)) continue
+    const slot = slotJawaban(def, j.tipe, j.lingkup)
+    if (!slot || !slots.some(s => s.slot === slot)) continue
+    const kunci = `${slot}|${j.dasar}`
+    dasar.set(kunci, [...(dasar.get(kunci) ?? []), j.skor])
+  }
 
   // Skor self per butir (untuk disiplin, tahsin/tahfidz & mutaba'ah).
   const selfSkor = (i: PkgItem) => perSlot.get(i.kode)?.S ?? null
@@ -359,8 +388,17 @@ export function hitungRapor(p: {
         atas += (s.skor / 4) * k.poin_struktural
         bawah += k.poin_struktural
       }
+      const rinci = berhak && bawah > 0 ? (atas / bawah) * kd.poin : null
+      const d = dasar.get(`${sl.slot}|${kd.kode}`) ?? []
+      if (d.length > 0) {
+        // Rata-rata per orang: hasil rinci slot ini mewakili n orang yang menjawab rinci.
+        const n = rinci === null ? 0 : (orangRinci.get(`${sl.slot}|${kd.kode}`)?.size ?? 1)
+        komPerSlot[sl.slot] = (d.reduce((a, x) => a + Math.min(kd.poin, Math.max(0, x)), 0) + (rinci ?? 0) * n) / (d.length + n)
+        terisiTotal += d.length
+        continue
+      }
       if (!berhak) continue
-      komPerSlot[sl.slot] = bawah > 0 ? (atas / bawah) * kd.poin : null
+      komPerSlot[sl.slot] = rinci
     }
     const nilai = gabungSlot(komPerSlot, slots)
     const komPerTipe = perTipeDariSlot(komPerSlot, slots)

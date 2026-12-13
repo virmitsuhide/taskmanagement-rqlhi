@@ -112,6 +112,27 @@ export interface RefleksiDef {
   kategori?: KategoriKomentar
 }
 
+/**
+ * Form dasar (tab "form dasar peer & koor", 13 Des 2026): satu angka per
+ * komponen dinilai dalam rentang 0–maks, dipandu uraian tingkat A–E. Angka
+ * boleh di antara dua tingkat. Peer WAJIB memakainya; atasan internal boleh
+ * memilih form dasar atau pertanyaan rinci.
+ */
+export interface FormDasarDef {
+  /** Kode komponen (KQ, PERILAKU, INISIATIF, KERJASAMA, TANGGUNG_JAWAB). */
+  komponen: string
+  nama: string
+  maks: number
+  tingkat: { huruf: string; nilai: number; deskriptor: string }[]
+  /** Uraian khusus atasan internal (KQ: rumusan SOP berbasis target). */
+  tingkat_ko?: { huruf: string; nilai: number; deskriptor: string }[]
+  catatan?: string
+  catatan_ko?: string
+}
+
+/** Bentuk formulir sebuah penugasan: pertanyaan rinci per butir, atau form dasar. */
+export type BentukFormulir = 'rinci' | 'dasar'
+
 /** Isi pkg_peserta.narasi_rapor (0135): dua isian rapor yang ditulis Kepala RQ. */
 export interface NarasiRapor {
   /** "Serangkaian target yang telah diraih pada penilaian sebelumnya dan saran". */
@@ -132,6 +153,8 @@ export interface PkgKonfigurasi {
   predikat?: PredikatDef[]
   penyesuaian?: PenyesuaianDef[]
   refleksi?: RefleksiDef[]
+  /** Form dasar peer & atasan internal (lihat FormDasarDef). */
+  form_dasar?: FormDasarDef[]
   teks?: { pembuka: string; penutup: string }
   rumus?: Record<string, string>
 }
@@ -221,6 +244,18 @@ export interface PkgPenugasan {
   lingkup: string
   status: StatusPenugasan
   dikirim_at: string | null
+  /** 0136: null = bawaan tipe (peer → dasar, selain itu rinci). */
+  bentuk?: BentukFormulir | null
+}
+
+/**
+ * Bentuk formulir yang berlaku: peer selalu form dasar; atasan internal
+ * memilih (bawaan rinci); Kepala RQ, eksternal, dan self selalu rinci.
+ */
+export function bentukPenugasan(t: Pick<PkgPenugasan, 'tipe'> & { bentuk?: BentukFormulir | null }): BentukFormulir {
+  if (t.tipe === 'P') return 'dasar'
+  if (t.tipe === 'KO') return t.bentuk === 'dasar' ? 'dasar' : 'rinci'
+  return 'rinci'
 }
 
 export interface PkgInputKepala {

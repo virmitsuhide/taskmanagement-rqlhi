@@ -1,9 +1,9 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getBank, getPeriodeTerbuka, kunciPegawai, type BankPkg } from '@/lib/data/pkg'
-import { povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
-import { genderDariSapaan } from '@/lib/pkg/types'
+import { cakupDasar, povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
+import { bentukPenugasan, genderDariSapaan } from '@/lib/pkg/types'
 import type {
-  JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
+  BentukFormulir, FormDasarDef, JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
 } from '@/lib/pkg/types'
 
 /**
@@ -152,6 +152,16 @@ export interface MuatanFormulir {
   sapaanKosong: boolean
   /** Sudut pandang atasan (mis. "Koordinator Ekstra") — judul formulir; kosong bila tidak berlaku. */
   pov: string[]
+  /** Bentuk formulir yang berlaku sekarang (peer: dasar; atasan internal: pilihannya). */
+  bentuk: BentukFormulir
+  /** Atasan internal boleh beralih antara form dasar dan pertanyaan rinci. */
+  bisaPilihBentuk: boolean
+  /** Definisi form dasar (kosong bila tidak berlaku bagi formulir ini). */
+  formDasar: FormDasarDef[]
+  /** Lingkup penugasan tempat isian form dasar disimpan. */
+  lingkupDasar: string | null
+  /** Isian form dasar per kode komponen. */
+  jawabanDasar: Record<string, number>
 }
 
 /** Bahan formulir untuk satu (pegawai, tipe); null bila penilai tak ditugaskan atau periode tidak terbuka. */
@@ -176,12 +186,19 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
   const bagian = susunFormulir({ kelompok: bank.kelompok, items: bank.items, peran: bank.peran, peserta, tipe, lingkup, rapor: raporDef })
   const refleksi = refleksiBerlaku(periode.konfigurasi.refleksi ?? [], tipe, peserta, lingkup, raporDef)
   const pov = povPenilai(raporDef, peserta, tipe, lingkup)
+  const lingkupDasar = cakupDasar(raporDef, peserta, tipe, lingkup)
+  const formDasar = lingkupDasar ? periode.konfigurasi.form_dasar ?? [] : []
+  const bentuk: BentukFormulir = formDasar.length > 0 ? bentukPenugasan(penugasan[0]) : 'rinci'
 
   const ids = penugasan.map(p => p.id)
-  const [j, r] = await Promise.all([
+  const [j, r, d] = await Promise.all([
     db.from('pkg_jawaban').select('item_id, skor, alasan').in('penugasan_id', ids),
     db.from('pkg_refleksi_jawaban').select('penugasan_id, kode, jawaban').in('penugasan_id', ids),
+    db.from('pkg_jawaban_dasar').select('komponen, nilai').in('penugasan_id', ids),
   ])
+  if (d.error && !TABEL_HILANG(d.error)) throw new Error(`PKG: gagal membaca isian form dasar — ${d.error.message}`)
+  const jawabanDasar: Record<string, number> = {}
+  for (const x of d.data ?? []) jawabanDasar[x.komponen] = Number(x.nilai)
   const jawaban: Record<string, IsianJawaban> = {}
   for (const x of j.data ?? []) jawaban[x.item_id] = { skor: x.skor, alasan: x.alasan }
   const jawabanRefleksi: Record<string, string> = {}
@@ -189,6 +206,7 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
 
   return {
     periode, bank, peserta, tipe, penugasan, bagian, refleksi, jawaban, jawabanRefleksi, pov,
+    bentuk, bisaPilihBentuk: tipe === 'KO' && formDasar.length > 0, formDasar, lingkupDasar, jawabanDasar,
     status: statusGabungan(penugasan), terbuka: jendelaTerbuka(periode, tipe),
     untukDiriSendiri: tipe === 'S',
     sapaanKosong: tipe === 'S' && !genderDariSapaan(peserta.sapaan),

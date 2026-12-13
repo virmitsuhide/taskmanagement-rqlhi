@@ -1,6 +1,6 @@
 import { bersama, butirLampiran, butirRapor, pesertaHitung } from './hitung'
 import { adalahModul, modulPeserta } from './types'
-import type { PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
+import type { FormDasarDef, PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
 
 /**
  * Menyusun formulir penilaian — soal apa yang dilihat seorang penilai untuk
@@ -212,3 +212,51 @@ export function lingkupButir(bagian: BagianFormulir[]): Map<string, string> {
   return new Map(bagian.flatMap(b => b.butir.map(i => [i.id, b.lingkup] as [string, string])))
 }
 
+
+// ── Form dasar (peer & atasan internal) ─────────────────────────
+
+/**
+ * Lingkup tempat isian form dasar seorang penilai disimpan: rapor pertama
+ * peserta yang ia pegang, atau — bagi atasan sudut pandang modul (Koord.
+ * Ekstra, SDM) — lingkup modul yang diampu. Null = formulirnya hanya modul
+ * lampiran, jadi form dasar tidak berlaku (tetap pertanyaan rinci).
+ */
+export function cakupDasar(
+  rapor: RaporDef[] | undefined, peserta: Pick<PkgPeserta, 'rapor'> & Partial<Pick<PkgPeserta, 'porsi_mengajar'>>,
+  tipe: TipePenilai, lingkup: string[],
+): string | null {
+  if (tipe !== 'P' && tipe !== 'KO') return null
+  const milik = lingkup.find(l => (peserta.rapor ?? []).includes(l))
+  if (milik) return milik
+  if (tipe !== 'KO') return null
+  const modul = modulPeserta({ porsi_mengajar: peserta.porsi_mengajar ?? {} })
+  return lingkup.find(l => {
+    const x = povLingkup(rapor, l)
+    return !!x && adalahModul(l) && modul.includes(l) && (peserta.rapor ?? []).includes(x.rapor)
+  }) ?? null
+}
+
+/** Uraian tingkat A–E yang dilihat tipe ini (atasan: rumusan SOP bila ada). */
+export function tingkatDasar(def: FormDasarDef, tipe: TipePenilai): { tingkat: FormDasarDef['tingkat']; catatan?: string } {
+  if (tipe === 'KO' && def.tingkat_ko) return { tingkat: def.tingkat_ko, catatan: def.catatan_ko }
+  return { tingkat: def.tingkat, catatan: def.catatan }
+}
+
+/** Angka form dasar sah: 0–maks, paling banyak dua desimal. */
+export function nilaiDasarSah(nilai: number, maks: number): boolean {
+  return Number.isFinite(nilai) && nilai >= 0 && nilai <= maks && Math.abs(Math.round(nilai * 100) - nilai * 100) < 1e-6
+}
+
+/**
+ * Bagian pertanyaan rinci yang tetap ditanyakan. Form dasar menggantikan
+ * semua butir rapor, tapi modul LAMPIRAN (mis. GE pengurus yang mengajar
+ * ekstra — tidak masuk nilai) tidak punya padanan form dasar, jadi tetap rinci.
+ */
+export function bagianBerlaku(bagian: BagianFormulir[], bentuk: 'rinci' | 'dasar', lampiran: string[]): BagianFormulir[] {
+  return bentuk === 'dasar' ? bagian.filter(b => lampiran.includes(b.lingkup)) : bagian
+}
+
+/** Komponen form dasar yang belum diisi (kode komponen). */
+export function kekuranganDasar(defs: FormDasarDef[], isian: Record<string, number | null | undefined>): string[] {
+  return defs.filter(d => typeof isian[d.komponen] !== 'number').map(d => d.komponen)
+}

@@ -24,6 +24,25 @@ Sumber: `BOBOT_PKG_final.xlsx` dari Kepala RQ (Desember 2026). Menggantikan v3.
 
 Satu penilai menjawab satu butir **sekali** per pegawai; jawabannya dipakai di setiap rapor yang ia nilai.
 
+## Form dasar peer & atasan (13 Des 2026)
+
+Tab Excel **"form dasar peer & koor"** → `form_dasar` di bank & `pkg_periode.konfigurasi` (migrasi 0136).
+
+- **Peer selalu memakai form dasar**: satu angka per komponen dalam rentangnya — KQ 0–36, Perilaku 0–24,
+  Inisiatif/Kerjasama/Tanggung jawab 0–4 — dipandu uraian tingkat A–E (A = penuh, B = ¾, C = ½, D = ¼, E = 0).
+  Angka boleh di antara dua tingkat (mis. 30, 3,5; maks. dua desimal). Peer tidak menjawab pertanyaan rinci per butir.
+- **Atasan internal boleh memilih** form dasar atau pertanyaan rinci di layar pembuka formulir
+  (`pkg_penugasan.bentuk`; bawaan rinci). KQ versi atasan memakai rumusan SOP (125% / 100% / ±75% / ±50% / ±25% target);
+  versi peer memakai uraian "yang saya lihat/rasakan".
+- Kepala RQ, self, dan penilai eksternal tetap pertanyaan rinci. Disiplin, spiritual, tahsin, tahfidz tidak diisi peer/atasan.
+- Modul **lampiran** (mis. GE Nisa yang dinilai Kumik) tetap rinci walau atasannya memilih form dasar — tidak ada padanannya
+  di form dasar, dan tidak masuk nilai.
+- Hitungan: isian form dasar = nilai komponen orang itu. Dalam satu slot penilai, form dasar & rinci dirata-rata
+  **per orang**: (Σ angka dasar + komponen rinci × n orang rinci) ÷ (n dasar + n rinci). Beberapa peer dirata-rata
+  dulu, lalu masuk rumus bobot per komponen seperti biasa. Hanya bentuk yang dipilih saat dikirim yang dihitung.
+- Isian disimpan di `pkg_jawaban_dasar` (penugasan × komponen, `numeric(5,2)`), di lingkup rapor pertama penilai
+  (atau lingkup modul sudut pandang bagi Koord. Ekstra/SDM).
+
 ## Penyesuaian penilaian.xlsx (13 Des 2026)
 
 Contoh penilaian Kepala RQ: tiap komponen = (self×1 + atasan×2 + Kepala RQ×6 + peer×1) ÷ 10.
@@ -87,4 +106,6 @@ Erna & Dewi dinilai dengan rapor jabatannya saja, jadi blok Dukungan Ekstra hany
 3. `npm run seed:pkg` — bank final ke PKG 2026 (masih draft).
 4. `npm run seed:pkg-penugasan-2026` — rapor, modul, lampiran, dan semua penilai (`-- --cek` untuk melihat dulu).
 5. Tempel `drizzle/0135_pkg_narasi_rapor_PASTE_TO_SUPABASE.sql` — narasi rapor dari kompilasi komentar.
-6. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.
+6. Tempel `drizzle/0136_pkg_form_dasar_PASTE_TO_SUPABASE.sql` — form dasar peer & atasan (PKG 2026: sudah diterapkan 13 Des 2026,
+   termasuk `konfigurasi.form_dasar`).
+7. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.

@@ -7798,6 +7798,198 @@
     "4. Nilai rapor": "Nilai rapor = Σ(bobot penilai × nilai penilai) ÷ Σ bobot penilai yang sudah mengisi. Contoh SDM: (90×60 + 80×20 + 70×10 + 80×10) ÷ 100 = 85.",
     "5. Nilai akhir": "Rapor + penyesuaian (teguran/SP/penghargaan), dibatasi 0–100, dibulatkan → predikat. Humas: (rapor Humas + rapor Guru Qur'an) ÷ 2, lalu penyesuaian."
   },
+  "form_dasar": [
+    {
+      "komponen": "KQ",
+      "nama": "Kualitas & Kuantitas",
+      "maks": 36,
+      "tingkat": [
+        {
+          "huruf": "A",
+          "nilai": 36,
+          "deskriptor": "Hasil kerjanya yang saya lihat/rasakan selalu tuntas, rapi, tepat waktu, dan memudahkan pekerjaan rekan; sering menghasilkan hal baru yang bermanfaat"
+        },
+        {
+          "huruf": "B",
+          "nilai": 27,
+          "deskriptor": "Hasil kerja umumnya tuntas dan tepat waktu; jarang menghambat pekerjaan rekan"
+        },
+        {
+          "huruf": "C",
+          "nilai": 18,
+          "deskriptor": "Hasil kerja cukup; kadang terlambat atau perlu diingatkan sehingga pekerjaan rekan ikut tertunda"
+        },
+        {
+          "huruf": "D",
+          "nilai": 9,
+          "deskriptor": "Sering terlambat/tidak tuntas; pekerjaan rekan kerap terhambat"
+        },
+        {
+          "huruf": "E",
+          "nilai": 0,
+          "deskriptor": "Hasil kerjanya hampir tidak terlihat atau sangat menghambat pekerjaan rekan"
+        }
+      ],
+      "catatan": "Nilai dari yang Antum lihat dan rasakan sebagai rekan, tidak perlu tahu target/angka detailnya.",
+      "tingkat_ko": [
+        {
+          "huruf": "A",
+          "nilai": 36,
+          "deskriptor": "Kuantitas hasil kerja mencapai minimal 125% dari target dan memenuhi standar mutu jabatan"
+        },
+        {
+          "huruf": "B",
+          "nilai": 27,
+          "deskriptor": "Kuantitas hasil kerja mencapai 100% dari target dan memenuhi standar mutu jabatan"
+        },
+        {
+          "huruf": "C",
+          "nilai": 18,
+          "deskriptor": "Kualitas/kuantitas di bawah standar/target (±75% target tercapai)"
+        },
+        {
+          "huruf": "D",
+          "nilai": 9,
+          "deskriptor": "Kualitas/kuantitas jauh di bawah standar/target (±50% target tercapai)"
+        },
+        {
+          "huruf": "E",
+          "nilai": 0,
+          "deskriptor": "Kualitas/kuantitas jauh di bawah standar/target (±25% target tercapai)"
+        }
+      ],
+      "catatan_ko": "Rumusan SOP. Nilai dari amanah yang Antum awasi (guru Qur'an: dari sudut pandang modul Antum)."
+    },
+    {
+      "komponen": "PERILAKU",
+      "nama": "Perilaku",
+      "maks": 24,
+      "tingkat": [
+        {
+          "huruf": "A",
+          "nilai": 24,
+          "deskriptor": "Selalu bersikap positif, cepat memahami dan melaksanakan tugas dengan baik; jujur, menghargai rekan, menjadi teladan"
+        },
+        {
+          "huruf": "B",
+          "nilai": 18,
+          "deskriptor": "Memahami kebijakan, menyampaikan pertanyaan/masukan secara profesional, melaksanakan keputusan dengan sungguh-sungguh"
+        },
+        {
+          "huruf": "C",
+          "nilai": 12,
+          "deskriptor": "Sesekali menolak; tetap memahami, menerima, dan melaksanakan kebijakan"
+        },
+        {
+          "huruf": "D",
+          "nilai": 6,
+          "deskriptor": "Sering menolak, kurang memahami, melaksanakan kebijakan setengah hati"
+        },
+        {
+          "huruf": "E",
+          "nilai": 0,
+          "deskriptor": "Hampir selalu menolak, tidak memahami, melaksanakan kebijakan semaunya"
+        }
+      ],
+      "catatan": "Termasuk adab, kejujuran, sikap kepada rekan, dan keteladanan yang Antum amati."
+    },
+    {
+      "komponen": "INISIATIF",
+      "nama": "Inisiatif",
+      "maks": 4,
+      "tingkat": [
+        {
+          "huruf": "A",
+          "nilai": 4,
+          "deskriptor": "Inisiatifnya sangat menonjol, bekerja atas prakarsa sendiri"
+        },
+        {
+          "huruf": "B",
+          "nilai": 3,
+          "deskriptor": "Berusaha bekerja atas prakarsa sendiri, kadang perlu diarahkan"
+        },
+        {
+          "huruf": "C",
+          "nilai": 2,
+          "deskriptor": "Bekerja sesuai petunjuk, mampu menyelesaikan kasus tertentu"
+        },
+        {
+          "huruf": "D",
+          "nilai": 1,
+          "deskriptor": "Masih harus didorong untuk mencapai hasil rata-rata"
+        },
+        {
+          "huruf": "E",
+          "nilai": 0,
+          "deskriptor": "Pasif, cepat jenuh, selalu harus didorong"
+        }
+      ]
+    },
+    {
+      "komponen": "KERJASAMA",
+      "nama": "Kerjasama",
+      "maks": 4,
+      "tingkat": [
+        {
+          "huruf": "A",
+          "nilai": 4,
+          "deskriptor": "Selalu terlibat, menjadi dinamisator kelompok, mengutamakan kepentingan kelompok"
+        },
+        {
+          "huruf": "B",
+          "nilai": 3,
+          "deskriptor": "Hampir selalu menyenangkan diajak bekerja dan giat melibatkan diri"
+        },
+        {
+          "huruf": "C",
+          "nilai": 2,
+          "deskriptor": "Hubungan kerja umumnya baik, mau terlibat demi tujuan kelompok"
+        },
+        {
+          "huruf": "D",
+          "nilai": 1,
+          "deskriptor": "Kurang terlibat, kadang mendahulukan kepentingan pribadi"
+        },
+        {
+          "huruf": "E",
+          "nilai": 0,
+          "deskriptor": "Acuh, sulit diajak kerja sama, tidak mau terlibat"
+        }
+      ]
+    },
+    {
+      "komponen": "TANGGUNG_JAWAB",
+      "nama": "Tanggung Jawab",
+      "maks": 4,
+      "tingkat": [
+        {
+          "huruf": "A",
+          "nilai": 4,
+          "deskriptor": "Teruji menyelesaikan tugas berat, gigih, positif menghadapi tambahan beban"
+        },
+        {
+          "huruf": "B",
+          "nilai": 3,
+          "deskriptor": "Tambahan beban diterima baik, cara kerja efektif"
+        },
+        {
+          "huruf": "C",
+          "nilai": 2,
+          "deskriptor": "Tetap menyelesaikan tugas meski ada rintangan/tambahan beban"
+        },
+        {
+          "huruf": "D",
+          "nilai": 1,
+          "deskriptor": "Kinerja terganggu saat ada tekanan, bersikap negatif"
+        },
+        {
+          "huruf": "E",
+          "nilai": 0,
+          "deskriptor": "Mudah menyerah, tidak menyelesaikan pekerjaan saat ada rintangan"
+        }
+      ]
+    }
+  ],
   "sumber": "BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)",
   "modul_guru": {
     "GQ": "Guru Qur'an reguler",

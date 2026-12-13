@@ -20,11 +20,18 @@ const wb = XLSX.readFile(resolve(DIR, 'final/BOBOT_PKG_final.xlsx'))
 const v3 = JSON.parse(readFileSync(resolve(DIR, 'v3/bank-item-pkg-2026-v3.json'), 'utf8'))
 
 type Baris = string[]
-const baris = (sheet: string): Baris[] =>
-  (XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, blankrows: false, defval: '' }) as unknown[][])
+/**
+ * Baris sebuah tab, indeks 0 = kolom B. Kolom A selalu kosong (margin), tapi
+ * range tab bisa mulai di A atau B tergantung siapa yang terakhir menyimpan
+ * (Excel memangkasnya ke B) — jadi diselaraskan menurut range, bukan isi sel.
+ */
+const baris = (sheet: string): Baris[] => {
+  const ws = wb.Sheets[sheet]
+  const geser = 1 - XLSX.utils.decode_range(ws['!ref']!).s.c
+  return (XLSX.utils.sheet_to_json(ws, { header: 1, blankrows: false, defval: '' }) as unknown[][])
     .map(r => r.map(v => String(v ?? '').trim()))
-    // Kolom A selalu kosong (sengaja dijadikan margin): mulai dari kolom B.
-    .map(r => (r[0] === '' ? r.slice(1) : r))
+    .map(r => (geser > 0 ? r.slice(geser) : [...Array<string>(-geser).fill(''), ...r]))
+}
 
 interface Soal { kode: string; teks: string; rubrik: string[]; penilai: string[] | null; sumber: string | null }
 const soal = new Map<string, Soal>()
@@ -40,7 +47,9 @@ function bacaSoal(r: Baris, kodeCadangan?: string): Soal | null {
   return { kode, teks: r[1].replace(/\s+/g, ' ').trim(), rubrik: r.slice(2, 7), penilai, sumber: h.slice(2).join(' • ') || null }
 }
 
-for (const nama of wb.SheetNames.slice(2)) {
+// Tab soal = semua tab sesudah rekap, kecuali form dasar (bukan butir soal).
+const TAB_FORM_DASAR = 'form dasar peer & koor'
+for (const nama of wb.SheetNames.slice(2).filter(n => n !== TAB_FORM_DASAR)) {
   let bagian = ''
   for (const r of baris(nama)) {
     const judul = r[0].toLowerCase()
@@ -181,8 +190,41 @@ const rapor = (v3.rapor as Record<string, unknown>[]).map(r => {
   return r
 })
 
+// Form dasar peer & atasan (tab "form dasar peer & koor"): baris judul komponen
+// (kolom B nama, C rentang, D–H nilai A–E, J catatan) diikuti baris uraian D–H.
+// KQ punya dua versi: PEER (uraian dari sudut rekan) dan KOORDINATOR/ATASAN (rumusan SOP).
+const KOMPONEN_DASAR: [RegExp, string][] = [
+  [/^kualitas/i, 'KQ'], [/^perilaku/i, 'PERILAKU'], [/^inisiatif/i, 'INISIATIF'],
+  [/^kerjasama/i, 'KERJASAMA'], [/^tanggung jawab/i, 'TANGGUNG_JAWAB'],
+]
+
+const formDasar = new Map<string, Record<string, unknown>>()
+{
+  const rs = baris(TAB_FORM_DASAR)
+  for (let n = 0; n < rs.length - 1; n++) {
+    const r = rs[n]
+    const kode = KOMPONEN_DASAR.find(([re]) => re.test(r[0]))?.[1]
+    if (!kode || !/^\d+\s*[–-]\s*\d+$/.test(r[1])) continue
+    const uraian = rs[n + 1]
+    const tingkat = HURUF.map((huruf, k) => ({ huruf, nilai: Number(r[2 + k]), deskriptor: uraian[2 + k] }))
+    if (tingkat.some(t => !Number.isFinite(t.nilai) || !t.deskriptor)) throw new Error(`Form dasar ${kode}: tingkat A–E tidak lengkap`)
+    const atasan = /atasan|koordinator/i.test(r[0])
+    const lama = formDasar.get(kode) ?? {
+      komponen: kode, nama: (komponenDari(kode)), maks: Number(r[1].split(/[–-]/)[1]),
+    }
+    if (atasan && /versi/i.test(r[0])) Object.assign(lama, { tingkat_ko: tingkat, catatan_ko: r[8] || undefined })
+    else Object.assign(lama, { tingkat, catatan: r[8] || undefined })
+    formDasar.set(kode, lama)
+  }
+  for (const [, kode] of KOMPONEN_DASAR) if (!formDasar.get(kode)?.tingkat) throw new Error(`Form dasar: komponen ${kode} tidak ditemukan`)
+}
+function komponenDari(kode: string): string {
+  return (v3.komponen as { kode: string; komponen_sop: string }[]).find(k => k.kode === kode)?.komponen_sop ?? kode
+}
+const form_dasar = KOMPONEN_DASAR.map(([, kode]) => formDasar.get(kode)!)
+
 const bank = {
-  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi, komponen, rapor,
+  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi, komponen, rapor, form_dasar,
   sumber: 'BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)',
   modul_guru: { GQ: 'Guru Qur\'an reguler', GE: 'Guru Ekstra', GN: 'Dukungan terhadap Ekstra RQ', GK: 'Mentor Qur\'an gukar' },
 }

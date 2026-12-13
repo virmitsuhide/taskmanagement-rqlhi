@@ -18,9 +18,12 @@ import { butirInputPeserta, periksaKesiapan } from '../lib/pkg/kesiapan'
 import { labelMenuPkg } from '../lib/pkg/menu'
 import { bankHitung, rataTipe, susunRapor, tandaiKalibrasi } from '../lib/pkg/rapor'
 import { kompilasiKomentar } from '../lib/pkg/kompilasi'
-import { kekuranganFormulir, refleksiBerlaku, susunFormulir, wajibAlasan } from '../lib/pkg/formulir'
+import {
+  bagianBerlaku, cakupDasar, kekuranganDasar, kekuranganFormulir, nilaiDasarSah, refleksiBerlaku, susunFormulir, tingkatDasar, wajibAlasan,
+} from '../lib/pkg/formulir'
+import { bentukPenugasan } from '../lib/pkg/types'
 import type {
-  KomponenDef, PkgItem, PkgKelompok, PkgPenugasan, PkgPeran, PkgPeriode, PkgPeserta, RaporDef, TipePenilai,
+  FormDasarDef, KomponenDef, PkgItem, PkgKelompok, PkgPenugasan, PkgPeran, PkgPeriode, PkgPeserta, RaporDef, TipePenilai,
 } from '../lib/pkg/types'
 
 let gagal = 0
@@ -198,6 +201,44 @@ const dsSelf: JawabanHitung[] = ['DS01', 'DS02', 'DS03'].map(k => ({ itemKode: k
 const ds = (j: JawabanHitung[]) => hitungPeserta({ peserta: guru3, bank, jawaban: j, inputKepala: ikDs, penyesuaian: [] }).rapor[0].komponen.find(k => k.kode === 'DISIPLIN')!.nilai
 cek('disiplin: Kepala 4 + self 0 → 3,6 → 10,8 dari 12; tanpa self → 12', dekat(ds(dsSelf), 10.8) && dekat(ds([]), 12))
 
+// ── 5c. Form dasar peer & atasan (tab "form dasar peer & koor") ───
+console.log('— Form dasar —')
+const fd: FormDasarDef[] = json.form_dasar
+const komponenItem = (kode: string) => kelompok.find(k => k.kode === items.find(i => i.kode === kode)!.kelompok)!.komponen
+const fariz0 = (): PesertaHitung => ({ sapaan: 'ust', rapor: ['SM'], modul: [], lampiran: ['GE'] })
+cek('form dasar: 5 komponen dinilai, rentang = poin komponen',
+  fd.map(d => `${d.komponen}/${d.maks}`).join() === 'KQ/36,PERILAKU/24,INISIATIF/4,KERJASAMA/4,TANGGUNG_JAWAB/4'
+  && fd.every(d => d.maks === komponen.find(k => k.kode === d.komponen)!.poin))
+cek('form dasar: tingkat A–E = maks, ¾, ½, ¼, 0', fd.every(d => d.tingkat.map(t => t.nilai).join() === [1, 0.75, 0.5, 0.25, 0].map(x => x * d.maks).join()))
+const kqFd = fd.find(d => d.komponen === 'KQ')!
+cek('KQ: uraian peer & uraian atasan (rumusan SOP) berbeda',
+  !!kqFd.tingkat_ko && tingkatDasar(kqFd, 'KO').tingkat[0].deskriptor.includes('125%') && !tingkatDasar(kqFd, 'P').tingkat[0].deskriptor.includes('125%'))
+cek('angka sah: 3,5 dari 4 ya; 4,5 dan 3,333 tidak', nilaiDasarSah(3.5, 4) && !nilaiDasarSah(4.5, 4) && !nilaiDasarSah(3.333, 4) && nilaiDasarSah(30, 36))
+cek('kekurangan form dasar = komponen yang belum diberi angka', kekuranganDasar(fd, { KQ: 30, PERILAKU: 0 }).join() === 'INISIATIF,KERJASAMA,TANGGUNG_JAWAB')
+cek('bentuk: peer selalu dasar; atasan pilih (bawaan rinci); Kepala RQ selalu rinci',
+  bentukPenugasan({ tipe: 'P', bentuk: 'rinci' }) === 'dasar' && bentukPenugasan({ tipe: 'KO', bentuk: null }) === 'rinci'
+  && bentukPenugasan({ tipe: 'KO', bentuk: 'dasar' }) === 'dasar' && bentukPenugasan({ tipe: 'K', bentuk: 'dasar' }) === 'rinci')
+
+const isiDasar = (nilai: Record<string, number>, lingkup: string[], penilai: string, tipe: TipePenilai = 'P'): JawabanHitung[] =>
+  Object.entries(nilai).map(([k, v]) => ({ itemKode: '', dasar: k, tipe, penilai, lingkup, skor: v }))
+const penuh = (kq: number, pr: number, x: number) => ({ KQ: kq, PERILAKU: pr, INISIATIF: x, KERJASAMA: x, TANGGUNG_JAWAB: x })
+const kepalaGr = jawabSemua(guru3, 'GR', { K: 4 }, ['GR'], 'kepala')
+const rDasar = (j: JawabanHitung[]) => hitungPeserta({ peserta: guru3, bank, jawaban: j, inputKepala: {}, penyesuaian: [] }).rapor[0]
+const komp = (r: ReturnType<typeof rDasar>, k: string) => r.komponen.find(x => x.kode === k)!
+const r2peer = rDasar([...kepalaGr, ...isiDasar(penuh(30, 20, 3), ['GR'], 'p1'), ...isiDasar(penuh(18, 12, 2), ['GR'], 'p2')])
+cek('dua peer form dasar: perilaku peer = (20 + 12) ÷ 2 = 16', dekat(komp(r2peer, 'PERILAKU').perTipe.P, 16), String(komp(r2peer, 'PERILAKU').perTipe.P))
+cek('rapor: perilaku = (60×24 + 10×16) ÷ 70', dekat(komp(r2peer, 'PERILAKU').nilai, (60 * 24 + 10 * 16) / 70))
+cek('peer form dasar punya nilai 0–100 utuh (72 isian + komponen bersama)', typeof r2peer.perTipe.P === 'number')
+const pRinci = jawabSemua(guru3, 'GR', { P: 2 }, ['GR'], 'p3').filter(j => komponenItem(j.itemKode) === 'PERILAKU')
+const rCampur = rDasar([...kepalaGr, ...isiDasar({ PERILAKU: 24 }, ['GR'], 'p1'), ...pRinci])
+cek('peer dasar 24 + peer rinci (semua C → 12): rata per orang = 18', dekat(komp(rCampur, 'PERILAKU').perTipe.P, 18), String(komp(rCampur, 'PERILAKU').perTipe.P))
+cek('angka di atas rentang dipotong ke poin', dekat(komp(rDasar([...kepalaGr, ...isiDasar({ INISIATIF: 9 }, ['GR'], 'p1')]), 'INISIATIF').perTipe.P, 4))
+const rKoDasar = rDasar([...kepalaGr, ...isiDasar(penuh(36, 0, 4), ['GN'], 'ekstra', 'KO'), ...isiDasar(penuh(36, 24, 4), ['GE'], 'bukan', 'KO')])
+cek('atasan Koord. Ekstra form dasar (lingkup GN) masuk slot sudut pandangnya: perilaku (60×24 + 5×0) ÷ 65',
+  dekat(komp(rKoDasar, 'PERILAKU').nilai, (60 * 24) / 65), String(komp(rKoDasar, 'PERILAKU').nilai))
+cek('form dasar lingkup modul yang tidak diampu (GE) diabaikan', dekat(komp(rKoDasar, 'PERILAKU').perTipe.KO, 0))
+cek('form dasar tidak mengubah lampiran', hitungPeserta({ peserta: fariz0(), bank, jawaban: [...isiDasar(penuh(36, 24, 4), ['SM'], 'p1')], inputKepala: {}, penyesuaian: [] }).lampiran[0].skor === null)
+
 // ── 6. Lampiran ekstra ────────────────────────────────────────────
 console.log('— Lampiran —')
 const fariz: PesertaHitung = { sapaan: 'ust', rapor: ['SM'], modul: [], lampiran: ['GE'] }
@@ -234,6 +275,16 @@ cek('Koord. Ekstra: tanpa modul lain, beban kerja, butir Humas, disiplin',
   !koEkstra.some(i => ['GQ', 'GK', 'HM'].includes(i.peran ?? '') || ['KQ_BEBAN', 'DISIPLIN'].includes(i.kelompok)))
 cek('SDM (lingkup GK): modul gukar + butir umum', formPov(['GK']).some(i => i.kode === 'GK01') && formPov(['GK']).some(i => i.kode === 'PR01') && !formPov(['GK']).some(i => i.peran === 'GN'))
 cek('koordinator unit (lingkup GR): Qur\'an reguler saja, tanpa GN/GK', formPov(['GR']).some(i => i.kode === 'GQ01') && !formPov(['GR']).some(i => ['GN', 'GK'].includes(i.peran ?? '')))
+cek('form dasar disimpan di: peer → rapor pertama (HM); Koord. Ekstra → lingkup GN',
+  cakupDasar(raporDef, pSella3, 'P', ['HM', 'GR']) === 'HM' && cakupDasar(raporDef, pSella3, 'KO', ['GN']) === 'GN')
+const pNisa = { sapaan: 'usth', rapor: ['KE'], porsi_mengajar: { GQ: 1, GK: 1 } as Record<string, number>, lampiran: ['GE'] }
+const formKumik = susunFormulir({ kelompok, items, peran, peserta: pNisa, tipe: 'KO', lingkup: ['KE', 'GE'], rapor: raporDef })
+const tetap = bagianBerlaku(formKumik, 'dasar', pNisa.lampiran)
+cek('form dasar: butir rapor diganti, modul lampiran GE tetap rinci (Kumik → Nisa)',
+  tetap.length > 0 && tetap.every(b => b.lingkup === 'GE') && bagianBerlaku(formKumik, 'rinci', pNisa.lampiran).length === formKumik.length)
+cek('form dasar tidak berlaku: penilai lampiran, self, Kepala RQ',
+  cakupDasar(raporDef, { rapor: ['SM'], porsi_mengajar: {} }, 'KO', ['GE']) === null
+  && cakupDasar(raporDef, pSella3, 'S', ['HM', 'GR']) === null && cakupDasar(raporDef, pSella3, 'K', ['HM', 'GR']) === null)
 cek('lampiran (bukan modul rapor): tetap hanya butir modulnya', formPov(['GE'], { ...pSella3, rapor: ['SM'], porsi_mengajar: {}, lampiran: ['GE'] }).every(i => i.peran === 'GE'))
 cek('self: disiplin ditanyakan (10% self)', butir(diri).some(i => i.kode === 'DS01'))
 const peerGr = form(pSella, 'P', ['GR'])
