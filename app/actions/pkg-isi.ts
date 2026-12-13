@@ -6,8 +6,8 @@ import { getSession } from '@/lib/auth/session'
 import { getTeacherSession } from '@/lib/auth/teacher-session'
 import { getEmployeeSession } from '@/lib/auth/employee-session'
 import { identitasDari, muatFormulir, PREFIX_PORTAL, type Identitas, type Portal } from '@/lib/data/pkg-saya'
-import { bagianBerlaku, kekuranganDasar, kekuranganFormulir, lingkupButir, nilaiDasarSah, type IsianJawaban } from '@/lib/pkg/formulir'
-import { TIPE_PENILAI, type BentukFormulir, type TipePenilai } from '@/lib/pkg/types'
+import { bagianBerlaku, bolehTidakMengamati, kekuranganDasar, kekuranganFormulir, lingkupButir, nilaiDasarSah, type IsianJawaban } from '@/lib/pkg/formulir'
+import { TIPE_PENILAI, type BentukFormulir, type IsianDasar, type TipePenilai } from '@/lib/pkg/types'
 
 /**
  * Menyimpan formulir penilaian PKG oleh penilai — draf atau kirim.
@@ -28,8 +28,8 @@ export interface InputFormulir {
   kirim: boolean
   /** Pilihan atasan internal; diabaikan bagi tipe lain (peer selalu dasar). */
   bentuk?: BentukFormulir
-  /** Isian form dasar: angka per komponen; null = dihapus. */
-  dasar?: { komponen: string; nilai: number | null }[]
+  /** Isian form dasar per komponen; isian null = dihapus, nilai null = tidak cukup mengamati. */
+  dasar?: { komponen: string; isian: IsianDasar | null }[]
 }
 
 async function identitasSesi(portal: Portal): Promise<Identitas | null> {
@@ -75,13 +75,15 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   const dasarMasuk = dasar ? i.dasar ?? [] : []
 
   const defDasar = new Map(m.formDasar.map(d => [d.komponen, d]))
-  const gabungDasar: Record<string, number> = { ...m.jawabanDasar }
+  const gabungDasar: Record<string, IsianDasar> = { ...m.jawabanDasar }
   for (const d of dasarMasuk) {
     const def = defDasar.get(d.komponen)
     if (!def) return { error: 'Ada komponen yang tidak termasuk form dasar.' }
-    if (d.nilai === null) { delete gabungDasar[d.komponen]; continue }
-    if (!nilaiDasarSah(d.nilai, def.maks)) return { error: `Nilai ${def.nama} harus 0–${def.maks} (boleh desimal, mis. 3,5).` }
-    gabungDasar[d.komponen] = d.nilai
+    if (d.isian === null) { delete gabungDasar[d.komponen]; continue }
+    const { nilai } = d.isian
+    if (nilai === null && !bolehTidakMengamati(def, i.tipe)) return { error: `${def.nama} wajib diberi nilai.` }
+    if (nilai !== null && !nilaiDasarSah(nilai, def.maks)) return { error: `Nilai ${def.nama} harus 0–${def.maks} (boleh desimal, mis. 3,5).` }
+    gabungDasar[d.komponen] = { nilai, komentar: (d.isian.komentar ?? '').trim().slice(0, 2000) }
   }
 
   const lama = m.jawaban
@@ -103,11 +105,17 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   const kirim = i.kirim || m.status === 'terkirim'
   if (kirim) {
     if (dasar) {
-      const kurangDasar = kekuranganDasar(m.formDasar, gabungDasar).length
+      const kd = kekuranganDasar(m.formDasar, gabungDasar, i.tipe)
+      const kurangDasar = kd.filter(k => k.sebab === 'belum').length
+      const kurangKomentar = kd.length - kurangDasar
       const kurangRefleksi = kekuranganFormulir({ bagian: [], jawaban: {}, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi }).length
         + kekuranganFormulir({ bagian, jawaban: gabung, refleksi: [], jawabanRefleksi: {} }).length
-      if (kurangDasar + kurangRefleksi > 0) {
-        return { error: `Belum bisa dikirim: ${[kurangDasar && `${kurangDasar} komponen belum diberi nilai`, kurangRefleksi && `${kurangRefleksi} butir/refleksi wajib belum lengkap`].filter(Boolean).join(' dan ')}.` }
+      if (kd.length + kurangRefleksi > 0) {
+        return { error: `Belum bisa dikirim: ${[
+          kurangDasar && `${kurangDasar} komponen belum diberi nilai`,
+          kurangKomentar && `${kurangKomentar} nilai tinggi/rendah belum diberi komentar`,
+          kurangRefleksi && `${kurangRefleksi} butir/refleksi wajib belum lengkap`,
+        ].filter(Boolean).join(', ')}.` }
       }
     }
     const kurang = dasar ? [] : kekuranganFormulir({ bagian: m.bagian, jawaban: gabung, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi })
@@ -135,13 +143,15 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   if (dasarMasuk.length) {
     const penugasanDasar = m.lingkupDasar ? penugasanPerLingkup.get(m.lingkupDasar) : undefined
     if (!penugasanDasar) return { error: 'Form dasar tidak berlaku untuk penilaian ini.' }
-    const isi = dasarMasuk.filter(d => d.nilai !== null)
-      .map(d => ({ penugasan_id: penugasanDasar, komponen: d.komponen, nilai: d.nilai as number, updated_at: sekarang }))
+    const isi = dasarMasuk.filter(d => d.isian !== null).map(d => ({
+      penugasan_id: penugasanDasar, komponen: d.komponen,
+      nilai: gabungDasar[d.komponen].nilai, komentar: gabungDasar[d.komponen].komentar, updated_at: sekarang,
+    }))
     if (isi.length) {
       const { error } = await db.from('pkg_jawaban_dasar').upsert(isi, { onConflict: 'penugasan_id,komponen' })
       if (error) return { error: error.message }
     }
-    const hapus = dasarMasuk.filter(d => d.nilai === null).map(d => d.komponen)
+    const hapus = dasarMasuk.filter(d => d.isian === null).map(d => d.komponen)
     if (hapus.length) await db.from('pkg_jawaban_dasar').delete().eq('penugasan_id', penugasanDasar).in('komponen', hapus)
   }
   const barisRefleksi = i.refleksi.map(r => ({

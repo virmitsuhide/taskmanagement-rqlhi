@@ -598,11 +598,58 @@
         "BD",
         "KU",
         "KE",
-        "HM",
-        "GR"
+        "HM"
       ],
       "komponen": "KQ",
       "urutan": 3
+    },
+    {
+      "kode": "KR01G",
+      "kelompok": "KQ_KARYA",
+      "peran": null,
+      "rapor": [
+        "GR"
+      ],
+      "teks": "Kontribusi pengembangan pembelajaran & tugas tambahan di luar mengajar rutin: media/alat bantu ajar, catatan perkembangan siswa yang dipakai bersama, berbagi praktik baik di pembinaan, serta tugas tambahan (penguji jilid/juz'iyah, penguji tasmi', penguji gukar, panitia munaqosyah, mengisi jam tahfidz QULS, menggantikan halaqah)",
+      "bukti": "Rekap penugasan penguji/panitia/badal dari koordinator & Kumik, daftar media ajar, notulen pembinaan",
+      "sumber_data": "Rekap penugasan penguji/panitia/badal dari koordinator & Kumik, daftar media ajar, notulen pembinaan",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Khusus rapor Guru Qur'an — pengganti KR01.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Lebih dari 5 bentuk kontribusi (≥6) sepanjang 2026, ada bukti/catatan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "4–5 bentuk kontribusi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "2–3 bentuk kontribusi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "1 bentuk kontribusi"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak ada kontribusi di luar mengajar rutin"
+        }
+      ]
     },
     {
       "kode": "Y01",
@@ -654,17 +701,64 @@
         "BD",
         "KU",
         "KE",
-        "HM",
-        "GR"
+        "HM"
       ],
       "komponen": "KQ",
       "urutan": 4
     },
     {
+      "kode": "Y01G",
+      "kelompok": "KQ_YAYASAN",
+      "peran": null,
+      "rapor": [
+        "GR"
+      ],
+      "teks": "Ketuntasan menjalankan program RQ/yayasan di level teknis yang menjadi bagiannya: QT, munaqosyah/juz'iyah, tasmi', SBQ, riyadhoh, pembinaan Jumat, mentoring gukar",
+      "bukti": "Rekap pelaksanaan QT, munaqosyah/juz'iyah, tasmi', SBQ, riyadhoh, pembinaan Jumat, mentoring gukar + catatan yang diserahkan ke koordinator",
+      "sumber_data": "Rekap pelaksanaan QT, munaqosyah/juz'iyah, tasmi', SBQ, riyadhoh, pembinaan Jumat, mentoring gukar + catatan yang diserahkan ke koordinator",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Khusus rapor Guru Qur'an — pengganti Y01.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua program bagiannya tuntas; administrasi rapi (catatan/rekap lengkap) dan diserahkan ke koordinator/manajemen tepat waktu"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Semua tuntas dan administrasi lengkap, tetapi kadang terlambat diserahkan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Tuntas, tetapi administrasi baru sebagian atau kurang rapi"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Ada program yang tidak tuntas, atau catatannya tidak diserahkan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Banyak program tidak dijalankan atau tanpa catatan"
+        }
+      ]
+    },
+    {
       "kode": "Y02",
       "kelompok": "KQ_YAYASAN",
       "peran": null,
-      "teks": "Perjuangan standar mutu Qur'an Yayasan (kualitas bacaan, kemampuan menulis, jumlah & kualitas hafalan, kecintaan pada Al-Qur'an, adab penghafal Qur'an) di amanahnya",
+      "teks": "Perjuangan standar mutu Qur'an Yayasan (BTHCQ: Baca, Tulis, Hafal, Cinta Qur'an — kualitas bacaan, kemampuan menulis, jumlah & kualitas hafalan, kecintaan pada Al-Qur'an, adab penghafal Qur'an) di amanahnya",
       "bukti": "Program, catatan supervisi, data capaian",
       "sumber_data": "Program, catatan supervisi, data capaian",
       "penilai": [
@@ -827,6 +921,60 @@
       ],
       "komponen": "KQ",
       "urutan": 7
+    },
+    {
+      "kode": "Y05",
+      "kelompok": "KQ_YAYASAN",
+      "peran": null,
+      "rapor": [
+        "SM",
+        "KK",
+        "BD",
+        "KU",
+        "KE",
+        "HM",
+        "GR"
+      ],
+      "teks": "Memperjuangkan kurikulum Qur'an yang sesuai dengan PHI (Pendidikan Holistik Integratif) di amanahnya",
+      "bukti": "Dokumen kurikulum/program, catatan supervisi, praktik di halaqah/amanah",
+      "sumber_data": "Dokumen kurikulum/program, catatan supervisi, praktik di halaqah/amanah",
+      "penilai": [
+        "K",
+        "KO",
+        "P",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selaras penuh dengan PHI, terdokumentasi, dan terlihat dalam praktik"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Selaras dengan PHI; sebagian belum terdokumentasi"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Sebagian selaras dengan PHI"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Masih sebatas wacana"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak memperhatikan PHI"
+        }
+      ]
     },
     {
       "kode": "KK01",
@@ -2172,6 +2320,100 @@
       ],
       "komponen": "KQ",
       "urutan": 34
+    },
+    {
+      "kode": "GQ07",
+      "kelompok": "KQ_MENGAJAR",
+      "peran": "GQ",
+      "rapor": [
+        "GR"
+      ],
+      "teks": "Mendidik tanpa kekerasan dan menjaga keselamatan siswa selama halaqah (tidak memukul, mencubit, membentak, atau merendahkan; siswa selalu dalam pengawasan)",
+      "bukti": "catatan koordinator, wali kelas & BK, laporan/keluhan orang tua, notulen kasus siswa",
+      "sumber_data": "catatan koordinator, wali kelas & BK, laporan/keluhan orang tua, notulen kasus siswa",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Notulen 7 & 10 Sep 2026: kekerasan & keselamatan siswa.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Selalu mendidik dengan lembut dan tegas tanpa kekerasan; siswa selalu dalam pengawasan; potensi bahaya dicegah dan dilaporkan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Tanpa kekerasan; pengawasan baik; kejadian kecil segera ditangani dan dilaporkan"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Pernah kasar secara lisan (membentak/merendahkan) lalu memperbaiki, atau pengawasan kurang sehingga terjadi insiden ringan"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Berulang kali kasar secara lisan, atau insiden karena kelalaian pengawasan tidak dilaporkan"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Pernah melakukan kekerasan fisik kepada siswa (memukul, mencubit, dan sejenisnya)"
+        }
+      ]
+    },
+    {
+      "kode": "GQ08",
+      "kelompok": "KQ_MENGAJAR",
+      "peran": "GQ",
+      "rapor": [
+        "GR"
+      ],
+      "teks": "Kesiapan siswa sebelum didaftarkan ujian (jilid, munaqosyah, juz'iyah, tasmi'): disimak tuntas, sesuai jadwal ujian, adab dan atribut lengkap, didampingi",
+      "bukti": "catatan penguji & koordinator, rekap pendaftaran ujian, keluhan orang tua",
+      "sumber_data": "catatan penguji & koordinator, rekap pendaftaran ujian, keluhan orang tua",
+      "penilai": [
+        "K",
+        "KO",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "dinilai",
+      "catatan": "Notulen 13 & 27 Sep, 4 Okt 2026: kesiapan siswa sebelum ujian.",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Setiap siswa disimak tuntas dan dinyatakan siap sebelum didaftarkan; selalu sesuai jadwal; adab & atribut lengkap; guru mendampingi"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "Siswa disimak sebelum didaftarkan; sesekali kekurangan kecil (atribut/jadwal) tanpa mengganggu ujian"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "Beberapa kali siswa didaftarkan tanpa disimak tuntas, atau di luar jadwal sehingga skema ujian bergeser"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "Sering mendaftarkan siswa yang belum siap; ada keluhan penguji atau orang tua"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "Tidak menyiapkan siswa sebelum ujian; ujian kelompoknya berulang kali kacau"
+        }
+      ]
     },
     {
       "kode": "GE01",
@@ -5552,6 +5794,104 @@
       "urutan": 97
     },
     {
+      "kode": "DS04",
+      "kelompok": "DISIPLIN",
+      "peran": null,
+      "rapor": [
+        "GR"
+      ],
+      "teks": "Ketika berhalangan yang tidak insidentil (terencana), berhasil mencari guru pengganti",
+      "bukti": "Rekap izin & pengganti dari koordinator/SDM. Bila tidak pernah izin terencana: butir tidak dihitung, disiplin diskalakan dari 4 butir lain (× 12/9,6)",
+      "sumber_data": "Rekap izin & pengganti dari koordinator/SDM. Bila tidak pernah izin terencana: butir tidak dihitung, disiplin diskalakan dari 4 butir lain (× 12/9,6)",
+      "penilai": [
+        "K",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala+self",
+      "catatan": "Khusus Guru Qur'an. Tidak pernah izin terencana → tandai \"tidak berlaku\".",
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "Semua izin terencana sudah ada pengganti yang dikonfirmasi koordinator sebelum hari-H, plus info materi/halaqah diserahkan"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "≥90% izin terencana ada penggantinya"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "75–89%"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "50–74%"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": "<50%, atau selalu dilimpahkan ke koordinator"
+        }
+      ]
+    },
+    {
+      "kode": "DS05",
+      "kelompok": "DISIPLIN",
+      "peran": null,
+      "rapor": [
+        "SM",
+        "KK",
+        "BD",
+        "KU",
+        "KE",
+        "HM",
+        "GR"
+      ],
+      "teks": "Tidak meninggalkan sekolah di luar jam istirahat dan jam pulang tanpa izin; bila keluar saat istirahat, sudah kembali ke sekolah saat istirahat selesai (09.30 dan 13.00)",
+      "bukti": "Catatan izin keluar dari SDM/koordinator; presensi atau buku keluar-masuk bila ada. Kejadian = keluar tanpa izin / terlambat kembali dari istirahat",
+      "sumber_data": "Catatan izin keluar dari SDM/koordinator; presensi atau buku keluar-masuk bila ada. Kejadian = keluar tanpa izin / terlambat kembali dari istirahat",
+      "penilai": [
+        "K",
+        "S"
+      ],
+      "bobot": 1,
+      "varian_gender": null,
+      "metode": "input_kepala+self",
+      "catatan": null,
+      "rubrik": [
+        {
+          "huruf": "A",
+          "skor": 4,
+          "deskriptor": "0 kejadian Jan–Nov"
+        },
+        {
+          "huruf": "B",
+          "skor": 3,
+          "deskriptor": "1–2 kejadian"
+        },
+        {
+          "huruf": "C",
+          "skor": 2,
+          "deskriptor": "3–4 kejadian"
+        },
+        {
+          "huruf": "D",
+          "skor": 1,
+          "deskriptor": "5–6 kejadian"
+        },
+        {
+          "huruf": "E",
+          "skor": 0,
+          "deskriptor": ">6 kejadian, atau pernah keluar lama tanpa izin sampai halaqah/tugas kosong"
+        }
+      ]
+    },
+    {
       "kode": "MY01",
       "kelompok": "SPIRITUAL",
       "peran": null,
@@ -7830,7 +8170,12 @@
           "deskriptor": "Hasil kerjanya hampir tidak terlihat atau sangat menghambat pekerjaan rekan"
         }
       ],
-      "catatan": "Nilai dari yang Antum lihat dan rasakan sebagai rekan, tidak perlu tahu target/angka detailnya.",
+      "amati": [
+        "Sesama manajemen: data/laporan/keputusan darinya yang Antum butuhkan datang tepat waktu • hasil kerjanya jarang perlu dikoreksi atau diulang • Antum jarang perlu menagih.",
+        "Sesama koordinator: data & laporan unitnya siap saat rapat/dibutuhkan bersama • agenda bersama yang ia pegang (munaqosyah, khotaman, ekstra) berjalan rapi • Antum jarang perlu menagih atau menutup kekurangannya.",
+        "Sesama guru Qur'an: kesiapan kelompoknya saat ujian, tasmi', atau acara bersama • suasana halaqahnya yang terlihat (tertib, hidup, dimulai tepat waktu) • input setoran dan administrasi bersama tidak menghambat rekan."
+      ],
+      "boleh_kosong": true,
       "tingkat_ko": [
         {
           "huruf": "A",
@@ -7858,7 +8203,9 @@
           "deskriptor": "Kualitas/kuantitas jauh di bawah standar/target (±25% target tercapai)"
         }
       ],
-      "catatan_ko": "Rumusan SOP. Nilai dari amanah yang Antum awasi (guru Qur'an: dari sudut pandang modul Antum)."
+      "amati_ko": [
+        "Dinilai dari jobdes/target amanah yang Antum awasi (guru Qur'an: dari sudut pandang modul Antum). Rumusan SOP."
+      ]
     },
     {
       "komponen": "PERILAKU",
@@ -7891,7 +8238,14 @@
           "deskriptor": "Hampir selalu menolak, tidak memahami, melaksanakan kebijakan semaunya"
         }
       ],
-      "catatan": "Termasuk adab, kejujuran, sikap kepada rekan, dan keteladanan yang Antum amati."
+      "amati": [
+        "Menyikapi kebijakan dengan baik, termasuk di luar forum resmi; tidak mengeluh di belakang",
+        "Mudah diarahkan dan tidak mempersulit koordinator/atasan SETELAH tugas diberikan: menerima arahan, tidak menunda-nunda, tidak banyak berdalih",
+        "Jujur, termasuk mengakui kesalahan sendiri; tidak menyalahkan rekan",
+        "Menjaga adab dan tutur kata kepada rekan, siswa, dan orang tua",
+        "Menjadi teladan: sederhana, menjaga interaksi lawan jenis, menjaga nama baik lembaga"
+      ],
+      "boleh_kosong": false
     },
     {
       "komponen": "INISIATIF",
@@ -7923,7 +8277,13 @@
           "nilai": 0,
           "deskriptor": "Pasif, cepat jenuh, selalu harus didorong"
         }
-      ]
+      ],
+      "amati": [
+        "Mengabari perkembangan/kendala lebih dulu, sebelum ditanya",
+        "Mengingatkan tim tanpa diminta",
+        "Menawarkan bantuan atau membawa usulan perbaikan"
+      ],
+      "boleh_kosong": false
     },
     {
       "komponen": "KERJASAMA",
@@ -7955,7 +8315,13 @@
           "nilai": 0,
           "deskriptor": "Acuh, sulit diajak kerja sama, tidak mau terlibat"
         }
-      ]
+      ],
+      "amati": [
+        "Mudah dihubungi dan responsif di grup kerja",
+        "Mau berbagi beban di kepanitiaan/tugas bersama, tidak pilih-pilih",
+        "Siap membantu rekan saat dibutuhkan (mis. menggantikan halaqah, membantu acara rekan)"
+      ],
+      "boleh_kosong": false
     },
     {
       "komponen": "TANGGUNG_JAWAB",
@@ -7987,9 +8353,21 @@
           "nilai": 0,
           "deskriptor": "Mudah menyerah, tidak menyelesaikan pekerjaan saat ada rintangan"
         }
-      ]
+      ],
+      "amati": [
+        "Bagian tugas bersama yang ia pegang tuntas, tidak ditinggal",
+        "Bersedia menerima tugas/amanah baru; tidak mencari-cari alasan untuk menghindar saat ada pembagian tugas",
+        "Saat beban bertambah tetap berjalan, tidak mengeluh berlebihan",
+        "Menepati janji/tenggat yang disepakati dengan rekan"
+      ],
+      "boleh_kosong": true
     }
   ],
+  "teks": {
+    "pembuka": "",
+    "nasihat": "Penilaian ini adalah amanah dan persaksian yang kelak dimintai pertanggungjawaban di hadapan Allah. Isilah dengan JUJUR dan sungguh-sungguh — jangan asal-asalan, jangan sekadar mengejar selesai.\n\nMenilai secara objektif adalah salah satu tanda kejujuran: nilailah sesuai yang benar-benar Antum lihat dan alami, bukan karena suka atau tidak suka, sungkan, kasihan, atau ingin menyenangkan. Bila tidak cukup tahu, katakan tidak tahu; bila ragu, pilih yang paling mendekati kenyataan, bukan yang paling aman.\n\nAllah Ta'ala berfirman: \"Dan janganlah kebencianmu terhadap suatu kaum mendorong kamu untuk berlaku tidak adil. Berlakulah adil, karena (adil) itu lebih dekat kepada takwa.\" (QS. Al-Mā'idah: 8)\n\nPenilaian yang jujur adalah hadiah bagi yang dinilai: dari situ ia tahu apa yang sudah baik dan apa yang perlu diperbaiki.",
+    "penutup": "Jazākumullāhu khairan. Penilaian Antum sudah kami terima dan menjadi bahan rapor serta pembinaan. Semoga Allah menjadikannya amal yang menolong kita semua menjadi lebih baik."
+  },
   "sumber": "BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)",
   "modul_guru": {
     "GQ": "Guru Qur'an reguler",

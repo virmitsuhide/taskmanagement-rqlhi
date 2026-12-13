@@ -4,7 +4,15 @@ Sumber: `BOBOT_PKG_final.xlsx` dari Kepala RQ (Desember 2026). Menggantikan v3.
 
 - Teks soal, rubrik A–E, dan penilai per butir **selalu** diambil dari Excel ini:
   `npm run pkg:bank-dari-excel` → `docs/pkg-2026/bank-item-pkg-2026.json` (sumber `npm run seed:pkg`).
-- 145 butir (TH02B & TF02B Bendahara dibuang 13 Des 2026: tahsin/tahfidz Bendahara cukup level tahsin TH01B dan total hafalan TF01B). Baru dibanding v3: **GN01–GN05 Dukungan terhadap Ekstra RQ** (pengganti blok Guru Ekstra
+- 152 butir. Dari notulen rapat (14 Des 2026) ditambah **GQ07** (mendidik tanpa kekerasan & keselamatan siswa) dan **GQ08**
+  (kesiapan siswa sebelum didaftarkan ujian — proses menyimak/jadwal/adab, bukan persentase lulus agar tidak tumpang-tindih
+  dengan GQ02). Blok Qur'an reguler kini 8 × 1,5 = 12; total tetap 100. Satu butir GQ bernilai E menurunkan KQ 0,5
+  (guru 3 modul) atau 0,75 (guru 2 modul).
+- 14 Des 2026 juga ditambah **KR01G** & **Y01G** (pengganti KR01 & Y01 di rapor Guru Qur'an), **Y05** (kurikulum Qur'an sesuai PHI;
+  Yayasan kini 5 × 1,6), **DS04** (khusus guru: mencari pengganti saat izin terencana; tak pernah izin → "tidak berlaku")
+  dan **DS05** (tidak keluar sekolah tanpa izin / kembali tepat dari istirahat). Disiplin: non-guru 4 × 3, guru 5 × 2,4.
+  Y02 kini menyebut BTHCQ. Baris "1G"/"4G" di Excel = varian khusus Guru Qur'an.
+- Sebelumnya 145 butir (TH02B & TF02B Bendahara dibuang 13 Des 2026: tahsin/tahfidz Bendahara cukup level tahsin TH01B dan total hafalan TF01B). Baru dibanding v3: **GN01–GN05 Dukungan terhadap Ekstra RQ** (pengganti blok Guru Ekstra
   bagi guru Qur'an yang tidak mengampu ekstra). Butir KU01–KU03, BD01–BD06, EBD01–EBD09 mengikuti teks Excel;
   di eksternal Bendahara, kesekretariatan (EBD07) masuk Kualitas & kuantitas, diskusi bendahara (EBD06) masuk Perilaku.
 
@@ -40,6 +48,10 @@ Tab Excel **"form dasar peer & koor"** → `form_dasar` di bank & `pkg_periode.k
 - Hitungan: isian form dasar = nilai komponen orang itu. Dalam satu slot penilai, form dasar & rinci dirata-rata
   **per orang**: (Σ angka dasar + komponen rinci × n orang rinci) ÷ (n dasar + n rinci). Beberapa peer dirata-rata
   dulu, lalu masuk rumus bobot per komponen seperti biasa. Hanya bentuk yang dipilih saat dikirim yang dihitung.
+- **14 Des 2026:** petunjuk "yang diamati" per komponen (KQ peer per jenis rekan: manajemen / koordinator / guru Qur'an);
+  peer boleh memilih **"tidak cukup mengamati"** untuk KQ & Tanggung jawab saja (nilai NULL; dirata-rata dari penilai lain,
+  bila semua peer memilihnya bobot peer dibagi ke penilai lain); **komentar wajib** bila nilai ≥ 87,5% atau ≤ 37,5% rentang.
+  Komentar form dasar masuk kompilasi Kepala RQ (nilai tinggi → Kelebihan, rendah → Perlu diperbaiki), tidak ke lembar rapor.
 - Isian disimpan di `pkg_jawaban_dasar` (penugasan × komponen, `numeric(5,2)`), di lingkup rapor pertama penilai
   (atau lingkup modul sudut pandang bagi Koord. Ekstra/SDM).
 
@@ -70,6 +82,15 @@ Inisiatif dinilai seperti kerjasama & tanggung jawab: bobot penilainya mengikuti
 Excel ini sudah memuat semua penyesuaian (tab 1 bagian 6 "Bobot penilai per komponen" + catatan di tab pertanyaan).
 
 Perubahan ini ditulis langsung ke DB PKG 2026 (sudah berstatus *isi*); skrip seed sudah disesuaikan untuk periode berikutnya.
+
+## Nasihat sebelum mengisi (14 Des 2026)
+
+Layar pembuka setiap formulir menampilkan `konfigurasi.teks.nasihat`: ajakan mengisi dengan JUJUR dan objektif
+("menilai dengan objektif adalah salah satu tanda kejujuran", QS. Al-Mā'idah: 8). Tombol **Mulai** baru aktif setelah
+penilai mencentang "Bismillah, saya akan mengisi dengan jujur, sungguh-sungguh, dan objektif". Teksnya ada di
+`scripts/pkg-bank-dari-excel.ts` (`teks`), dan bisa diubah tanpa mengubah kode tampilan.
+
+Hal penting dari notulen rapat yang belum menjadi butir: [temuan-notulen-2026.md](temuan-notulen-2026.md).
 
 ## Komentar → rapor (13 Des 2026)
 
@@ -108,4 +129,6 @@ Erna & Dewi dinilai dengan rapor jabatannya saja, jadi blok Dukungan Ekstra hany
 5. Tempel `drizzle/0135_pkg_narasi_rapor_PASTE_TO_SUPABASE.sql` — narasi rapor dari kompilasi komentar.
 6. Tempel `drizzle/0136_pkg_form_dasar_PASTE_TO_SUPABASE.sql` — form dasar peer & atasan (PKG 2026: sudah diterapkan 13 Des 2026,
    termasuk `konfigurasi.form_dasar`).
-7. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.
+7. Tempel `drizzle/0137_pkg_form_dasar_komentar_PASTE_TO_SUPABASE.sql` — "tidak cukup mengamati" & komentar form dasar
+   (PKG 2026: sudah diterapkan 14 Des 2026, beserta 5 butir baru dan `konfigurasi.teks`).
+8. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.

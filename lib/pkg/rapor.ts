@@ -2,7 +2,7 @@ import { hitungPeserta, pesertaHitung, type BankHitung, type JawabanHitung } fro
 import { MIN_PEER } from './kesiapan'
 import {
   LABEL_TIPE,
-  type NarasiRapor, type PkgItem, type PkgKelompok, type PkgPenyesuaian, type PkgPeran, type PkgPeriode, type PkgPeserta, type TipePenilai,
+  type KategoriKomentar, type NarasiRapor, type PkgItem, type PkgKelompok, type PkgPenyesuaian, type PkgPeran, type PkgPeriode, type PkgPeserta, type TipePenilai,
 } from './types'
 
 /**
@@ -91,6 +91,8 @@ export interface JawabanRefleksiRapor {
   teks: string
   /** "jenis:id" penilai — hanya untuk kompilasi Kepala RQ, tidak ikut ke lembar rapor. */
   penilai?: string
+  /** Kolom kompilasi bila bukan dari kategori pertanyaannya (komentar form dasar). */
+  kategori?: KategoriKomentar
 }
 
 /** Bank hitung dari bank periode + konfigurasinya. */

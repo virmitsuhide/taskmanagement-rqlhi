@@ -1,6 +1,6 @@
 import { bersama, butirLampiran, butirRapor, pesertaHitung } from './hitung'
 import { adalahModul, modulPeserta } from './types'
-import type { FormDasarDef, PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
+import type { FormDasarDef, IsianDasar, PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
 
 /**
  * Menyusun formulir penilaian — soal apa yang dilihat seorang penilai untuk
@@ -236,11 +236,37 @@ export function cakupDasar(
   }) ?? null
 }
 
-/** Uraian tingkat A–E yang dilihat tipe ini (atasan: rumusan SOP bila ada). */
-export function tingkatDasar(def: FormDasarDef, tipe: TipePenilai): { tingkat: FormDasarDef['tingkat']; catatan?: string } {
-  if (tipe === 'KO' && def.tingkat_ko) return { tingkat: def.tingkat_ko, catatan: def.catatan_ko }
-  return { tingkat: def.tingkat, catatan: def.catatan }
+/**
+ * Uraian tingkat A–E dan petunjuk "yang diamati" bagi tipe ini (atasan: rumusan
+ * SOP bila ada). Petunjuk KQ peer per jenis rekan dipilih menurut rapor yang dinilai.
+ */
+export function tingkatDasar(def: FormDasarDef, tipe: TipePenilai, rapor?: string | null): { tingkat: FormDasarDef['tingkat']; amati: string[] } {
+  if (tipe === 'KO' && def.tingkat_ko) return { tingkat: def.tingkat_ko, amati: def.amati_ko ?? def.amati ?? [] }
+  return { tingkat: def.tingkat, amati: amatiUntuk(def.amati ?? [], rapor) }
 }
+
+/** Jenis rekan menurut rapor yang dinilai: guru Qur'an, koordinator (termasuk Humas), atau manajemen. */
+const JENIS_REKAN: Record<string, string> = { GR: 'guru', KU: 'koordinator', KE: 'koordinator', HM: 'koordinator', SM: 'manajemen', KK: 'manajemen', BD: 'manajemen' }
+
+/** Baris "Sesama <jenis>: …" yang cocok; tanpa baris berawalan "Sesama" semua baris dipakai. */
+export function amatiUntuk(baris: string[], rapor?: string | null): string[] {
+  const jenis = rapor ? JENIS_REKAN[rapor] : undefined
+  if (!jenis || !baris.some(b => /^sesama /i.test(b))) return baris
+  const cocok = baris.filter(b => b.toLowerCase().startsWith(`sesama ${jenis}`))
+  return cocok.length ? cocok.map(b => b.replace(/^sesama [^:]+:\s*/i, '')).flatMap(b => b.split(/\s*•\s*/)) : baris
+}
+
+/**
+ * Komentar/contoh kejadian wajib bila nilai setara A (≥ 87,5% rentang) atau
+ * D/E (≤ 37,5% rentang) — tab "form dasar peer & koor".
+ */
+export const BATAS_KOMENTAR_DASAR = { atas: 0.875, bawah: 0.375 }
+export function komentarDasarWajib(nilai: number | null, maks: number): boolean {
+  return nilai !== null && (nilai >= BATAS_KOMENTAR_DASAR.atas * maks || nilai <= BATAS_KOMENTAR_DASAR.bawah * maks)
+}
+
+/** Peer boleh menyatakan "tidak cukup mengamati" untuk komponen ini (KQ & Tanggung jawab). */
+export const bolehTidakMengamati = (def: FormDasarDef, tipe: TipePenilai): boolean => tipe === 'P' && !!def.boleh_kosong
 
 /** Angka form dasar sah: 0–maks, paling banyak dua desimal. */
 export function nilaiDasarSah(nilai: number, maks: number): boolean {
@@ -256,7 +282,18 @@ export function bagianBerlaku(bagian: BagianFormulir[], bentuk: 'rinci' | 'dasar
   return bentuk === 'dasar' ? bagian.filter(b => lampiran.includes(b.lingkup)) : bagian
 }
 
-/** Komponen form dasar yang belum diisi (kode komponen). */
-export function kekuranganDasar(defs: FormDasarDef[], isian: Record<string, number | null | undefined>): string[] {
-  return defs.filter(d => typeof isian[d.komponen] !== 'number').map(d => d.komponen)
+/**
+ * Yang masih kurang di form dasar: komponen belum diberi angka (atau "tidak
+ * cukup mengamati" yang tidak diizinkan), atau nilai ekstrem tanpa komentar.
+ */
+export function kekuranganDasar(
+  defs: FormDasarDef[], isian: Record<string, IsianDasar | undefined>, tipe: TipePenilai,
+): { kode: string; sebab: 'belum' | 'komentar' }[] {
+  const kurang: { kode: string; sebab: 'belum' | 'komentar' }[] = []
+  for (const d of defs) {
+    const x = isian[d.komponen]
+    if (!x || (x.nilai === null && !bolehTidakMengamati(d, tipe))) kurang.push({ kode: d.komponen, sebab: 'belum' })
+    else if (komentarDasarWajib(x.nilai, d.maks) && !x.komentar.trim()) kurang.push({ kode: d.komponen, sebab: 'komentar' })
+  }
+  return kurang
 }

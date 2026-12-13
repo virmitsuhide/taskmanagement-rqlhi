@@ -151,7 +151,7 @@ export async function FormulirPkgBadan({ identitas, pesertaId, tipe, basePath }:
         statusAwal={m.status} terbuka={m.terbuka}
         pembuka={teks?.pembuka ?? ''} penutup={teks?.penutup ?? ''} kembaliHref={basePath}
         bentukAwal={m.bentuk} bisaPilihBentuk={m.bisaPilihBentuk} formDasar={m.formDasar} awalDasar={m.jawabanDasar}
-        lampiran={m.peserta.lampiran ?? []}
+        lampiran={m.peserta.lampiran ?? []} raporDasar={m.raporDasar} nasihat={teks?.nasihat ?? ''}
       />
     </div>
   )

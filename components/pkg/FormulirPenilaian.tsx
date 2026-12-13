@@ -10,11 +10,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { simpanFormulirAction } from '@/app/actions/pkg-isi'
 import { Input } from '@/components/ui/input'
 import {
-  bagianBerlaku, kekuranganDasar, kekuranganFormulir, nilaiDasarSah, tingkatDasar, wajibAlasan,
+  bagianBerlaku, bolehTidakMengamati, kekuranganDasar, kekuranganFormulir, komentarDasarWajib, nilaiDasarSah, tingkatDasar, wajibAlasan,
   type BagianFormulir, type IsianJawaban, type RefleksiBerlaku,
 } from '@/lib/pkg/formulir'
 import type { Portal } from '@/lib/data/pkg-saya'
-import type { BentukFormulir, FormDasarDef, TipePenilai } from '@/lib/pkg/types'
+import type { BentukFormulir, FormDasarDef, IsianDasar, TipePenilai } from '@/lib/pkg/types'
 import { cn } from '@/lib/utils'
 
 const JUDUL_TIPE: Record<TipePenilai, (nama: string) => string> = {
@@ -45,7 +45,7 @@ const tampilAngka = (n: number) => String(n).replace('.', ',')
  */
 export function FormulirPenilaian({
   portal, pesertaId, tipe, namaPeserta, bagian, refleksi, awalJawaban, awalRefleksi, statusAwal, terbuka,
-  pembuka, penutup, kembaliHref, bentukAwal, bisaPilihBentuk, formDasar, awalDasar, lampiran,
+  pembuka, penutup, kembaliHref, bentukAwal, bisaPilihBentuk, formDasar, awalDasar, lampiran, raporDasar, nasihat,
 }: {
   portal: Portal
   pesertaId: string
@@ -63,9 +63,13 @@ export function FormulirPenilaian({
   bentukAwal: BentukFormulir
   bisaPilihBentuk: boolean
   formDasar: FormDasarDef[]
-  awalDasar: Record<string, number>
+  awalDasar: Record<string, IsianDasar>
   /** Modul lampiran peserta: bagiannya tetap rinci walau memakai form dasar. */
   lampiran: string[]
+  /** Rapor yang dinilai lewat form dasar (memilih petunjuk "yang diamati"). */
+  raporDasar: string | null
+  /** Nasihat kejujuran di layar pembuka; harus dibaca & disetujui sebelum mulai. */
+  nasihat: string
 }) {
   const router = useRouter()
   const atas = useRef<HTMLDivElement>(null)
@@ -89,11 +93,24 @@ export function FormulirPenilaian({
   const [menyunting, setMenyunting] = useState(false)
   const [baruSaja, setBaruSaja] = useState(false)
   const [lihatKurang, setLihatKurang] = useState(false)
+  // Sudah terkirim/berisi = pernah menyetujui nasihat; formulir baru harus menyetujuinya dulu.
+  const [setuju, setSetuju] = useState(statusAwal !== 'belum')
   // Teks ketikan form dasar (boleh "3," sementara mengetik); angkanya dibaca saat dipakai.
   const [teksDasar, setTeksDasar] = useState<Record<string, string>>(
-    () => Object.fromEntries(Object.entries(awalDasar).map(([k, v]) => [k, tampilAngka(v)])))
-  const nilaiDasar: Record<string, number | null> = Object.fromEntries(formDasar.map(d => [d.komponen, bacaAngka(teksDasar[d.komponen] ?? '')]))
+    () => Object.fromEntries(Object.entries(awalDasar).filter(([, v]) => v.nilai !== null).map(([k, v]) => [k, tampilAngka(v.nilai!)])))
+  const [kosongDasar, setKosongDasar] = useState<Record<string, boolean>>(
+    () => Object.fromEntries(Object.entries(awalDasar).map(([k, v]) => [k, v.nilai === null])))
+  const [komentarDasar, setKomentarDasar] = useState<Record<string, string>>(
+    () => Object.fromEntries(Object.entries(awalDasar).map(([k, v]) => [k, v.komentar])))
+  const nilaiDasar: Record<string, number | null> = Object.fromEntries(formDasar.map(d => [d.komponen, kosongDasar[d.komponen] ? null : bacaAngka(teksDasar[d.komponen] ?? '')]))
   const dasarSalah = formDasar.filter(d => nilaiDasar[d.komponen] !== null && !nilaiDasarSah(nilaiDasar[d.komponen]!, d.maks)).map(d => d.komponen)
+  /** Isian sah satu komponen; undefined = belum diisi atau angkanya di luar rentang. */
+  const isianDasar = (d: FormDasarDef): IsianDasar | undefined => {
+    const komentar = komentarDasar[d.komponen] ?? ''
+    if (kosongDasar[d.komponen] && bolehTidakMengamati(d, tipe)) return { nilai: null, komentar }
+    const v = nilaiDasar[d.komponen]
+    return v !== null && !dasarSalah.includes(d.komponen) ? { nilai: v, komentar } : undefined
+  }
 
   const langkah = daftarLangkah[no]
   const kunciIsian = (id: string): IsianJawaban => jawab[id] ?? { skor: null, alasan: '' }
@@ -101,12 +118,12 @@ export function FormulirPenilaian({
 
   const semuaButir = bagianAktif.flatMap(b => b.butir)
   const jumlahIsian = (dasar ? formDasar.length : 0) + semuaButir.length
-  const terjawab = (dasar ? formDasar.filter(d => nilaiDasar[d.komponen] !== null && !dasarSalah.includes(d.komponen)).length : 0)
+  const terjawab = (dasar ? formDasar.filter(d => isianDasar(d) !== undefined).length : 0)
     + semuaButir.filter(i => jawab[i.id]?.skor != null).length
   const kurang = dasar
     ? [
-        ...kekuranganDasar(formDasar, Object.fromEntries(Object.entries(nilaiDasar).filter(([k]) => !dasarSalah.includes(k))))
-          .map(kode => ({ kode, sebab: dasarSalah.includes(kode) ? 'rentang' as const : 'belum' as const })),
+        ...kekuranganDasar(formDasar, Object.fromEntries(formDasar.map(d => [d.komponen, isianDasar(d)])), tipe)
+          .map(k => ({ kode: k.kode, sebab: dasarSalah.includes(k.kode) ? 'rentang' as const : k.sebab })),
         ...kekuranganFormulir({ bagian: bagianAktif, jawaban: jawab, refleksi, jawabanRefleksi: refl }),
       ]
     : kekuranganFormulir({ bagian: bagianAktif, jawaban: jawab, refleksi, jawabanRefleksi: refl })
@@ -124,9 +141,10 @@ export function FormulirPenilaian({
       const h = await simpanFormulirAction({
         portal, pesertaId, tipe, kirim, bentuk,
         jawaban: semuaButir.filter(i => jawab[i.id]).map(i => ({ itemId: i.id, skor: jawab[i.id].skor, alasan: jawab[i.id].alasan })),
+        // Angka di luar rentang tidak dikirim (isian lama dibiarkan); yang dikosongkan dihapus.
         dasar: dasar
-          ? formDasar.filter(d => !dasarSalah.includes(d.komponen) && (nilaiDasar[d.komponen] !== null || d.komponen in awalDasar))
-            .map(d => ({ komponen: d.komponen, nilai: nilaiDasar[d.komponen] }))
+          ? formDasar.filter(d => !dasarSalah.includes(d.komponen) && (isianDasar(d) !== undefined || d.komponen in awalDasar))
+            .map(d => ({ komponen: d.komponen, isian: isianDasar(d) ?? null }))
           : [],
         refleksi: refleksi.map(r => ({ kode: r.def.kode, jawaban: refl[r.def.kode] ?? '' })).filter(r => r.jawaban.trim()),
       })
@@ -178,6 +196,17 @@ export function FormulirPenilaian({
       {langkah.jenis === 'intro' && (
         <section className="space-y-4 rounded-2xl border bg-card p-5 md:p-6">
           <h2 className="font-heading text-xl font-medium">{judul}</h2>
+          {nasihat && (
+            <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-wash p-4">
+              <p className="font-heading text-lg font-medium">Sebelum mengisi</p>
+              <p className="whitespace-pre-line text-sm leading-relaxed">{nasihat}</p>
+              <label className="flex items-start gap-2 text-sm font-semibold">
+                <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={setuju} disabled={kunci}
+                  onChange={e => setSetuju(e.target.checked)} />
+                <span>Bismillah, saya akan mengisi dengan jujur, sungguh-sungguh, dan objektif.</span>
+              </label>
+            </div>
+          )}
           <p className="whitespace-pre-line text-sm leading-relaxed">{pembuka}</p>
           {bisaPilihBentuk && (
             <fieldset disabled={kunci || proses} className="space-y-2">
@@ -277,9 +306,11 @@ export function FormulirPenilaian({
             <p className="mt-0.5 text-sm text-muted-foreground">Klik tingkat yang paling mendekati, atau ketik angka di antaranya.</p>
           </header>
           {formDasar.map(d => {
-            const { tingkat, catatan } = tingkatDasar(d, tipe)
+            const { tingkat, amati } = tingkatDasar(d, tipe, raporDasar)
             const v = nilaiDasar[d.komponen]
             const salah = dasarSalah.includes(d.komponen) || (lihatKurang && kurangKode.has(d.komponen))
+            const kosong = !!kosongDasar[d.komponen] && bolehTidakMengamati(d, tipe)
+            const perluKomentar = komentarDasarWajib(v, d.maks)
             return (
               <fieldset key={d.komponen} disabled={kunci || proses}
                 className={cn('space-y-3 rounded-2xl border bg-card p-5', salah && 'border-destructive')}>
@@ -288,8 +319,20 @@ export function FormulirPenilaian({
                   <p className="text-[15px] font-semibold leading-snug">{d.nama}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">Rentang 0–{d.maks}</p>
                 </div>
-                {catatan && <p className="text-xs text-muted-foreground">{catatan}</p>}
-                <div className="grid gap-1.5">
+                {amati.length > 0 && (
+                  <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                    <p className="mb-1 font-semibold text-foreground">Yang diamati</p>
+                    <ul className="list-disc space-y-0.5 pl-4">{amati.map(a => <li key={a}>{a}</li>)}</ul>
+                  </div>
+                )}
+                {bolehTidakMengamati(d, tipe) && (
+                  <label className="flex items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={kosong}
+                      onChange={e => setKosongDasar(m => ({ ...m, [d.komponen]: e.target.checked }))} />
+                    <span>Saya tidak cukup mengamati {d.nama.toLowerCase()} rekan ini <span className="text-muted-foreground">(tidak dinilai; dihitung dari penilai lain)</span></span>
+                  </label>
+                )}
+                <div className={cn('grid gap-1.5', kosong && 'pointer-events-none opacity-40')} aria-hidden={kosong}>
                   {tingkat.map(t => {
                     const dipilih = v === t.nilai
                     return (
@@ -306,13 +349,24 @@ export function FormulirPenilaian({
                     )
                   })}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                {!kosong && <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor={`dasar-${d.komponen}`} className="text-sm font-semibold">Nilai</label>
                   <Input id={`dasar-${d.komponen}`} inputMode="decimal" className="w-24 tabular-nums"
                     value={teksDasar[d.komponen] ?? ''} aria-invalid={salah}
                     onChange={e => setTeksDasar(m => ({ ...m, [d.komponen]: e.target.value }))} />
                   <span className="text-sm text-muted-foreground">dari {d.maks}</span>
                   {dasarSalah.includes(d.komponen) && <span className="text-sm text-destructive">Isi angka 0–{d.maks}.</span>}
+                </div>}
+                <div className="space-y-1">
+                  <label htmlFor={`kom-${d.komponen}`} className="text-sm font-semibold">
+                    Komentar / contoh kejadian{perluKomentar ? <span className="text-destructive"> *</span> : <span className="font-normal text-muted-foreground"> (boleh dikosongkan)</span>}
+                  </label>
+                  {perluKomentar && (
+                    <p className="text-xs text-muted-foreground">Nilai setinggi/serendah ini perlu disertai contoh kejadian yang Antum lihat sendiri.</p>
+                  )}
+                  <Textarea id={`kom-${d.komponen}`} rows={2} maxLength={2000} value={komentarDasar[d.komponen] ?? ''}
+                    aria-invalid={lihatKurang && perluKomentar && !(komentarDasar[d.komponen] ?? '').trim()}
+                    onChange={e => setKomentarDasar(m => ({ ...m, [d.komponen]: e.target.value }))} />
                 </div>
               </fieldset>
             )
@@ -368,7 +422,7 @@ export function FormulirPenilaian({
                         <li key={k.kode}>
                           <button type="button" onClick={() => { setLihatKurang(true); pindah(tujuan) }}
                             className="rounded-md border bg-card px-2 py-0.5 text-xs font-semibold hover:bg-muted">
-                            {nama} · {k.sebab === 'alasan' ? 'alasan kosong' : k.sebab === 'rentang' ? 'di luar rentang' : 'belum dijawab'}
+                            {nama} · {k.sebab === 'alasan' ? 'alasan kosong' : k.sebab === 'komentar' ? 'komentar kosong' : k.sebab === 'rentang' ? 'di luar rentang' : 'belum dijawab'}
                           </button>
                         </li>
                       )
@@ -395,7 +449,7 @@ export function FormulirPenilaian({
               <Button variant="ghost" disabled={proses} onClick={async () => { if (await kirimKeServer(false)) toast.success('Draf tersimpan.') }}>Simpan draf</Button>
             )}
             {langkah.jenis !== 'tinjau' && (
-              <Button disabled={proses} onClick={langkahBerikut}>{no === 0 ? 'Mulai' : 'Lanjut'} <ArrowRight /></Button>
+              <Button disabled={proses || (no === 0 && !!nasihat && !setuju && !kunci)} onClick={langkahBerikut}>{no === 0 ? 'Mulai' : 'Lanjut'} <ArrowRight /></Button>
             )}
           </div>
         </div>

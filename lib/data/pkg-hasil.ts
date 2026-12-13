@@ -1,6 +1,8 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getBank, getInputKepala, getPenugasan, getPenyesuaian, getPeserta, semuaBaris } from '@/lib/data/pkg'
 import type { JawabanHitung } from '@/lib/pkg/hitung'
+import { AWALAN_DASAR } from '@/lib/pkg/kompilasi'
+import { BATAS_KOMENTAR_DASAR } from '@/lib/pkg/formulir'
 import { susunRapor, type JawabanRefleksiRapor, type RaporPkg } from '@/lib/pkg/rapor'
 import { bentukPenugasan, type PkgPersetujuan, type PkgPeriode, type PkgPeserta, type TipePenilai } from '@/lib/pkg/types'
 
@@ -44,9 +46,9 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
   const ids = potong(terkirim.map(t => t.id), 80)
   const jawabanBaris = (await Promise.all(ids.map(c => semuaBaris<{ penugasan_id: string; item_id: string; skor: number }>('jawaban',
     (dari, sampai) => db.from('pkg_jawaban').select('penugasan_id, item_id, skor').in('penugasan_id', c).order('id').range(dari, sampai))))).flat()
-  const dasarBaris = (await Promise.all(ids.map(c => semuaBaris<{ penugasan_id: string; komponen: string; nilai: number | string }>('form dasar',
+  const dasarBaris = (await Promise.all(ids.map(c => semuaBaris<{ penugasan_id: string; komponen: string; nilai: number | string | null; komentar: string }>('form dasar',
     async (dari, sampai) => {
-      const r = await db.from('pkg_jawaban_dasar').select('penugasan_id, komponen, nilai').in('penugasan_id', c).order('id').range(dari, sampai)
+      const r = await db.from('pkg_jawaban_dasar').select('penugasan_id, komponen, nilai, komentar').in('penugasan_id', c).order('id').range(dari, sampai)
       // Migrasi 0136 belum dijalankan: belum ada isian form dasar.
       return TABEL_HILANG(r.error) ? { data: [], error: null } : r
     })))).flat()
@@ -69,11 +71,28 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
   const rinciTerpakai = (t: (typeof terkirim)[number]) => !pakaiDasar(t) || (lampiranPeserta.get(t.peserta_id) ?? []).includes(t.lingkup)
 
   const jawabanPer = new Map<string, JawabanHitung[]>()
+  // Komentar form dasar → kompilasi Kepala RQ saja (tidak ikut lembar rapor pegawai).
+  // Nilai setara A → Kelebihan, setara D/E → Perlu diperbaiki, selebihnya "Komentar form dasar".
+  const defDasar = new Map((periode.konfigurasi.form_dasar ?? []).map(d => [d.komponen, d]))
+  const komentarDasarPer = new Map<string, JawabanRefleksiRapor[]>()
   for (const d of dasarBaris) {
     const t = penugasanById.get(d.penugasan_id)
     if (!t || !pakaiDasar(t)) continue
+    const def = defDasar.get(d.komponen)
+    const nilai = d.nilai === null ? null : Number(d.nilai)
+    if ((d.komentar ?? '').trim() && def) {
+      const kategori = nilai === null ? undefined
+        : nilai >= BATAS_KOMENTAR_DASAR.atas * def.maks ? 'kelebihan' as const
+          : nilai <= BATAS_KOMENTAR_DASAR.bawah * def.maks ? 'kekurangan' as const : undefined
+      komentarDasarPer.set(t.peserta_id, [...(komentarDasarPer.get(t.peserta_id) ?? []), {
+        kode: `${AWALAN_DASAR}${d.komponen}`, tipe: t.tipe as TipePenilai, penilai: `${t.penilai_jenis}:${t.penilai_id}`, kategori,
+        teks: `${def.nama}${nilai === null ? '' : ` (${String(nilai).replace('.', ',')}/${def.maks})`}: ${d.komentar.trim()}`,
+      }])
+    }
+    // "Tidak cukup mengamati": komponen ini dirata-rata dari penilai lain saja.
+    if (nilai === null) continue
     jawabanPer.set(t.peserta_id, [...(jawabanPer.get(t.peserta_id) ?? []), {
-      itemKode: '', dasar: d.komponen, tipe: t.tipe, skor: Number(d.nilai),
+      itemKode: '', dasar: d.komponen, tipe: t.tipe, skor: nilai,
       penilai: `${t.penilai_jenis}:${t.penilai_id}`, lingkup: lingkupOrang.get(kunciOrang(t)) ?? [t.lingkup],
     }])
   }
@@ -102,7 +121,7 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
     }
     return {
       peserta: p,
-      komentar: refleksiPer.get(p.id) ?? [],
+      komentar: [...(refleksiPer.get(p.id) ?? []), ...(komentarDasarPer.get(p.id) ?? [])],
       rapor: susunRapor({
         periode, peserta: p, kelompok: bank.kelompok, items: bank.items, peran: bank.peran,
         jawaban: jawabanPer.get(p.id) ?? [], inputKepala: kepala,

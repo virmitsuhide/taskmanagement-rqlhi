@@ -126,9 +126,18 @@ export interface FormDasarDef {
   tingkat: { huruf: string; nilai: number; deskriptor: string }[]
   /** Uraian khusus atasan internal (KQ: rumusan SOP berbasis target). */
   tingkat_ko?: { huruf: string; nilai: number; deskriptor: string }[]
-  catatan?: string
-  catatan_ko?: string
+  /**
+   * Petunjuk "yang diamati" (tidak diskor), satu baris per hal. KQ peer berisi
+   * baris "Sesama manajemen: …", "Sesama koordinator: …", "Sesama guru Qur'an: …".
+   */
+  amati?: string[]
+  amati_ko?: string[]
+  /** Peer boleh memilih "tidak cukup mengamati" (KQ & Tanggung jawab). */
+  boleh_kosong?: boolean
 }
+
+/** Isian form dasar satu komponen; nilai null = "tidak cukup mengamati". */
+export interface IsianDasar { nilai: number | null; komentar: string }
 
 /** Bentuk formulir sebuah penugasan: pertanyaan rinci per butir, atau form dasar. */
 export type BentukFormulir = 'rinci' | 'dasar'
@@ -155,7 +164,8 @@ export interface PkgKonfigurasi {
   refleksi?: RefleksiDef[]
   /** Form dasar peer & atasan internal (lihat FormDasarDef). */
   form_dasar?: FormDasarDef[]
-  teks?: { pembuka: string; penutup: string }
+  /** nasihat = ajakan jujur & objektif di layar pembuka; penilai menyetujuinya sebelum mulai. */
+  teks?: { pembuka: string; penutup: string; nasihat?: string }
   rumus?: Record<string, string>
 }
 

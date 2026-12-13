@@ -3,7 +3,7 @@ import { getBank, getPeriodeTerbuka, kunciPegawai, type BankPkg } from '@/lib/da
 import { cakupDasar, povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
 import { bentukPenugasan, genderDariSapaan } from '@/lib/pkg/types'
 import type {
-  BentukFormulir, FormDasarDef, JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
+  BentukFormulir, FormDasarDef, IsianDasar, JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
 } from '@/lib/pkg/types'
 
 /**
@@ -160,8 +160,10 @@ export interface MuatanFormulir {
   formDasar: FormDasarDef[]
   /** Lingkup penugasan tempat isian form dasar disimpan. */
   lingkupDasar: string | null
-  /** Isian form dasar per kode komponen. */
-  jawabanDasar: Record<string, number>
+  /** Isian form dasar per kode komponen (nilai null = tidak cukup mengamati). */
+  jawabanDasar: Record<string, IsianDasar>
+  /** Rapor yang dinilai lewat form dasar — memilih petunjuk "yang diamati" per jenis rekan. */
+  raporDasar: string | null
 }
 
 /** Bahan formulir untuk satu (pegawai, tipe); null bila penilai tak ditugaskan atau periode tidak terbuka. */
@@ -194,11 +196,13 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
   const [j, r, d] = await Promise.all([
     db.from('pkg_jawaban').select('item_id, skor, alasan').in('penugasan_id', ids),
     db.from('pkg_refleksi_jawaban').select('penugasan_id, kode, jawaban').in('penugasan_id', ids),
-    db.from('pkg_jawaban_dasar').select('komponen, nilai').in('penugasan_id', ids),
+    db.from('pkg_jawaban_dasar').select('komponen, nilai, komentar').in('penugasan_id', ids),
   ])
   if (d.error && !TABEL_HILANG(d.error)) throw new Error(`PKG: gagal membaca isian form dasar — ${d.error.message}`)
-  const jawabanDasar: Record<string, number> = {}
-  for (const x of d.data ?? []) jawabanDasar[x.komponen] = Number(x.nilai)
+  const jawabanDasar: Record<string, IsianDasar> = {}
+  for (const x of d.data ?? []) jawabanDasar[x.komponen] = { nilai: x.nilai === null ? null : Number(x.nilai), komentar: x.komentar ?? '' }
+  // Lingkup modul (Koord. Ekstra/SDM) → rapor Guru Qur'an.
+  const raporDasar = lingkupDasar ? (peserta.rapor ?? []).includes(lingkupDasar) ? lingkupDasar : 'GR' : null
   const jawaban: Record<string, IsianJawaban> = {}
   for (const x of j.data ?? []) jawaban[x.item_id] = { skor: x.skor, alasan: x.alasan }
   const jawabanRefleksi: Record<string, string> = {}
@@ -206,7 +210,7 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
 
   return {
     periode, bank, peserta, tipe, penugasan, bagian, refleksi, jawaban, jawabanRefleksi, pov,
-    bentuk, bisaPilihBentuk: tipe === 'KO' && formDasar.length > 0, formDasar, lingkupDasar, jawabanDasar,
+    bentuk, bisaPilihBentuk: tipe === 'KO' && formDasar.length > 0, formDasar, lingkupDasar, jawabanDasar, raporDasar,
     status: statusGabungan(penugasan), terbuka: jendelaTerbuka(periode, tipe),
     untukDiriSendiri: tipe === 'S',
     sapaanKosong: tipe === 'S' && !genderDariSapaan(peserta.sapaan),

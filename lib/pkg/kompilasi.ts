@@ -27,6 +27,9 @@ export interface KompilasiKomentar {
 
 export const KATEGORI: KategoriKomentar[] = ['kelebihan', 'kekurangan', 'masukan']
 
+/** Kode komentar form dasar di kompilasi: "FD:<komponen>". */
+export const AWALAN_DASAR = 'FD:'
+
 export function kompilasiKomentar(defs: RefleksiDef[], jawaban: JawabanRefleksiRapor[]): KompilasiKomentar {
   const defPer = new Map(defs.map(d => [d.kode, d]))
   const isi = jawaban.filter(j => j.teks.trim())
@@ -49,12 +52,12 @@ export function kompilasiKomentar(defs: RefleksiDef[], jawaban: JawabanRefleksiR
   const hasil: KompilasiKomentar = { kelebihan: [], kekurangan: [], masukan: [], lainnya: [], penulis: 0 }
   const lain = new Map<string, JawabanRefleksiRapor[]>()
   for (const j of [...isi].sort(urut)) {
-    const kategori = defPer.get(j.kode)?.kategori
+    const kategori = j.kategori ?? defPer.get(j.kode)?.kategori
     if (kategori) hasil[kategori].push(jadi(j))
     else lain.set(j.kode, [...(lain.get(j.kode) ?? []), j])
   }
   for (const [kode, xs] of [...lain].sort(([a], [b]) => a.localeCompare(b))) {
-    hasil.lainnya.push({ kode, pertanyaan: defPer.get(kode)?.pertanyaan ?? kode, jawaban: xs.map(jadi) })
+    hasil.lainnya.push({ kode, pertanyaan: defPer.get(kode)?.pertanyaan ?? (kode.startsWith(AWALAN_DASAR) ? 'Komentar form dasar' : kode), jawaban: xs.map(jadi) })
   }
   hasil.penulis = new Set(isi.map(j => j.penilai ?? `${j.tipe}:${j.kode}`)).size
   return hasil

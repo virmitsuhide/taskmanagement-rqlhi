@@ -37,9 +37,9 @@ interface Soal { kode: string; teks: string; rubrik: string[]; penilai: string[]
 const soal = new Map<string, Soal>()
 const TIPE = /^(K|KO|E|P|S)(\s*,\s*(K|KO|E|P|S))*$/
 
-/** Baris soal: kolom A nomor, B teks, C–G rubrik A–E, H "KODE • penilai • sumber". */
+/** Baris soal: kolom A nomor ("1", atau "1G" = varian khusus Guru Qur'an), B teks, C–G rubrik A–E, H "KODE • penilai • sumber". */
 function bacaSoal(r: Baris, kodeCadangan?: string): Soal | null {
-  if (!/^\d+$/.test(r[0]) || !r[1]) return null
+  if (!/^\d+G?$/.test(r[0]) || !r[1]) return null
   const h = r[7] ? r[7].split('•').map(s => s.trim()) : []
   const kode = h[0] && /^[A-Z]{1,4}\d{2}[A-Za-z]?$/.test(h[0]) ? h[0] : kodeCadangan
   if (!kode) return null
@@ -53,7 +53,7 @@ for (const nama of wb.SheetNames.slice(2).filter(n => n !== TAB_FORM_DASAR)) {
   let bagian = ''
   for (const r of baris(nama)) {
     const judul = r[0].toLowerCase()
-    if (!/^\d+$/.test(r[0]) && r[0]) {
+    if (!/^\d+G?$/.test(r[0]) && r[0]) {
       if (judul.startsWith('pertanyaan internal')) bagian = 'internal'
       else if (judul.startsWith('pertanyaan eksternal')) bagian = 'eksternal'
       else if (judul.startsWith('c. inisiatif')) bagian = 'umum'
@@ -118,10 +118,37 @@ for (const it of v3.item as Record<string, unknown>[]) {
   item.push(baru)
 }
 
+// Butir baru Excel 14 Des 2026. Varian "G" khusus rapor Guru Qur'an menggantikan
+// butir umumnya di rapor itu (KR01 → KR01G, Y01 → Y01G); Y05 & DS05 berlaku semua rapor.
+const RAPOR_NON_GURU = SEMUA_RAPOR.filter(r => r !== 'GR')
+const BUTIR_BARU: Record<string, { kelompok: string; rapor: string[]; setelah: string; peran?: string; catatan?: string }> = {
+  // Dari notulen rapat 2026 (keputusan Kepala RQ 14 Des): blok Qur'an reguler kini 8 × 1,5.
+  GQ07: { kelompok: 'KQ_MENGAJAR', peran: 'GQ', rapor: ['GR'], setelah: 'GQ06', catatan: 'Notulen 7 & 10 Sep 2026: kekerasan & keselamatan siswa.' },
+  GQ08: { kelompok: 'KQ_MENGAJAR', peran: 'GQ', rapor: ['GR'], setelah: 'GQ07', catatan: 'Notulen 13 & 27 Sep, 4 Okt 2026: kesiapan siswa sebelum ujian.' },
+  KR01G: { kelompok: 'KQ_KARYA', rapor: ['GR'], setelah: 'KR01', catatan: 'Khusus rapor Guru Qur\'an — pengganti KR01.' },
+  Y01G: { kelompok: 'KQ_YAYASAN', rapor: ['GR'], setelah: 'Y01', catatan: 'Khusus rapor Guru Qur\'an — pengganti Y01.' },
+  Y05: { kelompok: 'KQ_YAYASAN', rapor: SEMUA_RAPOR, setelah: 'Y04' },
+  DS04: { kelompok: 'DISIPLIN', rapor: ['GR'], setelah: 'DS03', catatan: 'Khusus Guru Qur\'an. Tidak pernah izin terencana → tandai "tidak berlaku".' },
+  DS05: { kelompok: 'DISIPLIN', rapor: SEMUA_RAPOR, setelah: 'DS04' },
+}
+const PENGGANTI_GURU: Record<string, string> = { KR01: 'KR01G', Y01: 'Y01G' }
+for (const it of item) if (PENGGANTI_GURU[it.kode as string]) it.rapor = RAPOR_NON_GURU
+
 // Butir baru dari Excel yang belum ada di v3.
 for (const s of soal.values()) {
   if (dipakai.has(s.kode) || lama.has(s.kode)) continue
-  if (s.kode.startsWith('GN')) {
+  const b = BUTIR_BARU[s.kode]
+  if (b) {
+    const n = item.findIndex(i => i.kode === b.setelah)
+    item.splice(n < 0 ? item.length : n + 1, 0, {
+      kode: s.kode, kelompok: b.kelompok, peran: b.peran ?? null, rapor: b.rapor,
+      // Awalan "KHUSUS GURU QUR'AN (pengganti …) —" catatan penyusun Excel, bukan untuk pengisi.
+      teks: s.teks.replace(/^KHUSUS GURU QUR'AN(\s*\([^)]*\))?\s*—\s*/i, ''),
+      bukti: s.sumber ?? '', sumber_data: s.sumber, penilai: s.penilai ?? ['K', 'KO', 'P', 'S'], bobot: 1, varian_gender: null,
+      metode: 'dinilai', catatan: b.catatan ?? null, rubrik: rubrik(s.kode, s.rubrik),
+    })
+    console.log(`+ ${s.kode} ditambahkan`)
+  } else if (s.kode.startsWith('GN')) {
     item.push({
       kode: s.kode, kelompok: 'KQ_MENGAJAR', peran: 'GN', rapor: ['GR'], teks: s.teks,
       bukti: 'Masukan Koordinator Ekstra, data pendaftar ekstra, laporan orang tua',
@@ -191,7 +218,8 @@ const rapor = (v3.rapor as Record<string, unknown>[]).map(r => {
 })
 
 // Form dasar peer & atasan (tab "form dasar peer & koor"): baris judul komponen
-// (kolom B nama, C rentang, D–H nilai A–E, J catatan) diikuti baris uraian D–H.
+// (kolom B nama, C rentang, D–H nilai A–E, J "yang diamati", K "tidak cukup
+// mengamati?" — kosong = boleh, "Wajib diisi"/"–" = tidak) diikuti baris uraian D–H.
 // KQ punya dua versi: PEER (uraian dari sudut rekan) dan KOORDINATOR/ATASAN (rumusan SOP).
 const KOMPONEN_DASAR: [RegExp, string][] = [
   [/^kualitas/i, 'KQ'], [/^perilaku/i, 'PERILAKU'], [/^inisiatif/i, 'INISIATIF'],
@@ -212,8 +240,9 @@ const formDasar = new Map<string, Record<string, unknown>>()
     const lama = formDasar.get(kode) ?? {
       komponen: kode, nama: (komponenDari(kode)), maks: Number(r[1].split(/[–-]/)[1]),
     }
-    if (atasan && /versi/i.test(r[0])) Object.assign(lama, { tingkat_ko: tingkat, catatan_ko: r[8] || undefined })
-    else Object.assign(lama, { tingkat, catatan: r[8] || undefined })
+    const amati = r[8] ? r[8].split('\n').map(x => x.replace(/^\d+\.\s*/, '').trim()).filter(Boolean) : undefined
+    if (atasan && /versi/i.test(r[0])) Object.assign(lama, { tingkat_ko: tingkat, amati_ko: amati })
+    else Object.assign(lama, { tingkat, amati, boleh_kosong: r[9] === '' })
     formDasar.set(kode, lama)
   }
   for (const [, kode] of KOMPONEN_DASAR) if (!formDasar.get(kode)?.tingkat) throw new Error(`Form dasar: komponen ${kode} tidak ditemukan`)
@@ -223,8 +252,21 @@ function komponenDari(kode: string): string {
 }
 const form_dasar = KOMPONEN_DASAR.map(([, kode]) => formDasar.get(kode)!)
 
+// Layar pembuka formulir (permintaan Kepala RQ 14 Des 2026): nasihat mengisi
+// dengan jujur & objektif, disetujui penilai sebelum mulai.
+const teks = {
+  pembuka: '',
+  nasihat: [
+    'Penilaian ini adalah amanah dan persaksian yang kelak dimintai pertanggungjawaban di hadapan Allah. Isilah dengan JUJUR dan sungguh-sungguh — jangan asal-asalan, jangan sekadar mengejar selesai.',
+    'Menilai secara objektif adalah salah satu tanda kejujuran: nilailah sesuai yang benar-benar Antum lihat dan alami, bukan karena suka atau tidak suka, sungkan, kasihan, atau ingin menyenangkan. Bila tidak cukup tahu, katakan tidak tahu; bila ragu, pilih yang paling mendekati kenyataan, bukan yang paling aman.',
+    'Allah Ta\'ala berfirman: "Dan janganlah kebencianmu terhadap suatu kaum mendorong kamu untuk berlaku tidak adil. Berlakulah adil, karena (adil) itu lebih dekat kepada takwa." (QS. Al-Mā\'idah: 8)',
+    'Penilaian yang jujur adalah hadiah bagi yang dinilai: dari situ ia tahu apa yang sudah baik dan apa yang perlu diperbaiki.',
+  ].join('\n\n'),
+  penutup: 'Jazākumullāhu khairan. Penilaian Antum sudah kami terima dan menjadi bahan rapor serta pembinaan. Semoga Allah menjadikannya amal yang menolong kita semua menjadi lebih baik.',
+}
+
 const bank = {
-  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi, komponen, rapor, form_dasar,
+  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi, komponen, rapor, form_dasar, teks,
   sumber: 'BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)',
   modul_guru: { GQ: 'Guru Qur\'an reguler', GE: 'Guru Ekstra', GN: 'Dukungan terhadap Ekstra RQ', GK: 'Mentor Qur\'an gukar' },
 }

@@ -19,7 +19,7 @@ import { labelMenuPkg } from '../lib/pkg/menu'
 import { bankHitung, rataTipe, susunRapor, tandaiKalibrasi } from '../lib/pkg/rapor'
 import { kompilasiKomentar } from '../lib/pkg/kompilasi'
 import {
-  bagianBerlaku, cakupDasar, kekuranganDasar, kekuranganFormulir, nilaiDasarSah, refleksiBerlaku, susunFormulir, tingkatDasar, wajibAlasan,
+  amatiUntuk, bagianBerlaku, bolehTidakMengamati, cakupDasar, kekuranganDasar, komentarDasarWajib, kekuranganFormulir, nilaiDasarSah, refleksiBerlaku, susunFormulir, tingkatDasar, wajibAlasan,
 } from '../lib/pkg/formulir'
 import { bentukPenugasan } from '../lib/pkg/types'
 import type {
@@ -47,7 +47,7 @@ const bank: BankHitung = { kelompok, items, komponen, rapor: raporDef, predikat:
 
 // ── 1. Bank soal final ───────────────────────────────────────────
 console.log('— Bank soal —')
-cek('145 butir', items.length === 145, String(items.length))
+cek('152 butir', items.length === 152, String(items.length))
 cek('kode butir unik', new Set(items.map(i => i.kode)).size === items.length)
 cek('komponen berjumlah 100', komponen.reduce((a, k) => a + k.poin, 0) === 100)
 cek('bobot tiap rapor berjumlah 100', raporDef.every(r => Object.values(r.bobot).reduce((a, b) => a + b, 0) === 100))
@@ -214,7 +214,22 @@ const kqFd = fd.find(d => d.komponen === 'KQ')!
 cek('KQ: uraian peer & uraian atasan (rumusan SOP) berbeda',
   !!kqFd.tingkat_ko && tingkatDasar(kqFd, 'KO').tingkat[0].deskriptor.includes('125%') && !tingkatDasar(kqFd, 'P').tingkat[0].deskriptor.includes('125%'))
 cek('angka sah: 3,5 dari 4 ya; 4,5 dan 3,333 tidak', nilaiDasarSah(3.5, 4) && !nilaiDasarSah(4.5, 4) && !nilaiDasarSah(3.333, 4) && nilaiDasarSah(30, 36))
-cek('kekurangan form dasar = komponen yang belum diberi angka', kekuranganDasar(fd, { KQ: 30, PERILAKU: 0 }).join() === 'INISIATIF,KERJASAMA,TANGGUNG_JAWAB')
+const isi = (nilai: number | null, komentar = '') => ({ nilai, komentar })
+const kd = (x: Parameters<typeof kekuranganDasar>[1], t: TipePenilai = 'P') => kekuranganDasar(fd, x, t).map(k => `${k.kode}:${k.sebab}`).join()
+cek('kekurangan form dasar = komponen belum diberi angka', kd({ KQ: isi(30), PERILAKU: isi(20) }) === 'INISIATIF:belum,KERJASAMA:belum,TANGGUNG_JAWAB:belum')
+cek('tidak cukup mengamati: peer boleh di KQ & Tanggung jawab saja; atasan tidak',
+  fd.filter(d => bolehTidakMengamati(d, 'P')).map(d => d.komponen).join() === 'KQ,TANGGUNG_JAWAB' && !fd.some(d => bolehTidakMengamati(d, 'KO'))
+  && kd({ KQ: isi(null), PERILAKU: isi(null), INISIATIF: isi(3), KERJASAMA: isi(3), TANGGUNG_JAWAB: isi(null) }) === 'PERILAKU:belum'
+  && kd({ KQ: isi(null), PERILAKU: isi(20), INISIATIF: isi(3), KERJASAMA: isi(3), TANGGUNG_JAWAB: isi(3) }, 'KO') === 'KQ:belum')
+cek('komentar wajib bila ≥ 87,5% atau ≤ 37,5% rentang (KQ ≥ 31,5 / ≤ 13,5; 4-poin ≥ 3,5 / ≤ 1,5)',
+  komentarDasarWajib(31.5, 36) && !komentarDasarWajib(31, 36) && komentarDasarWajib(13.5, 36) && !komentarDasarWajib(14, 36)
+  && komentarDasarWajib(3.5, 4) && !komentarDasarWajib(3, 4) && komentarDasarWajib(1.5, 4) && !komentarDasarWajib(null, 4)
+  && kd({ KQ: isi(36), PERILAKU: isi(20), INISIATIF: isi(1, 'pasif di rapat'), KERJASAMA: isi(3), TANGGUNG_JAWAB: isi(3) }) === 'KQ:komentar')
+cek('petunjuk KQ peer per jenis rekan (guru / koordinator / manajemen)',
+  tingkatDasar(kqFd, 'P', 'GR').amati.some(a => a.includes('halaqah')) && !tingkatDasar(kqFd, 'P', 'GR').amati.some(a => /munaqosyah/.test(a) && /agenda bersama/.test(a))
+  && tingkatDasar(kqFd, 'P', 'KU').amati.some(a => a.includes('agenda bersama')) && tingkatDasar(kqFd, 'P', 'SM').amati.some(a => a.includes('menagih'))
+  && amatiUntuk(['a', 'b']).length === 2)
+cek('nasihat kejujuran ada di layar pembuka', /JUJUR/.test(json.teks?.nasihat ?? '') && /objektif/.test(json.teks.nasihat))
 cek('bentuk: peer selalu dasar; atasan pilih (bawaan rinci); Kepala RQ selalu rinci',
   bentukPenugasan({ tipe: 'P', bentuk: 'rinci' }) === 'dasar' && bentukPenugasan({ tipe: 'KO', bentuk: null }) === 'rinci'
   && bentukPenugasan({ tipe: 'KO', bentuk: 'dasar' }) === 'dasar' && bentukPenugasan({ tipe: 'K', bentuk: 'dasar' }) === 'rinci')
@@ -237,6 +252,33 @@ const rKoDasar = rDasar([...kepalaGr, ...isiDasar(penuh(36, 0, 4), ['GN'], 'ekst
 cek('atasan Koord. Ekstra form dasar (lingkup GN) masuk slot sudut pandangnya: perilaku (60×24 + 5×0) ÷ 65',
   dekat(komp(rKoDasar, 'PERILAKU').nilai, (60 * 24) / 65), String(komp(rKoDasar, 'PERILAKU').nilai))
 cek('form dasar lingkup modul yang tidak diampu (GE) diabaikan', dekat(komp(rKoDasar, 'PERILAKU').perTipe.KO, 0))
+// Butir baru Excel 14 Des 2026.
+const kodeRapor = (r: string, p: PesertaHitung = guru3) => butirRapor(items, p, r).map(i => i.kode)
+const manajer: PesertaHitung = { sapaan: 'ust', rapor: ['SM'], modul: [], lampiran: [] }
+cek('Guru Qur\'an: KR01G & Y01G menggantikan KR01 & Y01; Y05 & DS04 & DS05 ada',
+  ['KR01G', 'Y01G', 'Y05', 'DS04', 'DS05'].every(k => kodeRapor('GR').includes(k)) && !kodeRapor('GR').includes('KR01') && !kodeRapor('GR').includes('Y01'))
+cek('rapor jabatan: KR01, Y01, Y05, DS05; tanpa KR01G, Y01G, DS04',
+  ['KR01', 'Y01', 'Y05', 'DS05'].every(k => kodeRapor('SM', manajer).includes(k)) && !['KR01G', 'Y01G', 'DS04'].some(k => kodeRapor('SM', manajer).includes(k)))
+const disGuru = (ik: Record<string, number | null>) => hitungPeserta({ peserta: guru3, bank, jawaban: [], inputKepala: ik, penyesuaian: [] }).rapor[0].komponen.find(k => k.kode === 'DISIPLIN')!.nilai
+cek('disiplin guru 5 butir × 2,4: semua A kecuali DS05 = C → (4+4+4+4+2)/5 × 3 = 10,8',
+  dekat(disGuru({ DS01: 4, DS02: 4, DS03: 4, DS04: 4, DS05: 2 }), 10.8))
+cek('DS04 "tidak berlaku" (tak pernah izin terencana) → diskalakan dari 4 butir: (4+4+4+2)/4 × 3 = 10,5',
+  dekat(disGuru({ DS01: 4, DS02: 4, DS03: 4, DS04: null, DS05: 2 }), 10.5))
+// GQ07 & GQ08 (notulen rapat, 14 Des 2026): blok Qur'an reguler 8 × 1,5 — total tetap 12 & 100.
+const gq = items.filter(i => i.peran === 'GQ').map(i => i.kode)
+cek('blok Qur\'an reguler: 8 butir GQ01–GQ08', gq.join() === 'GQ01,GQ02,GQ03,GQ04,GQ05,GQ06,GQ07,GQ08')
+const kqK = (p: PesertaHitung, ubah: Record<string, number> = {}) => hitungPeserta({
+  peserta: p, bank, inputKepala: {}, penyesuaian: [],
+  jawaban: jawabSemua(p, 'GR', { K: 4 }, ['GR'], 'kepala').map(j => j.itemKode in ubah ? { ...j, skor: ubah[j.itemKode] } : j),
+}).rapor[0].komponen.find(k => k.kode === 'KQ')!.nilai
+const guru2: PesertaHitung = { sapaan: 'ust', rapor: ['GR'], modul: ['GQ', 'GK'], lampiran: [] }
+cek('semua A → KQ tetap 36 (maksimum tidak berubah)', dekat(kqK(guru3), 36) && dekat(kqK(guru2), 36))
+cek('GQ07 = E, guru 3 modul: Qur\'an 3,5 → kualitas mengajar 11,5 dari 12 → KQ turun 0,5',
+  dekat(kqK(guru3, { GQ07: 0 }), 35.5), String(kqK(guru3, { GQ07: 0 })))
+cek('GQ08 = E, guru 2 modul (Qur\'an + gukar): KQ turun 0,75', dekat(kqK(guru2, { GQ08: 0 }), 35.25), String(kqK(guru2, { GQ08: 0 })))
+cek('GQ07 & GQ08 = E bersama, guru 3 modul: turun 1 (masing-masing 1,5 ÷ 3 modul)', dekat(kqK(guru3, { GQ07: 0, GQ08: 0 }), 35))
+const komp100 = bank.komponen.reduce((a, k) => a + k.poin, 0)
+cek('jumlah poin komponen tetap 100', komp100 === 100, String(komp100))
 cek('form dasar tidak mengubah lampiran', hitungPeserta({ peserta: fariz0(), bank, jawaban: [...isiDasar(penuh(36, 24, 4), ['SM'], 'p1')], inputKepala: {}, penyesuaian: [] }).lampiran[0].skor === null)
 
 // ── 6. Lampiran ekstra ────────────────────────────────────────────
@@ -270,7 +312,7 @@ const pSella3 = { ...pSella, porsi_mengajar: { GQ: 1, GN: 1, GK: 1 } as Record<s
 const formPov = (lingkup: string[], peserta: Omit<typeof pSella3, 'porsi_mengajar'> & { porsi_mengajar: Record<string, number> } = pSella3) => butir(susunFormulir({ kelompok, items, peran, peserta, tipe: 'KO', lingkup, rapor: raporDef }))
 const koEkstra = formPov(['GN'])
 cek('Koord. Ekstra: Dukungan Ekstra + butir umum (perilaku, inisiatif, kerjasama, tanggung jawab, karya, yayasan)',
-  ['GN01', 'PR01', 'IN01', 'KS01', 'TJ01', 'KR01', 'Y01'].every(k => koEkstra.some(i => i.kode === k)))
+  ['GN01', 'PR01', 'IN01', 'KS01', 'TJ01', 'KR01G', 'Y01G', 'Y05'].every(k => koEkstra.some(i => i.kode === k)))
 cek('Koord. Ekstra: tanpa modul lain, beban kerja, butir Humas, disiplin',
   !koEkstra.some(i => ['GQ', 'GK', 'HM'].includes(i.peran ?? '') || ['KQ_BEBAN', 'DISIPLIN'].includes(i.kelompok)))
 cek('SDM (lingkup GK): modul gukar + butir umum', formPov(['GK']).some(i => i.kode === 'GK01') && formPov(['GK']).some(i => i.kode === 'PR01') && !formPov(['GK']).some(i => i.peran === 'GN'))
@@ -324,7 +366,7 @@ cek('guru lengkap K/S/KO: tanpa masalah', ks(mk({}), dasarGr).masalah.length ===
 cek('rapor SDM tanpa eksternal: masalah', ks(mk({ rapor: ['SM'], porsi_mengajar: {} }), [tg('K', 'SM'), tg('S', 'SM')]).masalah.some(m => m.includes('eksternal')))
 cek('Guru Ekstra + Dukungan Ekstra bersamaan: masalah', ks(mk({ porsi_mengajar: { GQ: 1, GE: 1, GN: 1 } }), dasarGr).masalah.some(m => m.includes('bersamaan')))
 cek('rapor kosong: masalah', ks(mk({ rapor: [] }), []).masalah.some(m => m.includes('Rapor belum')))
-cek('butir input Kepala RQ guru = 7 (disiplin 3 + tahsin 2 + tahfidz 2)', butirInputPeserta(items, mk({})).length === 7)
+cek('butir input Kepala RQ guru = 9 (disiplin 5 + tahsin 2 + tahfidz 2)', butirInputPeserta(items, mk({})).length === 9)
 const inputBd = butirInputPeserta(items, mk({ rapor: ['BD'], porsi_mengajar: {} })).map(i => i.kode).filter(k => /^T[HF]/.test(k)).join()
 cek('butir tahsin/tahfidz Bendahara: TH01B & TF01B saja', inputBd === 'TH01B,TF01B', inputBd)
 cek('pesertaHitung membaca modul dari porsi_mengajar', pesertaHitung(mk({ porsi_mengajar: { GQ: 1, GN: 1 } })).modul.join() === 'GQ,GN')
