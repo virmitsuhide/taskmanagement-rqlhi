@@ -134,8 +134,22 @@ if (!peran.some((p: { kode: string }) => p.kode === 'GN')) {
 const kelompok = v3.kelompok.map((k: Record<string, unknown>) => k.kode === 'KQ_MENGAJAR'
   ? { ...k, nama: 'Kualitas — pekerjaan guru (rata-rata modul: Qur\'an, Ekstra/Dukungan Ekstra, Gukar)' } : k)
 
+// RF01 (satu kotak "dihargai + diperbaiki") dipecah 13 Des 2026 agar komentar
+// bisa dikompilasi per kolom (Kelebihan / Perlu diperbaiki / Masukan) untuk rapor.
+const PENILAI_RF01 = ['K', 'KO', 'P']
+const refleksi = [
+  { kode: 'RF01A', untuk: 'semua', pengisi: PENILAI_RF01, kategori: 'kelebihan', wajib: true,
+    pertanyaan: 'Kelebihan: sebutkan 1–2 hal yang paling Antum hargai dari rekan ini, dengan contoh kejadian.' },
+  { kode: 'RF01B', untuk: 'semua', pengisi: PENILAI_RF01, kategori: 'kekurangan', wajib: true,
+    pertanyaan: 'Perlu diperbaiki: sebutkan 1–2 hal yang paling perlu ia perbaiki, dengan contoh kejadian.' },
+  { kode: 'RF01C', untuk: 'semua', pengisi: PENILAI_RF01, kategori: 'masukan', wajib: false,
+    pertanyaan: 'Masukan: saran konkret agar kinerjanya di 2027 lebih baik.' },
+  ...(v3.refleksi as { kode: string }[]).filter(r => r.kode !== 'RF01')
+    .map(r => r.kode === 'RF02' ? { ...r, kategori: 'masukan' } : r),
+]
+
 const bank = {
-  ...v3, versi: 'PKG-2026-final', kelompok, peran, item,
+  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi,
   sumber: 'BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)',
   modul_guru: { GQ: 'Guru Qur\'an reguler', GE: 'Guru Ekstra', GN: 'Dukungan terhadap Ekstra RQ', GK: 'Mentor Qur\'an gukar' },
 }

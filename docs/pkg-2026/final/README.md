@@ -21,6 +21,17 @@ Sumber: `BOBOT_PKG_final.xlsx` dari Kepala RQ (Desember 2026). Menggantikan v3.
 
 Satu penilai menjawab satu butir **sekali** per pegawai; jawabannya dipakai di setiap rapor yang ia nilai.
 
+## Komentar → rapor (13 Des 2026)
+
+RF01 dipecah menjadi **RF01A Kelebihan**, **RF01B Perlu diperbaiki** (wajib) dan **RF01C Masukan**
+(opsional) untuk Kepala RQ, atasan, dan rekan; RF02 eksternal masuk kolom Masukan (`kategori` di refleksi).
+Halaman rapor Kepala RQ (`/pkg/rapor/[pesertaId]`) menampilkan kompilasinya (`lib/pkg/kompilasi.ts`) dan
+dua isian narasi rapor (capaian & saran, target periode depan) yang tersimpan sebagai draf di
+`pkg_peserta.narasi_rapor` sampai final.
+
+DS01 (keterlambatan) 2026 diisi dari `Rekap Presensi.xlsx` SDM: jumlah kolom "Keterlambatan (menit)"
+sheet JAN 26 … NOV (periode 21 Des 2025 – 20 Nov 2026).
+
 ## Peserta 2026 (`npm run seed:pkg-penugasan-2026`)
 
 | Pegawai | Rapor | Modul Guru Qur'an | Lampiran |
@@ -44,4 +55,5 @@ Erna & Dewi dinilai dengan rapor jabatannya saja, jadi blok Dukungan Ekstra hany
 2. `npm run seed:bph-pkg` — menambah akun `kepsek_sd` & `kepsek_smp` (password `bismillah`).
 3. `npm run seed:pkg` — bank final ke PKG 2026 (masih draft).
 4. `npm run seed:pkg-penugasan-2026` — rapor, modul, lampiran, dan semua penilai (`-- --cek` untuk melihat dulu).
-5. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.
+5. Tempel `drizzle/0135_pkg_narasi_rapor_PASTE_TO_SUPABASE.sql` — narasi rapor dari kompilasi komentar.
+6. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.

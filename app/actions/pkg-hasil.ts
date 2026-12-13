@@ -50,6 +50,25 @@ export async function simpanCatatanKalibrasiAction(pesertaId: string, catatan: s
   return { success: true }
 }
 
+/**
+ * Narasi rapor (capaian & saran, target periode depan) yang ditulis Kepala RQ
+ * dari kompilasi komentar. Tetap draf — boleh diubah — sampai periode final,
+ * lalu ikut dibekukan ke foto rapor.
+ */
+export async function simpanNarasiRaporAction(pesertaId: string, capaian: string, target: string): Promise<Hasil> {
+  const tolak = await pastikanKepala()
+  if (tolak) return { error: tolak }
+  const p = await bacaPeserta(pesertaId)
+  if (!p) return { error: 'Peserta tidak ditemukan.' }
+  if (p.periode.status === 'final') return { error: 'PKG periode ini sudah final.' }
+  const narasi_rapor = { capaian: capaian.trim().slice(0, 4000), target: target.trim().slice(0, 4000) }
+  const { error } = await createServerClient().from('pkg_peserta')
+    .update({ narasi_rapor, updated_at: new Date().toISOString() }).eq('id', pesertaId)
+  if (error) return { error: error.message.includes('narasi_rapor') ? 'Kolom narasi belum ada: jalankan drizzle/0135_pkg_narasi_rapor_PASTE_TO_SUPABASE.sql di Supabase.' : error.message }
+  segarkan()
+  return { success: true }
+}
+
 /** Membagikan rapor ke pegawai; `pesertaIds` kosong = semua peserta yang sudah punya hasil terkunci. */
 export async function bagikanRaporAction(periodeId: string, pesertaIds: string[]): Promise<Hasil & { jumlah?: number }> {
   const tolak = await pastikanKepala()

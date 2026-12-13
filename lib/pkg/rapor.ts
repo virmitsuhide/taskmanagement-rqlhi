@@ -2,7 +2,7 @@ import { hitungPeserta, pesertaHitung, type BankHitung, type JawabanHitung } fro
 import { MIN_PEER } from './kesiapan'
 import {
   LABEL_TIPE,
-  type PkgItem, type PkgKelompok, type PkgPenyesuaian, type PkgPeran, type PkgPeriode, type PkgPeserta, type TipePenilai,
+  type NarasiRapor, type PkgItem, type PkgKelompok, type PkgPenyesuaian, type PkgPeran, type PkgPeriode, type PkgPeserta, type TipePenilai,
 } from './types'
 
 /**
@@ -80,10 +80,18 @@ export interface RaporPkg {
   lengkap: boolean
   peer: { terkirim: number; tampil: boolean }
   refleksi: RaporRefleksi[]
+  /** Narasi Kepala RQ dari kompilasi komentar; kosong = belum ditulis. */
+  narasi?: NarasiRapor
 }
 
 /** Jawaban refleksi yang sudah terkirim, lengkap dengan tipe penjawabnya. */
-export interface JawabanRefleksiRapor { kode: string; tipe: TipePenilai; teks: string }
+export interface JawabanRefleksiRapor {
+  kode: string
+  tipe: TipePenilai
+  teks: string
+  /** "jenis:id" penilai — hanya untuk kompilasi Kepala RQ, tidak ikut ke lembar rapor. */
+  penilai?: string
+}
 
 /** Bank hitung dari bank periode + konfigurasinya. */
 export function bankHitung(periode: Pick<PkgPeriode, 'konfigurasi'>, kelompok: PkgKelompok[], items: PkgItem[]): BankHitung {
@@ -185,7 +193,14 @@ export function susunRapor(p: {
     lengkap: hasil.lengkap,
     peer: { terkirim: p.peerTerkirim, tampil: peerTampil },
     refleksi,
+    narasi: bersihkanNarasi(p.peserta.narasi_rapor),
   }
+}
+
+/** Narasi yang benar-benar berisi; undefined bila kedua isian kosong. */
+export function bersihkanNarasi(n: NarasiRapor | null | undefined): NarasiRapor | undefined {
+  const capaian = (n?.capaian ?? "").trim(), target = (n?.target ?? "").trim()
+  return capaian || target ? { capaian, target } : undefined
 }
 
 export interface TandaKalibrasi { kode: string; nama: string; sebab: string }

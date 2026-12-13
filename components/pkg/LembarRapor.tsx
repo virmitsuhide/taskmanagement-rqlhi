@@ -190,6 +190,20 @@ export function LembarRapor({ r, sementara, children }: {
         </section>
       )}
 
+      {r.narasi && (
+        <section aria-label="Catatan Kepala RQ" className="space-y-4 print:break-inside-avoid">
+          {[
+            { judul: 'Serangkaian target yang telah diraih dan saran', teks: r.narasi.capaian },
+            { judul: 'Target yang akan dicapai pada penilaian yang akan datang', teks: r.narasi.target },
+          ].filter(x => x.teks).map(x => (
+            <div key={x.judul}>
+              <h3 className="font-heading text-lg font-medium">{x.judul}</h3>
+              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">{x.teks}</p>
+            </div>
+          ))}
+        </section>
+      )}
+
       {r.refleksi.length > 0 && (
         <section aria-label="Refleksi" className="space-y-4">
           <h3 className="font-heading text-lg font-medium">Refleksi</h3>

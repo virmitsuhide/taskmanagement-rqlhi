@@ -81,12 +81,28 @@ export interface KomponenDef {
 
 export interface PredikatDef { huruf: string; sebutan: string; min: number; maks: number }
 export interface PenyesuaianDef { kode: string; nama: string; poin: number }
+/** Ke kolom mana jawaban refleksi masuk saat dikompilasi untuk Kepala RQ. */
+export type KategoriKomentar = 'kelebihan' | 'kekurangan' | 'masukan'
+export const LABEL_KATEGORI: Record<KategoriKomentar, string> = {
+  kelebihan: 'Kelebihan', kekurangan: 'Perlu diperbaiki', masukan: 'Masukan',
+}
+
 export interface RefleksiDef {
   kode: string
   untuk: string
   pengisi: TipePenilai[]
   pertanyaan: string
   wajib: boolean
+  /** Tanpa kategori (mis. RF01 lama, refleksi diri) = tampil sebagai "komentar lain". */
+  kategori?: KategoriKomentar
+}
+
+/** Isi pkg_peserta.narasi_rapor (0135): dua isian rapor yang ditulis Kepala RQ. */
+export interface NarasiRapor {
+  /** "Serangkaian target yang telah diraih pada penilaian sebelumnya dan saran". */
+  capaian?: string
+  /** "Target yang akan dicapai pada penilaian yang akan datang". */
+  target?: string
 }
 
 /** Isi kolom pkg_periode.konfigurasi. */
@@ -176,6 +192,8 @@ export interface PkgPeserta {
   catatan: string
   /** Catatan Kepala RQ saat kalibrasi (0130); hanya terlihat olehnya. */
   catatan_kalibrasi?: string
+  /** Narasi rapor dari kompilasi komentar (0135); draf sampai periode final. */
+  narasi_rapor?: NarasiRapor
 }
 
 export interface PkgPenugasan {

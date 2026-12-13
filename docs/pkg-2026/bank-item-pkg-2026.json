@@ -7781,15 +7781,40 @@
   ],
   "refleksi": [
     {
-      "kode": "RF01",
+      "kode": "RF01A",
       "untuk": "semua",
       "pengisi": [
         "K",
         "KO",
         "P"
       ],
-      "pertanyaan": "Sebutkan 1 hal yang paling Antum hargai dari rekan ini dan 1 hal yang paling perlu ia perbaiki, dengan contoh kejadian.",
-      "wajib": true
+      "kategori": "kelebihan",
+      "wajib": true,
+      "pertanyaan": "Kelebihan: sebutkan 1–2 hal yang paling Antum hargai dari rekan ini, dengan contoh kejadian."
+    },
+    {
+      "kode": "RF01B",
+      "untuk": "semua",
+      "pengisi": [
+        "K",
+        "KO",
+        "P"
+      ],
+      "kategori": "kekurangan",
+      "wajib": true,
+      "pertanyaan": "Perlu diperbaiki: sebutkan 1–2 hal yang paling perlu ia perbaiki, dengan contoh kejadian."
+    },
+    {
+      "kode": "RF01C",
+      "untuk": "semua",
+      "pengisi": [
+        "K",
+        "KO",
+        "P"
+      ],
+      "kategori": "masukan",
+      "wajib": false,
+      "pertanyaan": "Masukan: saran konkret agar kinerjanya di 2027 lebih baik."
     },
     {
       "kode": "RF02",
@@ -7798,7 +7823,8 @@
         "E"
       ],
       "pertanyaan": "Kesan dan pesan Antum untuk pegawai RQ yang Antum nilai. Apa satu hal yang paling ingin Antum lihat berubah di 2027?",
-      "wajib": true
+      "wajib": true,
+      "kategori": "masukan"
     },
     {
       "kode": "RF03",

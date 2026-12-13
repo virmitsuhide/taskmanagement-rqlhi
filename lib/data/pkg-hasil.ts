@@ -22,6 +22,8 @@ function potong<T>(xs: T[], n: number): T[][] {
 export interface HasilPeserta {
   peserta: PkgPeserta
   rapor: RaporPkg
+  /** Jawaban refleksi terkirim apa adanya (untuk kompilasi Kepala RQ); tidak ada bila dibaca dari foto. */
+  komentar?: JawabanRefleksiRapor[]
 }
 
 /** Menghitung rapor SEMUA peserta aktif dari jawaban terkirim. Selalu langsung dari sumber. */
@@ -66,7 +68,7 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
   for (const r of refleksiBaris) {
     const t = penugasanById.get(r.penugasan_id)
     if (!t) continue
-    refleksiPer.set(t.peserta_id, [...(refleksiPer.get(t.peserta_id) ?? []), { kode: r.kode, tipe: t.tipe as TipePenilai, teks: r.jawaban }])
+    refleksiPer.set(t.peserta_id, [...(refleksiPer.get(t.peserta_id) ?? []), { kode: r.kode, tipe: t.tipe as TipePenilai, teks: r.jawaban, penilai: `${t.penilai_jenis}:${t.penilai_id}` }])
   }
 
   return peserta.map(p => {
@@ -78,6 +80,7 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
     }
     return {
       peserta: p,
+      komentar: refleksiPer.get(p.id) ?? [],
       rapor: susunRapor({
         periode, peserta: p, kelompok: bank.kelompok, items: bank.items, peran: bank.peran,
         jawaban: jawabanPer.get(p.id) ?? [], inputKepala: kepala,

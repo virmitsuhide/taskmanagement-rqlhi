@@ -17,6 +17,7 @@ import { usulanDS01, usulanTH01 } from '../lib/pkg/usulan'
 import { butirInputPeserta, periksaKesiapan } from '../lib/pkg/kesiapan'
 import { labelMenuPkg } from '../lib/pkg/menu'
 import { bankHitung, rataTipe, susunRapor, tandaiKalibrasi } from '../lib/pkg/rapor'
+import { kompilasiKomentar } from '../lib/pkg/kompilasi'
 import { kekuranganFormulir, refleksiBerlaku, susunFormulir, wajibAlasan } from '../lib/pkg/formulir'
 import type {
   KomponenDef, PkgItem, PkgKelompok, PkgPenugasan, PkgPeran, PkgPeriode, PkgPeserta, RaporDef, TipePenilai,
@@ -200,7 +201,7 @@ const defs = json.refleksi
 const rf = (tipe: TipePenilai, lingkup: string[], rapor = pSella.rapor) => refleksiBerlaku(defs, tipe, { rapor }, lingkup).map(r => `${r.def.kode}@${r.lingkup}`).join()
 cek('refleksi self: RF03, RF04 di rapor pertama; RF05 (keberatan) tidak', rf('S', ['HM', 'GR']) === 'RF03@HM,RF04@HM')
 cek('refleksi eksternal BPH Humas: RF02@HM', rf('E', ['HM']) === 'RF02@HM')
-cek('refleksi peer: RF01', rf('P', ['GR']) === 'RF01@GR')
+cek('refleksi peer: RF01A–C', rf('P', ['GR']) === 'RF01A@GR,RF01B@GR,RF01C@GR')
 cek('penilai satu modul tanpa refleksi', rf('KO', ['GN']) === '')
 
 cek('alasan wajib untuk A, D, E saja', [4, 3, 2, 1, 0].map(wajibAlasan).join() === 'true,false,false,true,true')
@@ -208,9 +209,9 @@ const butirPeer = butir(peerGr)
 const jwb = (skor: number, alasan = '') => Object.fromEntries(butirPeer.map(i => [i.id, { skor, alasan }]))
 const kurangDari = (j: Record<string, { skor: number | null; alasan: string }>, jr: Record<string, string> = {}) =>
   kekuranganFormulir({ bagian: peerGr, jawaban: j, refleksi: refleksiBerlaku(defs, 'P', pSella, ['GR']), jawabanRefleksi: jr })
-cek('kosong: semua butir + refleksi wajib kurang', kurangDari({}).length === butirPeer.length + 1)
-cek('semua B + refleksi: lengkap', kurangDari(jwb(3), { RF01: 'ok' }).length === 0)
-cek('semua A tanpa alasan: kurang alasan', kurangDari(jwb(4), { RF01: 'ok' }).length === butirPeer.length)
+cek('kosong: semua butir + refleksi wajib kurang', kurangDari({}).length === butirPeer.length + 2)
+cek('semua B + refleksi: lengkap', kurangDari(jwb(3), { RF01A: 'ok', RF01B: 'ok' }).length === 0)
+cek('semua A tanpa alasan: kurang alasan', kurangDari(jwb(4), { RF01A: 'ok', RF01B: 'ok' }).length === butirPeer.length)
 
 // ── 8. Kesiapan ───────────────────────────────────────────────────
 console.log('— Kesiapan —')
@@ -270,6 +271,21 @@ cek('rataTipe Kepala RQ = 93', dekat(rataTipe(r3, 'K'), 93))
 cek('kalibrasi: K 4 vs E 2 (selisih ≥ 25% poin) ditandai', tandaiKalibrasi(r3).some(t => t.kode.endsWith(':E')))
 cek('kalibrasi: K = S tidak ditandai', !tandaiKalibrasi(r3).some(t => t.kode.endsWith(':S')))
 cek('rapor bisa diserialisasi ke JSON dan kembali sama', JSON.stringify(JSON.parse(JSON.stringify(r3))) === JSON.stringify(r3))
+
+// ── Kompilasi komentar (Kepala RQ) ───────────────────────────────
+const km = kompilasiKomentar(defs, [
+  { kode: 'RF01A', tipe: 'P', teks: 'Sabar', penilai: 'teacher:b' },
+  { kode: 'RF01B', tipe: 'P', teks: 'Sering telat', penilai: 'teacher:a' },
+  { kode: 'RF01A', tipe: 'P', teks: 'Ramah', penilai: 'teacher:a' },
+  { kode: 'RF01A', tipe: 'K', teks: 'Adab baik', penilai: 'user:k' },
+  { kode: 'RF02', tipe: 'E', teks: 'Lebih inisiatif', penilai: 'user:e' },
+  { kode: 'RF03', tipe: 'S', teks: 'Target saya', penilai: 'teacher:s' },
+  { kode: 'RF01C', tipe: 'KO', teks: '  ', penilai: 'user:ko' },
+])
+cek('kompilasi: kelebihan urut Kepala RQ dulu, rekan bernomor', km.kelebihan.map(x => x.dari).join() === 'Kepala RQ,Rekan 1,Rekan 2', km.kelebihan.map(x => x.dari).join())
+cek('kompilasi: nomor rekan tetap untuk orang yang sama', km.kekurangan[0]?.dari === km.kelebihan.find(x => x.teks === 'Ramah')?.dari)
+cek('kompilasi: RF02 eksternal masuk Masukan', km.masukan.length === 1 && km.masukan[0].tipe === 'E')
+cek('kompilasi: refleksi diri ke "lainnya", jawaban kosong dibuang', km.lainnya.length === 1 && km.lainnya[0].kode === 'RF03' && km.penulis === 5)
 
 console.log(gagal === 0 ? '\nSemua pemeriksaan lolos.' : `\n${gagal} pemeriksaan GAGAL.`)
 process.exit(gagal === 0 ? 0 : 1)

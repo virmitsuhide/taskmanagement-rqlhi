@@ -7,6 +7,8 @@ import { PrintButton } from '@/components/keuangan/PrintButton'
 import { muatPkg } from '@/lib/data/pkg-halaman'
 import { getPersetujuan, getRaporPeserta } from '@/lib/data/pkg-hasil'
 import { tandaiKalibrasi } from '@/lib/pkg/rapor'
+import { kompilasiKomentar } from '@/lib/pkg/kompilasi'
+import { KompilasiKomentar } from '@/components/pkg/KompilasiKomentar'
 
 interface PageProps {
   params: Promise<{ pesertaId: string }>
@@ -34,6 +36,8 @@ export default async function PkgRaporKepalaPage({ params, searchParams }: PageP
   const final = periode.status === 'final'
   const persetujuan = (await getPersetujuan(periode.id)).find(p => p.peserta_id === pesertaId) ?? null
   const tanda = tandaiKalibrasi(hasil.rapor)
+  // Sesudah final rapor dibaca dari foto (tanpa komentar mentah): narasinya sudah ada di lembar rapor.
+  const kompilasi = hasil.komentar ? kompilasiKomentar(periode.konfigurasi.refleksi ?? [], hasil.komentar) : null
 
   return (
     <div>
@@ -48,6 +52,10 @@ export default async function PkgRaporKepalaPage({ params, searchParams }: PageP
             <p className="font-semibold">Perlu ditinjau:</p>
             <ul className="mt-1 list-disc pl-5">{tanda.map(t => <li key={t.kode + t.sebab}><strong>{t.nama}:</strong> {t.sebab}</li>)}</ul>
           </div>
+        )}
+        {kompilasi && (
+          <KompilasiKomentar key={pesertaId} pesertaId={pesertaId} kompilasi={kompilasi}
+            narasi={hasil.peserta.narasi_rapor ?? {}} terkunci={final} />
         )}
         <LembarRapor r={hasil.rapor} sementara={!dariFoto}>
           <AksiKepalaRapor periodeId={periode.id} pesertaId={pesertaId} final={final} persetujuan={persetujuan} />
