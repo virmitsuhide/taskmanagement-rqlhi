@@ -12,14 +12,45 @@ Sumber: `BOBOT_PKG_final.xlsx` dari Kepala RQ (Desember 2026). Menggantikan v3.
 
 1. Tiap tipe penilai (Kepala RQ, atasan internal, eksternal, peer, self) menghasilkan nilai 0–100:
    72 dari isiannya (KQ 36, Perilaku 24, Inisiatif 4, Kerjasama 4, Tanggung jawab 4) + 28 komponen bersama
-   (Disiplin 12 input Kepala RQ, Spiritual 8 mutaba'ah self, Tahsin 4 & Tahfidz 4 = 90% Kepala RQ + 10% self).
+   (Disiplin 12, Tahsin 4 & Tahfidz 4 = 90% input Kepala RQ + 10% self; Spiritual 8 = mutaba'ah self).
+   Kepala RQ mengisi butir pertanyaan lewat formulir (bobot 60) **dan** data di halaman Input; data itulah
+   yang dipakai sebagai komponen bersama karena atasan & peer tidak memegang data disiplin/tahsin/tahfidz.
 2. Sub-blok yang tak boleh diisi seorang penilai dikeluarkan lalu sisanya diskalakan (mis. beban kerja guru hanya Kepala RQ).
-3. Nilai rapor = Σ(bobot × nilai penilai) ÷ Σ bobot penilai yang sudah mengisi. Bobot per rapor ada di tab 1 Excel.
+3. Nilai rapor = Σ(bobot × nilai penilai) ÷ Σ bobot penilai yang sudah mengisi, per komponen. Bobot per rapor ada di tab 1 Excel,
+   disesuaikan dengan `penilaian.xlsx` (lihat di bawah).
 4. Humas & Koord. Ekstra: dua rapor (jabatan + Guru Qur'an), tiap komponen ÷ 2.
 5. Guru Qur'an: Kualitas Mengajar = rata-rata modul (Qur'an reguler, Guru Ekstra **atau** Dukungan Ekstra, gukar).
 6. Mengajar ekstra pengurus (Fariz, Luluk, Maulana, Nisa) = **lampiran** 0–12, tidak masuk nilai.
 
 Satu penilai menjawab satu butir **sekali** per pegawai; jawabannya dipakai di setiap rapor yang ia nilai.
+
+## Penyesuaian penilaian.xlsx (13 Des 2026)
+
+Contoh penilaian Kepala RQ: tiap komponen = (self×1 + atasan×2 + Kepala RQ×6 + peer×1) ÷ 10.
+
+| Komponen | Penilai |
+|---|---|
+| KQ, Perilaku, Inisiatif, Kerjasama, Tanggung jawab | Kepala RQ 60 · atasan/eksternal 20 · peer 10 · self 10 (tab 1) |
+| Disiplin, Tahsin, Tahfidz | 90% input Kepala RQ + 10% self — **DS01–DS03 kini juga ditanyakan ke self** |
+| Spiritual | self 100 |
+| Penyesuaian | Kepala RQ |
+
+**Guru Qur'an — atasan per sudut pandang** (`ko_pov` di rapor GR, `lib/pkg/hitung.ts` slot `KO:<lingkup>`):
+
+| Lingkup penugasan KO | Penilai | Bobot | Modul Kualitas Mengajar yang ia nilai |
+|---|---|---|---|
+| GR | koordinator unit (Sella: Koord. SMP; Nisa sebagai guru: Koord. SD — Kumik hanya atasannya sebagai Koord. Ekstra) | 10 | Qur'an reguler (GQ) |
+| GE / GN | Koord. Ekstra | 5 | Guru Ekstra / Dukungan Ekstra RQ |
+| GK | SDM | 5 | Mentor Qur'an gukar |
+
+Tiap atasan juga menjawab butir umum (karya, yayasan, perilaku, inisiatif, kerjasama, tanggung jawab, RF01A–C)
+dari amanah yang ia amati; formulirnya diberi judul sudut pandang. Semua guru Qur'an PKG 2026 pengampu gukar,
+jadi modul GK berlaku bagi keenamnya (Kualitas Mengajar = Qur'an + ekstra/dukungan + gukar ÷ 3).
+Peer Humas = Koord. SD, Koord. SMP, Koord. Ekstra; peer Sella & Nisa sebagai guru = 5 guru Qur'an lainnya.
+Inisiatif dinilai seperti kerjasama & tanggung jawab: bobot penilainya mengikuti rapor jabatan (dikonfirmasi Kepala RQ).
+Excel ini sudah memuat semua penyesuaian (tab 1 bagian 6 "Bobot penilai per komponen" + catatan di tab pertanyaan).
+
+Perubahan ini ditulis langsung ke DB PKG 2026 (sudah berstatus *isi*); skrip seed sudah disesuaikan untuk periode berikutnya.
 
 ## Komentar → rapor (13 Des 2026)
 
@@ -41,10 +72,10 @@ sheet JAN 26 … NOV (periode 21 Des 2025 – 20 Nov 2026).
 | Dewi Maghfiroh (Bendahara) | Bendahara | — | — |
 | Erna (Koord. SD) | Koordinator Unit | — | — |
 | Maulana (Koord. SMP) | Koordinator Unit | — | Guru Ekstra |
-| Nisa (Koord. Ekstra) | Koord. Ekstra + Guru Qur'an | Qur'an reguler | Guru Ekstra (dinilai Kumik) |
-| Sella (Humas) | Humas + Guru Qur'an | Qur'an reguler + **Dukungan Ekstra** | — |
-| Hendra | Guru Qur'an | Qur'an reguler + **Dukungan Ekstra** | — |
-| Rima, Akhid, Herlina | Guru Qur'an | Qur'an reguler + Guru Ekstra | — |
+| Nisa (Koord. Ekstra) | Koord. Ekstra + Guru Qur'an | Qur'an reguler + gukar | Guru Ekstra (dinilai Kumik) |
+| Sella (Humas) | Humas + Guru Qur'an | Qur'an reguler + **Dukungan Ekstra** + gukar | — |
+| Hendra | Guru Qur'an | Qur'an reguler + **Dukungan Ekstra** + gukar | — |
+| Rima, Akhid, Herlina | Guru Qur'an | Qur'an reguler + Guru Ekstra + gukar | — |
 
 Guru Qur'an non-ekstra (keputusan Kepala RQ 12 Des 2026): Erna, Dewi Maghfiroh, Sella, Hendra.
 Erna & Dewi dinilai dengan rapor jabatannya saja, jadi blok Dukungan Ekstra hanya muncul bagi Sella & Hendra.

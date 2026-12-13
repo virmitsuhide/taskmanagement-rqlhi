@@ -62,6 +62,10 @@ cek('eksternal Bendahara: kesekretariatan (EBD07) di KQ, diskusi bendahara (EBD0
   items.find(i => i.kode === 'EBD07')!.kelompok === 'KQ_EKSTERNAL' && items.find(i => i.kode === 'EBD06')!.kelompok === 'PERILAKU_EKSTERNAL')
 cek('beban kerja manajemen K/P/S, lainnya K saja', items.find(i => i.kode === 'KB01M')!.penilai.join() === 'K,P,S' && items.find(i => i.kode === 'KB01')!.penilai.join() === 'K')
 cek('tahsin/tahfidz = input Kepala RQ + self', items.filter(i => ['TAHSIN', 'TAHFIDZ'].includes(i.kelompok)).every(i => i.metode === 'input_kepala_self'))
+cek('disiplin = 90% input Kepala RQ + 10% self (penilaian.xlsx)', items.filter(i => i.kelompok === 'DISIPLIN').every(i => i.metode === 'input_kepala_self' && i.penilai.join() === 'K,S'))
+const povGr = raporDef.find(r => r.kode === 'GR')!.ko_pov!
+cek('atasan Guru Qur\'an: koord. unit 10, Koord. Ekstra 5, SDM 5 (= KO 20)',
+  povGr.GR.bobot === 10 && povGr.GE.bobot === 5 && povGr.GN.bobot === 5 && povGr.GK.bobot === 5 && raporDef.find(r => r.kode === 'GR')!.bobot.KO === 20)
 
 // ── 2. Pembantu hitung ───────────────────────────────────────────
 console.log('— Pembantu —')
@@ -166,6 +170,34 @@ cek('komponen akhir = rata-rata kedua rapor', dekat(hSella.komponen.find(k => k.
 cek('lingkup: butir modul dari penilai modul (GN) dihitung di rapor GR',
   mencakup(['GN'], 'GR', items.find(i => i.kode === 'GN01')!, 'KQ') && !mencakup(['GN'], 'GR', items.find(i => i.kode === 'PR01')!, 'PERILAKU'))
 
+cek('lingkup: atasan sudut pandang (GN) juga menilai butir umum rapor GR', mencakup(['GN'], 'GR', items.find(i => i.kode === 'PR01')!, 'PERILAKU', povGr))
+cek('lingkup: lampiran GE tidak masuk rapor SDM', !mencakup(['GE'], 'SM', items.find(i => i.kode === 'PR01')!, 'PERILAKU'))
+
+// ── 5b. Atasan per sudut pandang (penilaian.xlsx) ─────────────────
+console.log('— Atasan per sudut pandang —')
+/*
+ * Guru GQ+GN+GK. Perilaku: K 4 → 24, koord. unit 2 → 12, Koord. Ekstra 0 → 0, SDM 4 → 24.
+ *   (60×24 + 10×12 + 5×0 + 5×24) ÷ 80 = 21.
+ * KQ mengajar: koord. unit hanya GQ, Koord. Ekstra hanya GN, SDM hanya GK.
+ */
+const guru3: PesertaHitung = { sapaan: 'ust', rapor: ['GR'], modul: ['GQ', 'GN', 'GK'], lampiran: [] }
+const semuaKO = (lingkup: string, skor: number, nama: string) => jawabSemua(guru3, 'GR', { KO: skor }, [lingkup], nama)
+  .filter(j => { const i = items.find(x => x.kode === j.itemKode)!; return !i.peran || i.peran === povGr[lingkup].modul[0] })
+const jawab3 = [...jawabSemua(guru3, 'GR', { K: 4 }, ['GR'], 'kepala'), ...semuaKO('GR', 2, 'koor'), ...semuaKO('GN', 0, 'ekstra'), ...semuaKO('GK', 4, 'sdm')]
+const rPov = hitungPeserta({ peserta: guru3, bank, jawaban: jawab3, inputKepala: {}, penyesuaian: [] }).rapor[0]
+const prPov = rPov.komponen.find(k => k.kode === 'PERILAKU')!
+cek('perilaku = (60×24 + 10×12 + 5×0 + 5×24) ÷ 80 = 21', dekat(prPov.nilai, 21), String(prPov.nilai))
+cek('tampilan atasan = rata-rata berbobot sudut pandang (10×12 + 5×0 + 5×24) ÷ 20 = 12', dekat(prPov.perTipe.KO, 12), String(prPov.perTipe.KO))
+const salahModul = [...jawab3, ...jawabSemua(guru3, 'GR', { KO: 0 }, ['GR'], 'koor').filter(j => items.find(x => x.kode === j.itemKode)!.peran === 'GK')]
+cek('jawaban koord. unit pada modul gukar diabaikan (bukan sudut pandangnya)',
+  dekat(hitungPeserta({ peserta: guru3, bank, jawaban: salahModul, inputKepala: {}, penyesuaian: [] }).rapor[0].komponen.find(k => k.kode === 'KQ')!.nilai, rPov.komponen.find(k => k.kode === 'KQ')!.nilai!))
+const tanpaSdm = hitungPeserta({ peserta: guru3, bank, jawaban: jawab3.filter(j => !j.penilai.endsWith('sdm')), inputKepala: {}, penyesuaian: [] }).rapor[0]
+cek('SDM belum mengisi → dibagi Σ bobot yang ada (75)', dekat(tanpaSdm.komponen.find(k => k.kode === 'PERILAKU')!.nilai, (60 * 24 + 10 * 12) / 75))
+const ikDs = { DS01: 4, DS02: 4, DS03: 4 }
+const dsSelf: JawabanHitung[] = ['DS01', 'DS02', 'DS03'].map(k => ({ itemKode: k, tipe: 'S' as TipePenilai, penilai: 's', lingkup: ['GR'], skor: 0 }))
+const ds = (j: JawabanHitung[]) => hitungPeserta({ peserta: guru3, bank, jawaban: j, inputKepala: ikDs, penyesuaian: [] }).rapor[0].komponen.find(k => k.kode === 'DISIPLIN')!.nilai
+cek('disiplin: Kepala 4 + self 0 → 3,6 → 10,8 dari 12; tanpa self → 12', dekat(ds(dsSelf), 10.8) && dekat(ds([]), 12))
+
 // ── 6. Lampiran ekstra ────────────────────────────────────────────
 console.log('— Lampiran —')
 const fariz: PesertaHitung = { sapaan: 'ust', rapor: ['SM'], modul: [], lampiran: ['GE'] }
@@ -192,7 +224,18 @@ cek('Kepala RQ: tanpa mutaba\'ah, tahsin/tahfidz, disiplin (diinput di halaman I
 cek('Kepala RQ: tanpa butir eksternal', !butir(kepalaF).some(i => i.metode === 'eksternal'))
 const eksF = form(pSella, 'E', ['HM'])
 cek('BPH Humas: 9 butir EHM + 8 inisiatif/kerjasama/tanggung jawab', butir(eksF).length === 17 && butir(eksF).filter(i => i.kode.startsWith('EHM')).length === 9)
-cek('Koord. Ekstra (lingkup GN): hanya 5 butir Dukungan Ekstra', butir(form(pSella, 'KO', ['GN'])).map(i => i.kode).join() === 'GN01,GN02,GN03,GN04,GN05')
+cek('tanpa definisi rapor (model lama): penilai modul hanya butir modulnya', butir(form(pSella, 'KO', ['GN'])).map(i => i.kode).join() === 'GN01,GN02,GN03,GN04,GN05')
+const pSella3 = { ...pSella, porsi_mengajar: { GQ: 1, GN: 1, GK: 1 } as Record<string, number> }
+const formPov = (lingkup: string[], peserta: Omit<typeof pSella3, 'porsi_mengajar'> & { porsi_mengajar: Record<string, number> } = pSella3) => butir(susunFormulir({ kelompok, items, peran, peserta, tipe: 'KO', lingkup, rapor: raporDef }))
+const koEkstra = formPov(['GN'])
+cek('Koord. Ekstra: Dukungan Ekstra + butir umum (perilaku, inisiatif, kerjasama, tanggung jawab, karya, yayasan)',
+  ['GN01', 'PR01', 'IN01', 'KS01', 'TJ01', 'KR01', 'Y01'].every(k => koEkstra.some(i => i.kode === k)))
+cek('Koord. Ekstra: tanpa modul lain, beban kerja, butir Humas, disiplin',
+  !koEkstra.some(i => ['GQ', 'GK', 'HM'].includes(i.peran ?? '') || ['KQ_BEBAN', 'DISIPLIN'].includes(i.kelompok)))
+cek('SDM (lingkup GK): modul gukar + butir umum', formPov(['GK']).some(i => i.kode === 'GK01') && formPov(['GK']).some(i => i.kode === 'PR01') && !formPov(['GK']).some(i => i.peran === 'GN'))
+cek('koordinator unit (lingkup GR): Qur\'an reguler saja, tanpa GN/GK', formPov(['GR']).some(i => i.kode === 'GQ01') && !formPov(['GR']).some(i => ['GN', 'GK'].includes(i.peran ?? '')))
+cek('lampiran (bukan modul rapor): tetap hanya butir modulnya', formPov(['GE'], { ...pSella3, rapor: ['SM'], porsi_mengajar: {}, lampiran: ['GE'] }).every(i => i.peran === 'GE'))
+cek('self: disiplin ditanyakan (10% self)', butir(diri).some(i => i.kode === 'DS01'))
 const peerGr = form(pSella, 'P', ['GR'])
 cek('peer guru: tanpa butir Humas & tanpa beban kerja', !butir(peerGr).some(i => i.peran === 'HM' || i.kelompok === 'KQ_BEBAN') && butir(peerGr).some(i => i.kode === 'GQ04'))
 cek('sapaan kosong: kedua varian mutaba\'ah hilang', (() => { const b = butir(form({ ...pSella, sapaan: null as unknown as string }, 'S', ['HM', 'GR'])); return !b.some(i => i.kode === 'MY01' || i.kode === 'MY01b') })())
@@ -202,7 +245,9 @@ const rf = (tipe: TipePenilai, lingkup: string[], rapor = pSella.rapor) => refle
 cek('refleksi self: RF03, RF04 di rapor pertama; RF05 (keberatan) tidak', rf('S', ['HM', 'GR']) === 'RF03@HM,RF04@HM')
 cek('refleksi eksternal BPH Humas: RF02@HM', rf('E', ['HM']) === 'RF02@HM')
 cek('refleksi peer: RF01A–C', rf('P', ['GR']) === 'RF01A@GR,RF01B@GR,RF01C@GR')
-cek('penilai satu modul tanpa refleksi', rf('KO', ['GN']) === '')
+cek('tanpa definisi rapor: penilai satu modul tanpa refleksi', rf('KO', ['GN']) === '')
+cek('Koord. Ekstra sudut pandang: menulis RF01A–C, tersimpan di lingkup GN',
+  refleksiBerlaku(defs, 'KO', pSella3, ['GN'], raporDef).map(r => `${r.def.kode}@${r.lingkup}`).join() === 'RF01A@GN,RF01B@GN,RF01C@GN')
 
 cek('alasan wajib untuk A, D, E saja', [4, 3, 2, 1, 0].map(wajibAlasan).join() === 'true,false,false,true,true')
 const butirPeer = butir(peerGr)

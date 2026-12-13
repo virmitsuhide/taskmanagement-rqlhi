@@ -153,8 +153,36 @@ const refleksi = [
     .map(r => r.kode === 'RF02' ? { ...r, kategori: 'masukan' } : r),
 ]
 
+// penilaian.xlsx (Kepala RQ, 13 Des 2026) — bobot per komponen:
+//   • Disiplin = 90% input Kepala RQ + 10% self (seperti tahsin/tahfidz).
+//   • Atasan Guru Qur'an dibagi per sudut pandang: koordinator unit 10 (Qur'an
+//     reguler), Koord. Ekstra 5 (ekstra/dukungan ekstra), SDM 5 (mentoring gukar).
+//     Tiap atasan menilai modulnya + butir umum (perilaku, kerjasama, …) dari amanah itu.
+//   • Peer Humas = tiga koordinator saja.
+for (const r of item) {
+  if (r.kelompok === 'DISIPLIN') { r.metode = 'input_kepala+self'; r.penilai = ['K', 'S'] }
+}
+const komponen = (v3.komponen as { kode: string; jenis: string }[]).map(k =>
+  k.kode === 'DISIPLIN' ? { ...k, jenis: 'bersama — 90% input Kepala RQ + 10% self' } : k)
+const rapor = (v3.rapor as Record<string, unknown>[]).map(r => {
+  if (r.kode === 'GR') {
+    return {
+      ...r,
+      ko_pov: {
+        GR: { label: 'Atasan Qur\'an reguler (koordinator unit)', bobot: 10, modul: ['GQ'] },
+        GE: { label: 'Koordinator Ekstra', bobot: 5, modul: ['GE'] },
+        GN: { label: 'Koordinator Ekstra', bobot: 5, modul: ['GN'] },
+        GK: { label: 'SDM (mentoring gukar)', bobot: 5, modul: ['GK'] },
+      },
+      penilai_KO: 'Koordinator unit 10 (Qur\'an reguler) • Koord. Ekstra 5 (ekstra/dukungan ekstra) • SDM 5 (mentoring gukar)',
+    }
+  }
+  if (r.kode === 'HM') return { ...r, penilai_P: 'Koord. SD, Koord. SMP, Koord. Ekstra' }
+  return r
+})
+
 const bank = {
-  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi,
+  ...v3, versi: 'PKG-2026-final', kelompok, peran, item, refleksi, komponen, rapor,
   sumber: 'BOBOT_PKG_final.xlsx (Kepala RQ, Desember 2026)',
   modul_guru: { GQ: 'Guru Qur\'an reguler', GE: 'Guru Ekstra', GN: 'Dukungan terhadap Ekstra RQ', GK: 'Mentor Qur\'an gukar' },
 }

@@ -1,6 +1,6 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getBank, getPeriodeTerbuka, kunciPegawai, type BankPkg } from '@/lib/data/pkg'
-import { refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
+import { povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
 import { genderDariSapaan } from '@/lib/pkg/types'
 import type {
   JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
@@ -150,6 +150,8 @@ export interface MuatanFormulir {
    * yang tahu. Diblokir sampai sapaannya dilengkapi.
    */
   sapaanKosong: boolean
+  /** Sudut pandang atasan (mis. "Koordinator Ekstra") — judul formulir; kosong bila tidak berlaku. */
+  pov: string[]
 }
 
 /** Bahan formulir untuk satu (pegawai, tipe); null bila penilai tak ditugaskan atau periode tidak terbuka. */
@@ -170,8 +172,10 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
   const penugasan = [...milik].sort((a, b) => urut(a.lingkup) - urut(b.lingkup))
   const lingkup = penugasan.map(p => p.lingkup)
 
-  const bagian = susunFormulir({ kelompok: bank.kelompok, items: bank.items, peran: bank.peran, peserta, tipe, lingkup })
-  const refleksi = refleksiBerlaku(periode.konfigurasi.refleksi ?? [], tipe, peserta, lingkup)
+  const raporDef = periode.konfigurasi.rapor ?? []
+  const bagian = susunFormulir({ kelompok: bank.kelompok, items: bank.items, peran: bank.peran, peserta, tipe, lingkup, rapor: raporDef })
+  const refleksi = refleksiBerlaku(periode.konfigurasi.refleksi ?? [], tipe, peserta, lingkup, raporDef)
+  const pov = povPenilai(raporDef, peserta, tipe, lingkup)
 
   const ids = penugasan.map(p => p.id)
   const [j, r] = await Promise.all([
@@ -184,7 +188,7 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
   for (const x of r.data ?? []) jawabanRefleksi[x.kode] = x.jawaban
 
   return {
-    periode, bank, peserta, tipe, penugasan, bagian, refleksi, jawaban, jawabanRefleksi,
+    periode, bank, peserta, tipe, penugasan, bagian, refleksi, jawaban, jawabanRefleksi, pov,
     status: statusGabungan(penugasan), terbuka: jendelaTerbuka(periode, tipe),
     untukDiriSendiri: tipe === 'S',
     sapaanKosong: tipe === 'S' && !genderDariSapaan(peserta.sapaan),

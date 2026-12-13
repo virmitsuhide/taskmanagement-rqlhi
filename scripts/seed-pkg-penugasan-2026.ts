@@ -12,10 +12,14 @@
  * Rapor & modul per pegawai (tab "rekap nilai" + "guru internal"):
  *   SDM Fariz, Kumik Luluk, Koord. SMP Maulana  → rapor jabatan + lampiran Guru Ekstra
  *   Bendahara Dewi, Koord. SD Erna             → rapor jabatan saja
- *   Koord. Ekstra Nisa                         → KE + Guru Qur'an (GQ, tanpa slot ekstra) + lampiran GE
- *   Humas Sella                                → HM + Guru Qur'an (GQ + Dukungan Ekstra RQ)
- *   Rima, Akhid, Herlina                       → Guru Qur'an (GQ + Guru Ekstra)
- *   Hendra                                     → Guru Qur'an (GQ + Dukungan Ekstra RQ)
+ *   Koord. Ekstra Nisa                         → KE + Guru Qur'an (GQ + gukar, tanpa slot ekstra) + lampiran GE
+ *   Humas Sella                                → HM + Guru Qur'an (GQ + Dukungan Ekstra RQ + gukar)
+ *   Rima, Akhid, Herlina                       → Guru Qur'an (GQ + Guru Ekstra + gukar)
+ *   Hendra                                     → Guru Qur'an (GQ + Dukungan Ekstra RQ + gukar)
+ * Semua guru Qur'an di atas pengampu mentoring gukar (gukar_groups, Des 2026).
+ *
+ * Atasan Guru Qur'an per sudut pandang (penilaian.xlsx, 13 Des 2026):
+ * koordinator unit (Nisa: Kumik) 10 · Koord. Ekstra 5 · SDM 5. Peer Humas = 3 koordinator.
  * Guru Qur'an NON-ekstra (keputusan Kepala RQ, 12 Des 2026): Erna, Dewi
  * Maghfiroh, Sella, Hendra. Erna & Dewi tidak memakai rapor Guru Qur'an, jadi
  * blok Dukungan Ekstra hanya berlaku bagi Sella & Hendra.
@@ -38,12 +42,12 @@ const RENCANA: Record<string, Rencana> = {
   dewi: { rapor: ['BD'], modul: [], lampiran: [] },
   erna: { rapor: ['KU'], modul: [], lampiran: [], eKu: 'kepsek_sd' },
   maulana: { rapor: ['KU'], modul: [], lampiran: ['GE'], eKu: 'kepsek_smp' },
-  nisa: { rapor: ['KE', 'GR'], modul: ['GQ'], lampiran: ['GE'], koGr: 'koor_sd' },
-  sella: { rapor: ['HM', 'GR'], modul: ['GQ', 'GN'], lampiran: [], koGr: 'koor_smp' },
-  rima: { rapor: ['GR'], modul: ['GQ', 'GE'], lampiran: [], koGr: 'koor_sd' },
-  akhid: { rapor: ['GR'], modul: ['GQ', 'GE'], lampiran: [], koGr: 'koor_sd' },
-  hendra: { rapor: ['GR'], modul: ['GQ', 'GN'], lampiran: [], koGr: 'koor_sd' },
-  herlina: { rapor: ['GR'], modul: ['GQ', 'GE'], lampiran: [], koGr: 'koor_sd' },
+  nisa: { rapor: ['KE', 'GR'], modul: ['GQ', 'GK'], lampiran: ['GE'], koGr: 'koor_sd' },
+  sella: { rapor: ['HM', 'GR'], modul: ['GQ', 'GN', 'GK'], lampiran: [], koGr: 'koor_smp' },
+  rima: { rapor: ['GR'], modul: ['GQ', 'GE', 'GK'], lampiran: [], koGr: 'koor_sd' },
+  akhid: { rapor: ['GR'], modul: ['GQ', 'GE', 'GK'], lampiran: [], koGr: 'koor_sd' },
+  hendra: { rapor: ['GR'], modul: ['GQ', 'GN', 'GK'], lampiran: [], koGr: 'koor_sd' },
+  herlina: { rapor: ['GR'], modul: ['GQ', 'GE', 'GK'], lampiran: [], koGr: 'koor_sd' },
 }
 
 /** Atasan internal, eksternal, dan peer rapor jabatan — akun pengurus (penilai melekat pada jabatan). */
@@ -54,7 +58,7 @@ const PEER_RAPOR: Record<string, string[]> = {
   KK: ['sdm', 'bendahara'],
   BD: ['sdm', 'kumik'],
   KE: ['koor_sd', 'koor_smp'],
-  HM: ['sdm', 'kumik', 'bendahara', 'koor_sd', 'koor_smp', 'koor_ekstra'],
+  HM: ['koor_sd', 'koor_smp', 'koor_ekstra'],
 }
 const PEER_KU: Record<string, string[]> = { erna: ['koor_smp', 'koor_ekstra'], maulana: ['koor_sd', 'koor_ekstra'] }
 
@@ -117,8 +121,9 @@ async function main() {
       if (peer) for (const role of peer) tambah(p, 'P', rapor, pengurus(role), `peer ${role}`)
       if (rapor === 'GR') for (const g of guruQuran) if (g.id !== p.id) tambah(p, 'P', 'GR', sebagaiPenilai(g), 'peer guru Qur\'an')
     }
-    // Modul ekstra/dukungan ekstra dinilai Koordinator Ekstra.
+    // Atasan per sudut pandang (penilaian.xlsx): ekstra/dukungan ekstra → Koord. Ekstra, mentoring gukar → SDM.
     for (const m of rc.modul.filter(m => m === 'GE' || m === 'GN')) tambah(p, 'KO', m, pengurus('koor_ekstra'), `penilai modul ${m}`)
+    if (rc.modul.includes('GK')) tambah(p, 'KO', 'GK', pengurus('sdm'), 'penilai mentoring gukar')
     for (const m of rc.lampiran) {
       tambah(p, 'S', m, diri, 'self lampiran')
       // Lampiran ekstra Koord. Ekstra sendiri dinilai Kumik.

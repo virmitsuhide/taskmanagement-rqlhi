@@ -1,6 +1,6 @@
 import {
   MODUL_GURU, RAPOR_GURU, adalahModul, diinputKepala, genderDariSapaan,
-  type KomponenDef, type PkgItem, type PkgKelompok, type PredikatDef, type RaporDef, type TipePenilai,
+  type KomponenDef, type PkgItem, type PkgKelompok, type PovAtasan, type PredikatDef, type RaporDef, type TipePenilai,
 } from './types'
 
 /**
@@ -8,6 +8,10 @@ import {
  *
  *   1. Skor butir untuk tipe t = rata-rata skor (0–4) semua orang bertipe t
  *      pada butir itu (peer, atasan, eksternal bisa lebih dari satu orang).
+ *      Rapor yang atasannya dibagi per sudut pandang (`ko_pov`, mis. Guru
+ *      Qur'an: koordinator unit 10, Koord. Ekstra 5, SDM 5) memperlakukan tiap
+ *      sudut pandang sebagai penilai berbobot sendiri ("slot" KO:GR, KO:GE, …);
+ *      tiap slot hanya menilai modul Kualitas Mengajar miliknya.
  *   2. Tiap komponen "dinilai" (KQ 36, Perilaku 24, Inisiatif 4, Kerjasama 4,
  *      Tanggung jawab 4) dihitung per tipe dari sub-blok yang boleh ia isi:
  *         komponen_t = Σ(rata sub-blok ÷ 4 × poin sub-blok) ÷ Σ poin sub-blok × poin komponen
@@ -18,7 +22,8 @@ import {
  *         Disiplin 12 (input Kepala RQ), Spiritual 8 (mutaba'ah self),
  *         Tahsin 4 & Tahfidz 4 (90% input Kepala RQ + 10% self).
  *   4. Nilai tipe t (0–100) = Σ komponen dinilai_t + Σ komponen bersama.
- *      Nilai komponen rapor = Σ(bobot_t × komponen_t) ÷ Σ bobot tipe yang ada.
+ *      Nilai komponen rapor = Σ(bobot_slot × komponen_slot) ÷ Σ bobot slot yang ada
+ *      (sama dengan rumus penilaian.xlsx: (self×1 + atasan×2 + Kepala×6 + peer×1) ÷ 10).
  *   5. Pegawai berapor dua (Humas/Koord. Ekstra + Guru Qur'an): tiap komponen
  *      = rata-rata kedua rapor.
  *   6. Nilai akhir = MIN(100, MAX(0, Σ komponen + penyesuaian)) dibulatkan → predikat.
@@ -88,31 +93,90 @@ export function butirLampiran(items: PkgItem[], modul: string): PkgItem[] {
  * modul itu sendiri; butir lain dari penugasan rapor tersebut. Komponen
  * bersama (mutaba'ah, tahsin/tahfidz self) dijawab sekali dan berlaku di semua rapor.
  */
-export function mencakup(lingkup: string[], rapor: string, item: PkgItem, komponen: string): boolean {
+export function mencakup(lingkup: string[], rapor: string, item: PkgItem, komponen: string, pov?: Record<string, PovAtasan>): boolean {
   if (bersama(komponen)) return true
   if (adalahModul(item.peran)) return lingkup.includes(item.peran!) || (rapor === RAPOR_GURU && lingkup.includes(RAPOR_GURU))
-  return lingkup.includes(rapor)
+  // Atasan satu sudut pandang (mis. Koord. Ekstra berlingkup GE) juga menilai butir umum rapor itu.
+  return lingkup.includes(rapor) || (!!pov && lingkup.some(l => l in pov))
 }
 
-/** Rata-rata skor tiap tipe per butir, hanya dari jawaban yang mencakup rapor ini. */
-function skorPerTipe(
-  jawaban: JawabanHitung[], rapor: string, items: Map<string, PkgItem>, komponenDari: Map<string, string>,
-): Map<string, Partial<Record<TipePenilai, number>>> {
-  const kumpul = new Map<string, Partial<Record<TipePenilai, number[]>>>()
+/** Penilai berbobot di satu rapor: satu tipe, atau satu sudut pandang atasan ("KO:GE"). */
+export interface Slot {
+  slot: string
+  tipe: TipePenilai
+  bobot: number
+  /** Hanya untuk slot sudut pandang: modul Kualitas Mengajar yang ia nilai. */
+  modul?: string[]
+}
+
+export function slotRapor(def: RaporDef): Slot[] {
+  const out: Slot[] = []
+  for (const t of TIPE) {
+    if (!(def.bobot[t] > 0)) continue
+    if (t === 'KO' && def.ko_pov) {
+      for (const [k, v] of Object.entries(def.ko_pov)) if (v.bobot > 0) out.push({ slot: `KO:${k}`, tipe: 'KO', bobot: v.bobot, modul: v.modul })
+    } else out.push({ slot: t, tipe: t, bobot: def.bobot[t] })
+  }
+  return out
+}
+
+/** Slot tempat jawaban seseorang masuk; null = atasan yang lingkupnya bukan sudut pandang rapor ini. */
+export function slotJawaban(def: RaporDef, tipe: TipePenilai, lingkup: string[]): string | null {
+  if (tipe !== 'KO' || !def.ko_pov) return tipe
+  const k = Object.keys(def.ko_pov).find(x => lingkup.includes(x))
+  return k ? `KO:${k}` : null
+}
+
+type PerSlot = Record<string, number>
+
+/** Rata-rata skor tiap slot per butir, hanya dari jawaban yang mencakup rapor ini. */
+function skorPerSlot(
+  jawaban: JawabanHitung[], def: RaporDef, slots: Slot[], items: Map<string, PkgItem>, komponenDari: Map<string, string>,
+): Map<string, PerSlot> {
+  const kumpul = new Map<string, Record<string, number[]>>()
   for (const j of jawaban) {
     const item = items.get(j.itemKode)
-    if (!item || !mencakup(j.lingkup, rapor, item, komponenDari.get(item.kelompok) ?? '')) continue
+    if (!item || !mencakup(j.lingkup, def.kode, item, komponenDari.get(item.kelompok) ?? '', def.ko_pov)) continue
+    const slot = slotJawaban(def, j.tipe, j.lingkup)
+    if (!slot) continue
+    // Sudut pandang atasan hanya menilai modul miliknya (Koord. Ekstra → GE/GN, SDM → GK).
+    const modul = slots.find(s => s.slot === slot)?.modul
+    if (modul && adalahModul(item.peran) && !modul.includes(item.peran!)) continue
     const cur = kumpul.get(j.itemKode) ?? {}
-    ;(cur[j.tipe] ??= []).push(j.skor)
+    ;(cur[slot] ??= []).push(j.skor)
     kumpul.set(j.itemKode, cur)
   }
-  const hasil = new Map<string, Partial<Record<TipePenilai, number>>>()
+  const hasil = new Map<string, PerSlot>()
   for (const [kode, per] of kumpul) {
-    const r: Partial<Record<TipePenilai, number>> = {}
-    for (const [t, xs] of Object.entries(per) as [TipePenilai, number[]][]) r[t] = rataRata(xs)!
+    const r: PerSlot = {}
+    for (const [t, xs] of Object.entries(per)) r[t] = rataRata(xs)!
     hasil.set(kode, r)
   }
   return hasil
+}
+
+/** Σ(bobot × nilai) ÷ Σ bobot slot yang bernilai. */
+function gabungSlot(nilai: Record<string, number | null | undefined>, slots: Slot[]): number | null {
+  let atas = 0
+  let bawah = 0
+  for (const s of slots) {
+    const v = nilai[s.slot]
+    if (typeof v !== 'number') continue
+    atas += s.bobot * v
+    bawah += s.bobot
+  }
+  return bawah > 0 ? atas / bawah : null
+}
+
+/** Ringkas slot ke tipe (untuk tampilan): atasan berbagai sudut pandang = rata-rata berbobotnya. */
+function perTipeDariSlot(nilai: Record<string, number | null | undefined>, slots: Slot[]): Partial<Record<TipePenilai, number | null>> {
+  const out: Partial<Record<TipePenilai, number | null>> = {}
+  for (const t of TIPE) {
+    const milik = slots.filter(s => s.tipe === t && nilai[s.slot] !== undefined)
+    if (milik.length === 0) continue
+    out[t] = milik.length === 1 ? (nilai[milik[0].slot] ?? null) : gabungSlot(nilai, milik)
+  }
+  return out
 }
 
 /** Skor sub-blok 0–4. Kualitas Mengajar = rata-rata modul; selain itu rata-rata butir. */
@@ -201,7 +265,7 @@ export interface HasilPeserta {
 
 const TIPE: TipePenilai[] = ['K', 'KO', 'E', 'P', 'S']
 
-function gabungBobot(nilai: Partial<Record<TipePenilai, number | null>>, bobot: Record<TipePenilai, number>): number | null {
+export function gabungBobot(nilai: Partial<Record<TipePenilai, number | null>>, bobot: Record<TipePenilai, number>): number | null {
   let atas = 0
   let bawah = 0
   for (const t of TIPE) {
@@ -226,16 +290,16 @@ export function hitungRapor(p: {
   const butir = butirRapor(bank.items, p.peserta, def.kode)
   const itemMap = new Map(bank.items.map(i => [i.kode, i]))
   const komponenDari = new Map(bank.kelompok.map(k => [k.kode, k.komponen]))
-  const perTipe = skorPerTipe(p.jawaban, def.kode, itemMap, komponenDari)
-  const tipeAktif = TIPE.filter(t => def.bobot[t] > 0)
+  const slots = slotRapor(def)
+  const perSlot = skorPerSlot(p.jawaban, def, slots, itemMap, komponenDari)
 
-  // Skor self per butir (untuk tahsin/tahfidz & mutaba'ah).
-  const selfSkor = (i: PkgItem) => perTipe.get(i.kode)?.S ?? null
+  // Skor self per butir (untuk disiplin, tahsin/tahfidz & mutaba'ah).
+  const selfSkor = (i: PkgItem) => perSlot.get(i.kode)?.S ?? null
 
   const komponen: KomponenHasil[] = []
   const subBlok: SubBlokHasil[] = []
-  const nilaiTipe: Partial<Record<TipePenilai, number | null>> = {}
-  const jumlahTipe: Partial<Record<TipePenilai, number>> = {}
+  const nilaiSlot: Record<string, number | null> = {}
+  const jumlahSlot: Record<string, number> = {}
   let lengkap = true
 
   for (const kd of bank.komponen) {
@@ -277,38 +341,40 @@ export function hitungRapor(p: {
       continue
     }
 
-    // Komponen dinilai: per tipe.
-    const komPerTipe: Partial<Record<TipePenilai, number | null>> = {}
+    // Komponen dinilai: per slot penilai.
+    const komPerSlot: Record<string, number | null> = {}
     let terisiTotal = 0
-    for (const t of tipeAktif) {
+    for (const sl of slots) {
       let atas = 0
       let bawah = 0
       let berhak = false
       for (const k of kelompok) {
-        const bs = butirKomp.filter(i => i.kelompok === k.kode && i.penilai.includes(t) && !diinputKepala(i.metode))
+        const bs = butirKomp.filter(i => i.kelompok === k.kode && i.penilai.includes(sl.tipe) && !diinputKepala(i.metode)
+          && !(sl.modul && adalahModul(i.peran) && !sl.modul.includes(i.peran!)))
         if (!bs.length) continue
         berhak = true
-        const s = skorSubBlok(bs, i => perTipe.get(i.kode)?.[t] ?? null)
+        const s = skorSubBlok(bs, i => perSlot.get(i.kode)?.[sl.slot] ?? null)
         terisiTotal += s.terisi
         if (s.skor === null) continue
         atas += (s.skor / 4) * k.poin_struktural
         bawah += k.poin_struktural
       }
       if (!berhak) continue
-      komPerTipe[t] = bawah > 0 ? (atas / bawah) * kd.poin : null
+      komPerSlot[sl.slot] = bawah > 0 ? (atas / bawah) * kd.poin : null
     }
-    const nilai = gabungBobot(komPerTipe, def.bobot)
+    const nilai = gabungSlot(komPerSlot, slots)
+    const komPerTipe = perTipeDariSlot(komPerSlot, slots)
     if (typeof komPerTipe.K !== 'number') lengkap = false
     komponen.push({ kode: kd.kode, nama: kd.komponen_sop, poin: kd.poin, nilai, perTipe: komPerTipe, terisi: terisiTotal, total: butirKomp.length })
-    for (const [t, v] of Object.entries(komPerTipe) as [TipePenilai, number | null][]) {
+    for (const [sl, v] of Object.entries(komPerSlot)) {
       if (typeof v !== 'number') continue
-      nilaiTipe[t] = (nilaiTipe[t] ?? 0) + v
-      jumlahTipe[t] = (jumlahTipe[t] ?? 0) + 1
+      nilaiSlot[sl] = (nilaiSlot[sl] ?? 0) + v
+      jumlahSlot[sl] = (jumlahSlot[sl] ?? 0) + 1
     }
     for (const k of kelompok) {
       const bs = butirKomp.filter(i => i.kelompok === k.kode)
       if (!bs.length) continue
-      const skorButir = bs.map(i => ({ kode: i.kode, skor: gabungBobot(perTipe.get(i.kode) ?? {}, def.bobot) }))
+      const skorButir = bs.map(i => ({ kode: i.kode, skor: gabungSlot(perSlot.get(i.kode) ?? {}, slots) }))
       subBlok.push({
         kelompok: k.kode, komponen: kd.kode,
         skor: skorSubBlok(bs, i => skorButir.find(b => b.kode === i.kode)!.skor).skor, butir: skorButir,
@@ -316,14 +382,15 @@ export function hitungRapor(p: {
     }
   }
 
-  // Nilai 0–100 tiap tipe = komponen dinilai miliknya + komponen bersama.
+  // Nilai 0–100 tiap slot = komponen dinilai miliknya + komponen bersama.
   const totalBersama = komponen.filter(k => bersama(k.kode)).reduce((a, k) => a + (k.nilai ?? 0), 0)
   const komponenDinilai = komponen.filter(k => !bersama(k.kode)).length
-  for (const t of tipeAktif) {
-    if (nilaiTipe[t] === undefined) continue
-    // Tipe yang belum mengisi semua komponen dinilai: nilainya belum utuh.
-    nilaiTipe[t] = jumlahTipe[t] === komponenDinilai ? nilaiTipe[t]! + totalBersama : null
+  for (const sl of slots) {
+    if (nilaiSlot[sl.slot] === undefined) continue
+    // Slot yang belum mengisi semua komponen dinilai: nilainya belum utuh.
+    nilaiSlot[sl.slot] = jumlahSlot[sl.slot] === komponenDinilai ? nilaiSlot[sl.slot]! + totalBersama : null
   }
+  const nilaiTipe = perTipeDariSlot(nilaiSlot, slots)
 
   const semua = komponen.every(k => k.nilai !== null)
   return {

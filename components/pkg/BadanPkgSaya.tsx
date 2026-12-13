@@ -135,6 +135,12 @@ export async function FormulirPkgBadan({ identitas, pesertaId, tipe, basePath }:
         <h1 className="font-heading text-2xl font-medium md:text-3xl">
           {m.tipe === 'S' ? 'Penilaian diri sendiri' : m.peserta.nama}
         </h1>
+        {m.pov.length > 0 && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Antum menilai dari sudut pandang <strong className="font-semibold text-foreground">{m.pov.join(' & ')}</strong>:
+            jawab berdasarkan yang Antum amati dalam amanah itu saja.
+          </p>
+        )}
       </div>
       <FormulirPenilaian
         // key: pindah ke penilaian lain di tab yang sama memulai dengan isian bersih.

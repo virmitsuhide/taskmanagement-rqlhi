@@ -21,6 +21,11 @@ const urai = (k: string): { jenis: JenisPegawai; id: string } => {
 /** Kotak peer per rapor (Humas dinilai enam rekan). */
 const KOTAK_PEER = 6
 
+/** 'koord. unit 10 + Koord. Ekstra 5 + SDM 5' — hanya sudut pandang yang berlaku bagi pegawai ini. */
+const labelPov = (pov: NonNullable<RaporDef['ko_pov']>, modul: string[]) => Object.entries(pov)
+  .filter(([k]) => k === RAPOR_GURU || modul.includes(k))
+  .map(([, v]) => `${v.label} ${v.bobot}`).join(' + ')
+
 /**
  * Matriks penugasan per rapor: atasan internal (KO), penilai eksternal (E),
  * dan peer — sesuai bobot rapornya. Modul Guru Ekstra/Dukungan Ekstra/gukar
@@ -120,14 +125,14 @@ export function KelolaPenugasan({ terkunci, peserta, penugasan, peran, rapor, pe
                     <h3 className="mb-2 text-sm font-semibold">
                       Rapor {def.nama}
                       <span className="ml-2 font-normal text-muted-foreground">
-                        Kepala RQ {def.bobot.K}{def.bobot.KO > 0 ? ` · atasan ${def.bobot.KO}` : ''}{def.bobot.E > 0 ? ` · eksternal ${def.bobot.E}` : ''} · peer {def.bobot.P} · self {def.bobot.S}
+                        Kepala RQ {def.bobot.K}{def.bobot.KO > 0 ? ` · atasan ${def.ko_pov ? labelPov(def.ko_pov, Object.keys(p.porsi_mengajar ?? {})) : def.bobot.KO}` : ''}{def.bobot.E > 0 ? ` · eksternal ${def.bobot.E}` : ''} · peer {def.bobot.P} · self {def.bobot.S}
                       </span>
                     </h3>
                     <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
                       <div className="space-y-2.5">
                         {def.bobot.KO > 0 && pemilih('KO', kode, kode === RAPOR_GURU ? 'Atasan internal — koordinator unitnya' : 'Atasan internal', def.penilai_KO)}
                         {def.bobot.E > 0 && pemilih('E', kode, 'Penilai eksternal', def.penilai_E)}
-                        {kode === RAPOR_GURU && modulDinilai.map(m => pemilih('KO', m, `Penilai modul ${namaPeran(m)}`, m === 'GK' ? 'penanggung jawab gukar' : 'Koordinator Ekstra'))}
+                        {kode === RAPOR_GURU && modulDinilai.map(m => pemilih('KO', m, `Atasan sudut pandang ${namaPeran(m)}`, def.ko_pov?.[m] ? `${def.ko_pov[m].label}, bobot ${def.ko_pov[m].bobot}` : m === 'GK' ? 'SDM (mentoring gukar)' : 'Koordinator Ekstra'))}
                       </div>
                       <div className="space-y-2">
                         <p className="text-sm font-medium">Peer — {peer.length} orang</p>

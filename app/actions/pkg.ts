@@ -395,7 +395,7 @@ export async function simpanKoAction(
   return { success: true }
 }
 
-/** Humas dinilai enam rekan manajemen & koordinator (BOBOT_PKG_final). */
+/** Batas peer per rapor (Guru Qur'an dinilai hingga 5 sesama guru; Humas 3 koordinator). */
 const MAKS_PEER = 6
 
 /** Menetapkan daftar peer (penilai rekan) untuk satu rapor. */

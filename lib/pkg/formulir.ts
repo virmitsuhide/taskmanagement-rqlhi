@@ -1,6 +1,6 @@
 import { bersama, butirLampiran, butirRapor, pesertaHitung } from './hitung'
-import { adalahModul } from './types'
-import type { PkgItem, PkgKelompok, PkgPeran, PkgPeserta, RefleksiDef, TipePenilai } from './types'
+import { adalahModul, modulPeserta } from './types'
+import type { PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
 
 /**
  * Menyusun formulir penilaian — soal apa yang dilihat seorang penilai untuk
@@ -31,6 +31,30 @@ export const wajibAlasan = (skor: number): boolean => skor === 4 || skor <= 1
 
 type PesertaFormulir = Pick<PkgPeserta, 'sapaan' | 'porsi_mengajar' | 'rapor' | 'lampiran'>
 
+/**
+ * Sudut pandang atasan internal untuk satu lingkup (mis. GE → Koord. Ekstra di
+ * rapor Guru Qur'an). Null bila rapornya tidak membagi atasan per sudut pandang.
+ */
+export function povLingkup(rapor: RaporDef[] | undefined, lingkup: string): { rapor: string; pov: PovAtasan } | null {
+  for (const r of rapor ?? []) if (r.ko_pov?.[lingkup]) return { rapor: r.kode, pov: r.ko_pov[lingkup] }
+  return null
+}
+
+/** Label sudut pandang yang dipakai seorang atasan untuk pegawai ini (untuk judul formulir). */
+export function povPenilai(rapor: RaporDef[] | undefined, peserta: Pick<PkgPeserta, 'rapor' | 'porsi_mengajar'>, tipe: TipePenilai, lingkup: string[]): string[] {
+  if (tipe !== 'KO') return []
+  // Atasan yang juga memegang rapor tanpa sudut pandang (mis. Kumik atas Koord. Ekstra) tidak diberi judul ini.
+  if (lingkup.some(l => (peserta.rapor ?? []).includes(l) && !povLingkup(rapor, l))) return []
+  const modul = modulPeserta(peserta as PkgPeserta)
+  return [...new Set(lingkup.flatMap(l => {
+    const x = povLingkup(rapor, l)
+    if (!x || !(peserta.rapor ?? []).includes(x.rapor)) return []
+    // Lingkup modul hanya bila modul itu memang diampu (bukan lampiran).
+    if (adalahModul(l) && !modul.includes(l)) return []
+    return [x.pov.label]
+  }))]
+}
+
 /** Butir yang boleh dijawab tipe ini lewat formulir (bukan input Kepala RQ). */
 function bolehDijawab(i: PkgItem, tipe: TipePenilai): boolean {
   if (!i.penilai.includes(tipe)) return false
@@ -48,6 +72,8 @@ export function susunFormulir(p: {
   tipe: TipePenilai
   /** Lingkup yang ditugaskan kepada penilai ini untuk pegawai tersebut. */
   lingkup: string[]
+  /** Definisi rapor periode (untuk atasan per sudut pandang). */
+  rapor?: RaporDef[]
 }): BagianFormulir[] {
   const ph = pesertaHitung(p.peserta)
   const namaPeran = new Map(p.peran.map(r => [r.kode, r.nama]))
@@ -73,16 +99,28 @@ export function susunFormulir(p: {
   }
 
   for (const l of p.lingkup) {
+    const pov = p.tipe === 'KO' ? povLingkup(p.rapor, l) : null
     if (ph.rapor.includes(l)) {
       for (const i of butirRapor(p.items, ph, l)) {
         if (!bolehDijawab(i, p.tipe)) continue
         if (bersama(komponenDari.get(i.kelompok) ?? '') && l !== raporPertama) continue
+        // Atasan sudut pandang (koordinator unit) hanya menilai modul miliknya.
+        if (pov && adalahModul(i.peran) && !pov.pov.modul.includes(i.peran!)) continue
         masuk(i, l)
       }
     } else if (adalahModul(l)) {
-      // Penilai satu modul (atau lampiran): hanya butir modul itu.
       const berlaku = ph.modul.includes(l) || ph.lampiran.includes(l)
       if (!berlaku) continue
+      if (pov && ph.modul.includes(l) && ph.rapor.includes(pov.rapor)) {
+        // Atasan sudut pandang modul (Koord. Ekstra, SDM): modulnya + butir umum rapor itu.
+        for (const i of butirRapor(p.items, ph, pov.rapor)) {
+          if (!bolehDijawab(i, p.tipe) || bersama(komponenDari.get(i.kelompok) ?? '')) continue
+          if (adalahModul(i.peran) && !pov.pov.modul.includes(i.peran!)) continue
+          masuk(i, l)
+        }
+        continue
+      }
+      // Penilai lampiran: hanya butir modul itu.
       for (const i of butirLampiran(p.items, l)) if (bolehDijawab(i, p.tipe)) masuk(i, l)
     }
   }
@@ -112,21 +150,33 @@ const BUKAN_FORMULIR = new Set(['RF05', 'RF06'])
  */
 export function refleksiBerlaku(
   defs: RefleksiDef[], tipe: TipePenilai,
-  peserta: Pick<PkgPeserta, 'rapor'>, lingkup: string[],
+  peserta: Pick<PkgPeserta, 'rapor'> & Partial<Pick<PkgPeserta, 'porsi_mengajar'>>, lingkup: string[],
+  rapor?: RaporDef[],
 ): RefleksiBerlaku[] {
-  const raporSaya = (peserta.rapor ?? []).filter(r => lingkup.includes(r))
+  // Rapor yang dipegang penilai → lingkup tempat jawabannya disimpan.
+  const pegang = new Map<string, string>()
+  for (const r of peserta.rapor ?? []) if (lingkup.includes(r)) pegang.set(r, r)
+  if (tipe === 'KO') {
+    // Atasan sudut pandang modul (Koord. Ekstra, SDM) ikut menulis komentar rapor Guru Qur'an.
+    const modul = modulPeserta({ porsi_mengajar: peserta.porsi_mengajar ?? {} })
+    for (const l of lingkup) {
+      const x = povLingkup(rapor, l)
+      if (x && adalahModul(l) && modul.includes(l) && (peserta.rapor ?? []).includes(x.rapor) && !pegang.has(x.rapor)) pegang.set(x.rapor, l)
+    }
+  }
+  const raporSaya = [...pegang.keys()]
   if (raporSaya.length === 0) return []
   const hasil: RefleksiBerlaku[] = []
   for (const def of defs) {
     if (BUKAN_FORMULIR.has(def.kode) || !def.pengisi.includes(tipe)) continue
     const untuk = def.untuk.trim().toLowerCase()
     if (untuk === 'semua' || untuk === 'semua pegawai') {
-      hasil.push({ def, lingkup: raporSaya[0] })
+      hasil.push({ def, lingkup: pegang.get(raporSaya[0])! })
       continue
     }
     const daftar = def.untuk.split(/[,;]/).map(s => s.trim())
     const cocok = raporSaya.find(r => daftar.includes(r))
-    if (cocok) hasil.push({ def, lingkup: cocok })
+    if (cocok) hasil.push({ def, lingkup: pegang.get(cocok)! })
   }
   return hasil
 }

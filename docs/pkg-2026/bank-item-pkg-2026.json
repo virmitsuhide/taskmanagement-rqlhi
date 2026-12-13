@@ -146,7 +146,7 @@
       },
       "penilai_KO": "-",
       "penilai_E": "BPH Humas",
-      "penilai_P": "SDM, Kumik, Bendahara, Koord. SD, Koord. SMP, Koord. Ekstra",
+      "penilai_P": "Koord. SD, Koord. SMP, Koord. Ekstra",
       "catatan": "Disahkan Kepala RQ. Merangkap guru: nilai akhir = (rapor Humas + rapor Guru Qur'an) ÷ 2"
     },
     {
@@ -159,10 +159,40 @@
         "P": 10,
         "S": 10
       },
-      "penilai_KO": "Koordinator unitnya (Koord. Ekstra untuk modul ekstra)",
+      "penilai_KO": "Koordinator unit 10 (Qur'an reguler) • Koord. Ekstra 5 (ekstra/dukungan ekstra) • SDM 5 (mentoring gukar)",
       "penilai_E": "-",
       "penilai_P": "Sesama guru Qur'an",
-      "catatan": "Dipakai untuk Koord. Ekstra & Humas yang merangkap guru Qur'an"
+      "catatan": "Dipakai untuk Koord. Ekstra & Humas yang merangkap guru Qur'an",
+      "ko_pov": {
+        "GR": {
+          "label": "Atasan Qur'an reguler (koordinator unit)",
+          "bobot": 10,
+          "modul": [
+            "GQ"
+          ]
+        },
+        "GE": {
+          "label": "Koordinator Ekstra",
+          "bobot": 5,
+          "modul": [
+            "GE"
+          ]
+        },
+        "GN": {
+          "label": "Koordinator Ekstra",
+          "bobot": 5,
+          "modul": [
+            "GN"
+          ]
+        },
+        "GK": {
+          "label": "SDM (mentoring gukar)",
+          "bobot": 5,
+          "modul": [
+            "GK"
+          ]
+        }
+      }
     }
   ],
   "gabung_rapor": {
@@ -210,7 +240,7 @@
       "kode": "DISIPLIN",
       "komponen_sop": "Disiplin",
       "poin": 12,
-      "jenis": "bersama — input Kepala RQ"
+      "jenis": "bersama — 90% input Kepala RQ + 10% self"
     },
     {
       "kode": "SPIRITUAL",
@@ -5367,11 +5397,12 @@
       "bukti": "",
       "sumber_data": "rekap presensi SDM (Σ menit terlambat Jan–Nov)",
       "penilai": [
-        "K"
+        "K",
+        "S"
       ],
       "bobot": 1,
       "varian_gender": null,
-      "metode": "input_kepala",
+      "metode": "input_kepala+self",
       "catatan": "Ambang disahkan Kepala RQ (10 Des 2026).",
       "rubrik": [
         {
@@ -5420,11 +5451,12 @@
       "bukti": "",
       "sumber_data": "Jadwal & presensi piket (SDM)",
       "penilai": [
-        "K"
+        "K",
+        "S"
       ],
       "bobot": 1,
       "varian_gender": null,
-      "metode": "input_kepala",
+      "metode": "input_kepala+self",
       "catatan": null,
       "rubrik": [
         {
@@ -5473,11 +5505,12 @@
       "bukti": "",
       "sumber_data": "rekap seragam/penampilan dari SDM",
       "penilai": [
-        "K"
+        "K",
+        "S"
       ],
       "bobot": 1,
       "varian_gender": null,
-      "metode": "input_kepala",
+      "metode": "input_kepala+self",
       "catatan": null,
       "rubrik": [
         {

@@ -59,11 +59,26 @@ export interface PkgPeriode {
 
 export type BobotPenilai = Record<TipePenilai, number>
 
+/**
+ * Satu sudut pandang atasan internal di rapor yang atasannya lebih dari satu
+ * jabatan (Guru Qur'an: koordinator unit 10, Koord. Ekstra 5, SDM 5 — penilaian.xlsx).
+ * Kuncinya = lingkup penugasan KO (GR, GE, GN, GK).
+ */
+export interface PovAtasan {
+  label: string
+  /** Bobot (persen) penilai ini di rapor; jumlah semua POV = bobot.KO. */
+  bobot: number
+  /** Modul Kualitas Mengajar yang dinilai dari sudut pandang ini. */
+  modul: string[]
+}
+
 /** Satu rapor (SDM, Kumik, …, Guru Qur'an) dan bobot penilainya (persen). */
 export interface RaporDef {
   kode: string
   nama: string
   bobot: BobotPenilai
+  /** Atasan internal dibagi per sudut pandang; tanpa ini KO = satu kelompok. */
+  ko_pov?: Record<string, PovAtasan>
   penilai_KO?: string
   penilai_E?: string
   penilai_P?: string
