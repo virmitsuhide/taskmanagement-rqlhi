@@ -44,7 +44,7 @@ const bank: BankHitung = { kelompok, items, komponen, rapor: raporDef, predikat:
 
 // ── 1. Bank soal final ───────────────────────────────────────────
 console.log('— Bank soal —')
-cek('147 butir', items.length === 147, String(items.length))
+cek('145 butir', items.length === 145, String(items.length))
 cek('kode butir unik', new Set(items.map(i => i.kode)).size === items.length)
 cek('komponen berjumlah 100', komponen.reduce((a, k) => a + k.poin, 0) === 100)
 cek('bobot tiap rapor berjumlah 100', raporDef.every(r => Object.values(r.bobot).reduce((a, b) => a + b, 0) === 100))
@@ -229,7 +229,8 @@ cek('rapor SDM tanpa eksternal: masalah', ks(mk({ rapor: ['SM'], porsi_mengajar:
 cek('Guru Ekstra + Dukungan Ekstra bersamaan: masalah', ks(mk({ porsi_mengajar: { GQ: 1, GE: 1, GN: 1 } }), dasarGr).masalah.some(m => m.includes('bersamaan')))
 cek('rapor kosong: masalah', ks(mk({ rapor: [] }), []).masalah.some(m => m.includes('Rapor belum')))
 cek('butir input Kepala RQ guru = 7 (disiplin 3 + tahsin 2 + tahfidz 2)', butirInputPeserta(items, mk({})).length === 7)
-cek('butir input Bendahara memakai TH01B–TF02B', butirInputPeserta(items, mk({ rapor: ['BD'], porsi_mengajar: {} })).some(i => i.kode === 'TH01B'))
+const inputBd = butirInputPeserta(items, mk({ rapor: ['BD'], porsi_mengajar: {} })).map(i => i.kode).filter(k => /^T[HF]/.test(k)).join()
+cek('butir tahsin/tahfidz Bendahara: TH01B & TF01B saja', inputBd === 'TH01B,TF01B', inputBd)
 cek('pesertaHitung membaca modul dari porsi_mengajar', pesertaHitung(mk({ porsi_mengajar: { GQ: 1, GN: 1 } })).modul.join() === 'GQ,GN')
 
 // ── 9. Usulan & menu ──────────────────────────────────────────────

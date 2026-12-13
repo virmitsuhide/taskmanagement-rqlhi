@@ -6299,54 +6299,6 @@
       "urutan": 112
     },
     {
-      "kode": "TH02B",
-      "kelompok": "TAHSIN",
-      "komponen": "TAHSIN",
-      "rapor": [
-        "BD"
-      ],
-      "peran": "BD",
-      "teks": "Kehadiran mentoring tahsin guru-karyawan sepanjang 2026",
-      "bukti": "",
-      "sumber_data": "gukar_monthly.jumlah_hadir",
-      "penilai": [
-        "K",
-        "S"
-      ],
-      "bobot": 1,
-      "varian_gender": null,
-      "metode": "input_kepala+self",
-      "catatan": "Khusus Bendahara (bukan guru Qur'an). Nilai = 90% input Kepala RQ + 10% self-asesmen.",
-      "rubrik": [
-        {
-          "huruf": "A",
-          "skor": 4,
-          "deskriptor": "Kehadiran 86–100%"
-        },
-        {
-          "huruf": "B",
-          "skor": 3,
-          "deskriptor": "Kehadiran 76–85%"
-        },
-        {
-          "huruf": "C",
-          "skor": 2,
-          "deskriptor": "Kehadiran 60–75%"
-        },
-        {
-          "huruf": "D",
-          "skor": 1,
-          "deskriptor": "Kehadiran 50–59%"
-        },
-        {
-          "huruf": "E",
-          "skor": 0,
-          "deskriptor": "Kehadiran di bawah 50%"
-        }
-      ],
-      "urutan": 113
-    },
-    {
       "kode": "TF01B",
       "kelompok": "TAHFIDZ",
       "komponen": "TAHFIDZ",
@@ -6393,54 +6345,6 @@
         }
       ],
       "urutan": 114
-    },
-    {
-      "kode": "TF02B",
-      "kelompok": "TAHFIDZ",
-      "komponen": "TAHFIDZ",
-      "rapor": [
-        "BD"
-      ],
-      "peran": "BD",
-      "teks": "Mutu hafalan saat diujikan (tasmi'/ujian tahfidz)",
-      "bukti": "",
-      "sumber_data": "Hasil ujian tahfidz gukar",
-      "penilai": [
-        "K",
-        "S"
-      ],
-      "bobot": 1,
-      "varian_gender": null,
-      "metode": "input_kepala+self",
-      "catatan": "Khusus Bendahara (bukan guru Qur'an). Nilai = 90% input Kepala RQ + 10% self-asesmen.",
-      "rubrik": [
-        {
-          "huruf": "A",
-          "skor": 4,
-          "deskriptor": "Mumtaz (95–100)"
-        },
-        {
-          "huruf": "B",
-          "skor": 3,
-          "deskriptor": "Jayyid jiddan (85–94)"
-        },
-        {
-          "huruf": "C",
-          "skor": 2,
-          "deskriptor": "Jayyid (70–84)"
-        },
-        {
-          "huruf": "D",
-          "skor": 1,
-          "deskriptor": "Maqbul (60–69)"
-        },
-        {
-          "huruf": "E",
-          "skor": 0,
-          "deskriptor": "Di bawah 60 / belum diujikan"
-        }
-      ],
-      "urutan": 115
     },
     {
       "kode": "MYB01",

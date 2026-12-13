@@ -4,7 +4,7 @@ Sumber: `BOBOT_PKG_final.xlsx` dari Kepala RQ (Desember 2026). Menggantikan v3.
 
 - Teks soal, rubrik A–E, dan penilai per butir **selalu** diambil dari Excel ini:
   `npm run pkg:bank-dari-excel` → `docs/pkg-2026/bank-item-pkg-2026.json` (sumber `npm run seed:pkg`).
-- 147 butir. Baru dibanding v3: **GN01–GN05 Dukungan terhadap Ekstra RQ** (pengganti blok Guru Ekstra
+- 145 butir (TH02B & TF02B Bendahara dibuang 13 Des 2026: tahsin/tahfidz Bendahara cukup level tahsin TH01B dan total hafalan TF01B). Baru dibanding v3: **GN01–GN05 Dukungan terhadap Ekstra RQ** (pengganti blok Guru Ekstra
   bagi guru Qur'an yang tidak mengampu ekstra). Butir KU01–KU03, BD01–BD06, EBD01–EBD09 mengikuti teks Excel;
   di eksternal Bendahara, kesekretariatan (EBD07) masuk Kualitas & kuantitas, diskusi bendahara (EBD06) masuk Perilaku.
 

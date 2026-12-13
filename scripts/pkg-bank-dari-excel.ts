@@ -89,8 +89,13 @@ const lama = new Map<string, Record<string, unknown>>(v3.item.map((i: Record<str
 const item: Record<string, unknown>[] = []
 const dipakai = new Set<string>()
 
+// Keputusan Kepala RQ 13 Des 2026: tahsin/tahfidz Bendahara tanpa kehadiran
+// mentoring gukar (TH02B) dan mutu hafalan (TF02B) — cukup level & total hafalan.
+const DIBUANG = new Set(['TH02B', 'TF02B'])
+
 for (const it of v3.item as Record<string, unknown>[]) {
   const kode = it.kode as string
+  if (DIBUANG.has(kode)) continue
   // KB01M (manajemen) memakai teks KB01; varian MY01b memakai baris "awal waktu" di Excel.
   const s = soal.get(kode) ?? (kode === 'KB01M' ? soal.get('KB01') : undefined)
   if (!s) { console.warn(`× ${kode} tidak ada di Excel — dibuang`); continue }
