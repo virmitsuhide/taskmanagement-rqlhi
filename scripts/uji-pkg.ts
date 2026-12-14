@@ -18,10 +18,11 @@ import { butirInputPeserta, periksaKesiapan } from '../lib/pkg/kesiapan'
 import { labelMenuPkg } from '../lib/pkg/menu'
 import { bankHitung, rataTipe, susunRapor, tandaiKalibrasi } from '../lib/pkg/rapor'
 import { kompilasiKomentar } from '../lib/pkg/kompilasi'
+import { panduanGE02, panduanGQ02, panduanGQ03, panduanKR01G, panduanTF01, panduanTH02, panduanTJ02 } from '../lib/pkg/panduan'
 import {
   amatiUntuk, bagianBerlaku, bolehTidakMengamati, cakupDasar, kekuranganDasar, komentarDasarWajib, kekuranganFormulir, nilaiDasarSah, refleksiBerlaku, susunFormulir, tingkatDasar, wajibAlasan,
 } from '../lib/pkg/formulir'
-import { bentukPenugasan } from '../lib/pkg/types'
+import { bentukKomponen, bentukPenugasan } from '../lib/pkg/types'
 import type {
   FormDasarDef, KomponenDef, PkgItem, PkgKelompok, PkgPenugasan, PkgPeran, PkgPeriode, PkgPeserta, RaporDef, TipePenilai,
 } from '../lib/pkg/types'
@@ -230,9 +231,12 @@ cek('petunjuk KQ peer per jenis rekan (guru / koordinator / manajemen)',
   && tingkatDasar(kqFd, 'P', 'KU').amati.some(a => a.includes('agenda bersama')) && tingkatDasar(kqFd, 'P', 'SM').amati.some(a => a.includes('menagih'))
   && amatiUntuk(['a', 'b']).length === 2)
 cek('nasihat kejujuran ada di layar pembuka', /JUJUR/.test(json.teks?.nasihat ?? '') && /objektif/.test(json.teks.nasihat))
-cek('bentuk: peer selalu dasar; atasan pilih (bawaan rinci); Kepala RQ selalu rinci',
+cek('bentuk: peer selalu dasar; atasan & Kepala RQ pilih (bawaan rinci); self & eksternal selalu rinci',
   bentukPenugasan({ tipe: 'P', bentuk: 'rinci' }) === 'dasar' && bentukPenugasan({ tipe: 'KO', bentuk: null }) === 'rinci'
-  && bentukPenugasan({ tipe: 'KO', bentuk: 'dasar' }) === 'dasar' && bentukPenugasan({ tipe: 'K', bentuk: 'dasar' }) === 'rinci')
+  && bentukPenugasan({ tipe: 'KO', bentuk: 'dasar' }) === 'dasar' && bentukPenugasan({ tipe: 'K', bentuk: 'dasar' }) === 'dasar'
+  && bentukPenugasan({ tipe: 'K', bentuk: null }) === 'rinci' && bentukPenugasan({ tipe: 'S', bentuk: 'dasar' }) === 'rinci' && bentukPenugasan({ tipe: 'E', bentuk: 'dasar' }) === 'rinci')
+cek('Kepala RQ form dasar: uraian KQ versi atasan (rumusan SOP), tanpa "tidak cukup mengamati"',
+  tingkatDasar(kqFd, 'K').tingkat[0].deskriptor.includes('125%') && !fd.some(d => bolehTidakMengamati(d, 'K')))
 
 const isiDasar = (nilai: Record<string, number>, lingkup: string[], penilai: string, tipe: TipePenilai = 'P'): JawabanHitung[] =>
   Object.entries(nilai).map(([k, v]) => ({ itemKode: '', dasar: k, tipe, penilai, lingkup, skor: v }))
@@ -279,6 +283,13 @@ cek('GQ08 = E, guru 2 modul (Qur\'an + gukar): KQ turun 0,75', dekat(kqK(guru2, 
 cek('GQ07 & GQ08 = E bersama, guru 3 modul: turun 1 (masing-masing 1,5 ÷ 3 modul)', dekat(kqK(guru3, { GQ07: 0, GQ08: 0 }), 35))
 const komp100 = bank.komponen.reduce((a, k) => a + k.poin, 0)
 cek('jumlah poin komponen tetap 100', komp100 === 100, String(komp100))
+const rKDasar = rDasar([...isiDasar(penuh(27, 18, 3), ['GR'], 'kepala', 'K'), ...isiDasar(penuh(36, 24, 4), ['GR'], 'p1')])
+cek('Kepala RQ form dasar masuk slot K: perilaku (60×18 + 10×24) ÷ 70', dekat(komp(rKDasar, 'PERILAKU').nilai, (60 * 18 + 10 * 24) / 70) && dekat(komp(rKDasar, 'PERILAKU').perTipe.K, 18))
+// Satu orang mencampur: KQ rinci (semua B), Perilaku form dasar 12.
+const kepalaKqRinci = jawabSemua(guru3, 'GR', { K: 3 }, ['GR'], 'kepala').filter(j => komponenItem(j.itemKode) === 'KQ')
+const rCampurK = rDasar([...kepalaKqRinci, ...isiDasar({ PERILAKU: 12, INISIATIF: 4, KERJASAMA: 4, TANGGUNG_JAWAB: 4 }, ['GR'], 'kepala', 'K')])
+cek('campur dalam satu formulir Kepala RQ: KQ dari rinci (B → 27), Perilaku dari form dasar (12)',
+  dekat(komp(rCampurK, 'KQ').perTipe.K, 27) && dekat(komp(rCampurK, 'PERILAKU').perTipe.K, 12) && typeof rCampurK.perTipe.K === 'number')
 cek('form dasar tidak mengubah lampiran', hitungPeserta({ peserta: fariz0(), bank, jawaban: [...isiDasar(penuh(36, 24, 4), ['SM'], 'p1')], inputKepala: {}, penyesuaian: [] }).lampiran[0].skor === null)
 
 // ── 6. Lampiran ekstra ────────────────────────────────────────────
@@ -324,9 +335,23 @@ const formKumik = susunFormulir({ kelompok, items, peran, peserta: pNisa, tipe: 
 const tetap = bagianBerlaku(formKumik, 'dasar', pNisa.lampiran)
 cek('form dasar: butir rapor diganti, modul lampiran GE tetap rinci (Kumik → Nisa)',
   tetap.length > 0 && tetap.every(b => b.lingkup === 'GE') && bagianBerlaku(formKumik, 'rinci', pNisa.lampiran).length === formKumik.length)
-cek('form dasar tidak berlaku: penilai lampiran, self, Kepala RQ',
+const pilihCampur = { KQ: 'rinci', PERILAKU: 'dasar', INISIATIF: 'dasar', KERJASAMA: 'rinci', TANGGUNG_JAWAB: 'dasar' } as const
+const campur = bagianBerlaku(formKumik, pilihCampur, pNisa.lampiran)
+cek('per komponen: Perilaku/Inisiatif/TJ form dasar → bagiannya hilang; KQ & Kerjasama rinci tetap; lampiran GE tetap',
+  !campur.some(b => ['PERILAKU', 'INISIATIF', 'TANGGUNG_JAWAB'].includes(b.komponenKode) && b.lingkup !== 'GE')
+  && campur.some(b => b.komponenKode === 'KQ' && b.lingkup === 'KE') && campur.some(b => b.komponenKode === 'KERJASAMA')
+  && campur.some(b => b.lingkup === 'GE'))
+cek('bentuk per komponen: pilihan menang atas bawaan; peer selalu dasar; self selalu rinci',
+  bentukKomponen({ tipe: 'KO', bentuk: null, bentuk_komponen: { PERILAKU: 'dasar' } }, 'PERILAKU') === 'dasar'
+  && bentukKomponen({ tipe: 'KO', bentuk: null, bentuk_komponen: { PERILAKU: 'dasar' } }, 'KQ') === 'rinci'
+  && bentukKomponen({ tipe: 'K', bentuk: 'dasar', bentuk_komponen: { KQ: 'rinci' } }, 'KQ') === 'rinci'
+  && bentukKomponen({ tipe: 'K', bentuk: 'dasar', bentuk_komponen: { KQ: 'rinci' } }, 'PERILAKU') === 'dasar'
+  && bentukKomponen({ tipe: 'P', bentuk: null, bentuk_komponen: { KQ: 'rinci' } }, 'KQ') === 'dasar'
+  && bentukKomponen({ tipe: 'S', bentuk: null, bentuk_komponen: { KQ: 'dasar' } }, 'KQ') === 'rinci')
+cek('form dasar tidak berlaku: penilai lampiran, self',
   cakupDasar(raporDef, { rapor: ['SM'], porsi_mengajar: {} }, 'KO', ['GE']) === null
-  && cakupDasar(raporDef, pSella3, 'S', ['HM', 'GR']) === null && cakupDasar(raporDef, pSella3, 'K', ['HM', 'GR']) === null)
+  && cakupDasar(raporDef, pSella3, 'S', ['HM', 'GR']) === null)
+cek('form dasar Kepala RQ disimpan di rapor pertama (HM)', cakupDasar(raporDef, pSella3, 'K', ['HM', 'GR']) === 'HM')
 cek('lampiran (bukan modul rapor): tetap hanya butir modulnya', formPov(['GE'], { ...pSella3, rapor: ['SM'], porsi_mengajar: {}, lampiran: ['GE'] }).every(i => i.peran === 'GE'))
 cek('self: disiplin ditanyakan (10% self)', butir(diri).some(i => i.kode === 'DS01'))
 const peerGr = form(pSella, 'P', ['GR'])
@@ -425,6 +450,17 @@ cek('kompilasi: kelebihan urut Kepala RQ dulu, rekan bernomor', km.kelebihan.map
 cek('kompilasi: nomor rekan tetap untuk orang yang sama', km.kekurangan[0]?.dari === km.kelebihan.find(x => x.teks === 'Ramah')?.dari)
 cek('kompilasi: RF02 eksternal masuk Masukan', km.masukan.length === 1 && km.masukan[0].tipe === 'E')
 cek('kompilasi: refleksi diri ke "lainnya", jawaban kosong dibuang', km.lainnya.length === 1 && km.lainnya[0].kode === 'RF03' && km.penulis === 5)
+
+// ── Panduan data sistem (14–15 Des 2026) ─────────────────────────
+console.log('— Panduan data sistem —')
+cek('GQ02: 9/10 lulus → A, 7/10 → C; 3 siswa saja → tanpa usulan', panduanGQ02(9, 10, 'x').skor === 4 && panduanGQ02(7, 10, 'x').skor === 2 && panduanGQ02(3, 3, 'x').skor === null)
+cek('GQ03: 0 → A, 5 → B, 6 → C, 31 → E', [0, 5, 6, 31].map(n => panduanGQ03(n, 60, 'x').skor).join() === '4,3,2,0')
+cek('GE02: semua hari yang sama → A; banyak lewat 2 pekan → D', panduanGE02([0, 0, 0], 'x').skor === 4 && panduanGE02([20, 20, 0, 1], 'x').skor === 1)
+cek('KR01G: 3 bentuk tercatat → C; 0 → tanpa usulan', panduanKR01G([{ nama: 'a', jumlah: 1 }, { nama: 'b', jumlah: 2 }, { nama: 'c', jumlah: 1 }], 'x').skor === 2 && panduanKR01G([{ nama: 'a', jumlah: 0 }], 'x').skor === null)
+cek('TF01 target SD 3: 5 → A, 3 → B, 2 → C, 1 → D, 0,5 → E', [5, 3, 2, 1, 0.5].map(j => panduanTF01(j, 3, 'x').skor).join() === '4,3,2,1,0')
+cek('TH02: 61 → A, 46 → B, 15 → E', [61, 46, 15].map(b => panduanTH02(b, 'x').skor).join() === '4,3,0')
+cek('TJ02: informasi saja, tanpa usulan tingkat (data tugas belum lengkap)', panduanTJ02({ tepat: 19, telat: 1, lewatBelum: 0, dikembalikan: 0 }).skor === null)
+cek('panduan menyebut periodenya', /periode-uji/.test(panduanGQ03(1, 10, 'periode-uji').keterangan) && /periode-uji/.test(panduanGQ02(9, 10, 'periode-uji').keterangan))
 
 console.log(gagal === 0 ? '\nSemua pemeriksaan lolos.' : `\n${gagal} pemeriksaan GAGAL.`)
 process.exit(gagal === 0 ? 0 : 1)

@@ -25,7 +25,17 @@ const JUDUL_TIPE: Record<TipePenilai, (nama: string) => string> = {
   K: n => `Menilai: ${n}`,
 }
 
-type Langkah = { jenis: 'intro' } | { jenis: 'bagian'; indeks: number } | { jenis: 'dasar' } | { jenis: 'refleksi' } | { jenis: 'tinjau' }
+/**
+ * Satu layar formulir. `indeks` menunjuk ke `bagian` (semua bagian rinci).
+ * `pilihKomponen` = layar ini pembuka komponen tersebut (tempat memilih form
+ * dasar/rinci); layar `dasar` memuat satu atau beberapa komponen berurutan.
+ */
+type Langkah =
+  | { jenis: 'intro' }
+  | { jenis: 'bagian'; indeks: number; pilihKomponen?: string }
+  | { jenis: 'dasar'; komponen: string[] }
+  | { jenis: 'refleksi' }
+  | { jenis: 'tinjau' }
 
 /** Angka ketikan (koma atau titik) → number; kosong/tidak sah → null. */
 const bacaAngka = (t: string): number | null => {
@@ -40,12 +50,14 @@ const tampilAngka = (n: number) => String(n).replace('.', ',')
  * tinjauan sebelum dikirim. Pindah layar menyimpan draf, jadi tab yang
  * tertutup di tengah jalan tidak menghilangkan jawaban.
  *
- * Bentuk "dasar" (peer selalu; atasan internal bila memilihnya): satu layar
- * berisi satu angka per komponen dalam rentangnya, dipandu uraian A–E.
+ * Bentuk "dasar": satu angka per komponen dalam rentangnya, dipandu uraian A–E.
+ * Peer selalu memakainya; atasan internal & Kepala RQ memilih form dasar atau
+ * rinci di awal TIAP komponen (Kualitas & kuantitas, Perilaku, …). Komponen
+ * form dasar yang berurutan digabung dalam satu layar.
  */
 export function FormulirPenilaian({
   portal, pesertaId, tipe, namaPeserta, bagian, refleksi, awalJawaban, awalRefleksi, statusAwal, terbuka,
-  pembuka, penutup, kembaliHref, bentukAwal, bisaPilihBentuk, formDasar, awalDasar, lampiran, raporDasar, nasihat,
+  pembuka, penutup, kembaliHref, pilihanAwal, bisaPilihBentuk, formDasar, awalDasar, lampiran, raporDasar, nasihat,
 }: {
   portal: Portal
   pesertaId: string
@@ -60,7 +72,8 @@ export function FormulirPenilaian({
   pembuka: string
   penutup: string
   kembaliHref: string
-  bentukAwal: BentukFormulir
+  /** Bentuk tiap komponen form dasar (KQ, PERILAKU, …) saat formulir dibuka. */
+  pilihanAwal: Record<string, BentukFormulir>
   bisaPilihBentuk: boolean
   formDasar: FormDasarDef[]
   awalDasar: Record<string, IsianDasar>
@@ -73,17 +86,39 @@ export function FormulirPenilaian({
 }) {
   const router = useRouter()
   const atas = useRef<HTMLDivElement>(null)
-  const [bentuk, setBentuk] = useState<BentukFormulir>(bentukAwal)
-  const dasar = bentuk === 'dasar'
-  // Bagian rinci yang ditanyakan: semua, atau (form dasar) hanya modul lampiran.
-  const bagianAktif = useMemo(() => bagianBerlaku(bagian, bentuk, lampiran), [bagian, bentuk, lampiran])
-  const daftarLangkah: Langkah[] = useMemo(() => [
-    { jenis: 'intro' },
-    ...(dasar ? [{ jenis: 'dasar' as const }] : []),
-    ...bagianAktif.map((_, indeks) => ({ jenis: 'bagian' as const, indeks })),
-    ...(refleksi.length > 0 ? [{ jenis: 'refleksi' as const }] : []),
-    { jenis: 'tinjau' },
-  ], [bagianAktif, refleksi.length, dasar])
+  const [pilihan, setPilihan] = useState<Record<string, BentukFormulir>>(pilihanAwal)
+  const defAktif = formDasar.filter(d => pilihan[d.komponen] === 'dasar')
+  const adaDasar = defAktif.length > 0
+  // Bagian rinci yang ditanyakan: komponen rinci + modul lampiran + komponen bersama.
+  const bagianAktif = useMemo(() => bagianBerlaku(bagian, pilihan, lampiran), [bagian, pilihan, lampiran])
+
+  /** Urutan layar untuk satu pilihan bentuk — dipakai juga saat pilihan berubah, untuk tetap di komponen itu. */
+  const susunLangkah = (p: Record<string, BentukFormulir>): Langkah[] => {
+    const kode = new Set(formDasar.map(d => d.komponen))
+    const out: Langkah[] = [{ jenis: 'intro' }]
+    const sudah = new Set<string>()
+    const tambahDasar = (k: string) => {
+      const akhir = out[out.length - 1]
+      if (akhir.jenis === 'dasar') akhir.komponen.push(k)
+      else out.push({ jenis: 'dasar', komponen: [k] })
+    }
+    bagian.forEach((b, indeks) => {
+      const k = b.komponenKode
+      if (!kode.has(k) || lampiran.includes(b.lingkup)) { out.push({ jenis: 'bagian', indeks }); return }
+      const pertama = !sudah.has(k)
+      sudah.add(k)
+      if (p[k] === 'dasar') { if (pertama) tambahDasar(k); return }
+      out.push({ jenis: 'bagian', indeks, pilihKomponen: pertama ? k : undefined })
+    })
+    for (const d of formDasar) if (!sudah.has(d.komponen) && p[d.komponen] === 'dasar') tambahDasar(d.komponen)
+    if (refleksi.length > 0) out.push({ jenis: 'refleksi' })
+    out.push({ jenis: 'tinjau' })
+    return out
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const daftarLangkah: Langkah[] = useMemo(() => susunLangkah(pilihan), [pilihan, bagian, formDasar, lampiran, refleksi.length])
+  const langkahKomponen = (ls: Langkah[], k: string) =>
+    ls.findIndex(l => (l.jenis === 'dasar' && l.komponen.includes(k)) || (l.jenis === 'bagian' && l.pilihKomponen === k))
 
   const [no, setNo] = useState(() => statusAwal === 'terkirim' ? daftarLangkah.length - 1 : 0)
   const [jawab, setJawab] = useState<Record<string, IsianJawaban>>(awalJawaban)
@@ -117,16 +152,14 @@ export function FormulirPenilaian({
   const ubah = (id: string, s: Partial<IsianJawaban>) => setJawab(m => ({ ...m, [id]: { ...(m[id] ?? { skor: null, alasan: '' }), ...s } }))
 
   const semuaButir = bagianAktif.flatMap(b => b.butir)
-  const jumlahIsian = (dasar ? formDasar.length : 0) + semuaButir.length
-  const terjawab = (dasar ? formDasar.filter(d => isianDasar(d) !== undefined).length : 0)
+  const jumlahIsian = defAktif.length + semuaButir.length
+  const terjawab = defAktif.filter(d => isianDasar(d) !== undefined).length
     + semuaButir.filter(i => jawab[i.id]?.skor != null).length
-  const kurang = dasar
-    ? [
-        ...kekuranganDasar(formDasar, Object.fromEntries(formDasar.map(d => [d.komponen, isianDasar(d)])), tipe)
-          .map(k => ({ kode: k.kode, sebab: dasarSalah.includes(k.kode) ? 'rentang' as const : k.sebab })),
-        ...kekuranganFormulir({ bagian: bagianAktif, jawaban: jawab, refleksi, jawabanRefleksi: refl }),
-      ]
-    : kekuranganFormulir({ bagian: bagianAktif, jawaban: jawab, refleksi, jawabanRefleksi: refl })
+  const kurang = [
+    ...kekuranganDasar(defAktif, Object.fromEntries(defAktif.map(d => [d.komponen, isianDasar(d)])), tipe)
+      .map(k => ({ kode: k.kode, sebab: dasarSalah.includes(k.kode) ? 'rentang' as const : k.sebab })),
+    ...kekuranganFormulir({ bagian: bagianAktif, jawaban: jawab, refleksi, jawabanRefleksi: refl }),
+  ]
   const kurangKode = new Set(kurang.map(k => k.kode))
   const kunci = terkirim && !menyunting
 
@@ -135,17 +168,41 @@ export function FormulirPenilaian({
     atas.current?.scrollIntoView({ block: 'start' })
   }
 
+  /** Ganti bentuk komponen; layar tetap di komponen itu. `semua` = atur semua komponen sekaligus (layar pembuka). */
+  function gantiBentuk(k: string | null, b: BentukFormulir) {
+    const baru = k ? { ...pilihan, [k]: b } : Object.fromEntries(formDasar.map(d => [d.komponen, b]))
+    setPilihan(baru)
+    if (k) setNo(Math.max(0, langkahKomponen(susunLangkah(baru), k)))
+  }
+
+  /** Saklar "Form dasar / Pertanyaan rinci" untuk satu komponen. */
+  const SaklarBentuk = ({ k }: { k: string }) => {
+    const def = formDasar.find(d => d.komponen === k)
+    if (!bisaPilihBentuk || !def) return null
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm" role="radiogroup" aria-label={`Bentuk penilaian ${def.nama}`}>
+        <span className="text-muted-foreground">Isi {def.nama.toLowerCase()} dengan:</span>
+        {([['dasar', 'Form dasar (1 angka)'], ['rinci', 'Pertanyaan rinci']] as const).map(([b, label]) => (
+          <button key={b} type="button" role="radio" aria-checked={pilihan[k] === b} disabled={kunci || proses}
+            onClick={() => gantiBentuk(k, b)}
+            className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+              pilihan[k] === b ? 'border-primary bg-primary-wash text-foreground' : 'text-muted-foreground hover:bg-muted/50')}>
+            {label}
+          </button>
+        ))}
+      </div>
+    )
+  }
+
   async function kirimKeServer(kirim: boolean): Promise<boolean> {
     setProses(true)
     try {
       const h = await simpanFormulirAction({
-        portal, pesertaId, tipe, kirim, bentuk,
+        portal, pesertaId, tipe, kirim, bentukKomponen: bisaPilihBentuk ? pilihan : undefined,
         jawaban: semuaButir.filter(i => jawab[i.id]).map(i => ({ itemId: i.id, skor: jawab[i.id].skor, alasan: jawab[i.id].alasan })),
         // Angka di luar rentang tidak dikirim (isian lama dibiarkan); yang dikosongkan dihapus.
-        dasar: dasar
-          ? formDasar.filter(d => !dasarSalah.includes(d.komponen) && (isianDasar(d) !== undefined || d.komponen in awalDasar))
-            .map(d => ({ komponen: d.komponen, isian: isianDasar(d) ?? null }))
-          : [],
+        dasar: defAktif.filter(d => !dasarSalah.includes(d.komponen) && (isianDasar(d) !== undefined || d.komponen in awalDasar))
+          .map(d => ({ komponen: d.komponen, isian: isianDasar(d) ?? null })),
         refleksi: refleksi.map(r => ({ kode: r.def.kode, jawaban: refl[r.def.kode] ?? '' })).filter(r => r.jawaban.trim()),
       })
       if ('error' in h) { toast.error(h.error); return false }
@@ -182,7 +239,7 @@ export function FormulirPenilaian({
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
           <span>Langkah {no + 1} dari {daftarLangkah.length}</span>
-          <span className="tabular-nums">{terjawab} / {jumlahIsian} {dasar ? 'isian' : 'butir'} terisi</span>
+          <span className="tabular-nums">{terjawab} / {jumlahIsian} {adaDasar ? 'isian' : 'butir'} terisi</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={jumlahIsian} aria-valuenow={terjawab} aria-label="Isian terisi">
           <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${jumlahIsian ? (terjawab / jumlahIsian) * 100 : 0}%` }} />
@@ -209,37 +266,34 @@ export function FormulirPenilaian({
           )}
           <p className="whitespace-pre-line text-sm leading-relaxed">{pembuka}</p>
           {bisaPilihBentuk && (
-            <fieldset disabled={kunci || proses} className="space-y-2">
-              <legend className="mb-1 text-sm font-semibold">Pilih bentuk penilaian</legend>
-              {([
-                ['dasar', 'Form dasar', `Satu angka untuk tiap komponen (${formDasar.length} komponen), dipandu uraian tingkat A–E.`],
-                ['rinci', 'Pertanyaan rinci', `${bagian.flatMap(b => b.butir).length} butir, dibagi ${bagian.length} bagian, dengan pilihan A–E per butir.`],
-              ] as const).map(([nilai, label, uraian]) => (
-                <label key={nilai} className={cn(
-                  'flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors',
-                  bentuk === nilai ? 'border-primary bg-primary-wash' : 'hover:bg-muted/50',
-                )}>
-                  <input type="radio" name="bentuk" className="mt-0.5 size-4 shrink-0" checked={bentuk === nilai} onChange={() => setBentuk(nilai)} />
-                  <span><span className="font-semibold">{label}</span><span className="block text-muted-foreground">{uraian}</span></span>
-                </label>
-              ))}
+            <div className="space-y-2 rounded-xl border p-4 text-sm">
+              <p className="font-semibold">Form dasar atau pertanyaan rinci — dipilih per komponen</p>
+              <p className="text-muted-foreground">
+                Di awal tiap komponen (Kualitas & kuantitas, Perilaku, Inisiatif, Kerjasama, Tanggung jawab) Antum bisa memilih:
+                <strong className="font-semibold text-foreground"> form dasar</strong> (satu angka, dipandu uraian A–E) atau
+                <strong className="font-semibold text-foreground"> pertanyaan rinci</strong> (A–E per butir). Pilihan bisa diubah kapan saja sebelum dikirim.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-muted-foreground">Atur semua sekaligus:</span>
+                {([['dasar', 'Semua form dasar'], ['rinci', 'Semua rinci']] as const).map(([b, label]) => (
+                  <button key={b} type="button" disabled={kunci || proses} onClick={() => gantiBentuk(null, b)}
+                    className={cn('rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                      formDasar.every(d => pilihan[d.komponen] === b) ? 'border-primary bg-primary-wash' : 'text-muted-foreground hover:bg-muted/50')}>
+                    {label}
+                  </button>
+                ))}
+              </div>
               <p className="text-xs text-muted-foreground">Isian bentuk yang tidak dipilih tetap tersimpan, tapi hanya bentuk yang dipilih saat dikirim yang dihitung.</p>
-            </fieldset>
+            </div>
           )}
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            {dasar ? (
-              <>
-                <li>{formDasar.length} komponen{refleksi.length > 0 ? ` dan ${refleksi.length} pertanyaan refleksi` : ''}. Tiap komponen diberi satu angka dalam rentangnya.</li>
-                <li>Pilih tingkat A–E yang paling mendekati kenyataan. Angka boleh di antara dua tingkat (mis. 30 di antara A=36 dan B=27).</li>
-                <li>Disiplin, spiritual, tahsin, dan tahfidz tidak Antum nilai: datanya dari Kepala RQ dan yang bersangkutan.</li>
-                {semuaButir.length > 0 && <li>Ditambah {semuaButir.length} butir modul lampiran (tidak masuk nilai) yang tetap dijawab per butir.</li>}
-              </>
-            ) : (
-              <>
-                <li>{semuaButir.length} butir{refleksi.length > 0 ? ` dan ${refleksi.length} pertanyaan refleksi` : ''}, dibagi {bagian.length} bagian.</li>
-                <li>Pilih tingkat yang paling menggambarkan kenyataan, bukan yang diharapkan. Nilai A dan D/E wajib disertai alasan atau contoh kejadian.</li>
-              </>
-            )}
+            <li>
+              Saat ini: {defAktif.length > 0 && `${defAktif.length} komponen form dasar`}{defAktif.length > 0 && semuaButir.length > 0 && ' + '}
+              {semuaButir.length > 0 && `${semuaButir.length} butir rinci`}{refleksi.length > 0 ? ` dan ${refleksi.length} pertanyaan refleksi` : ''}.
+            </li>
+            {adaDasar && <li>Form dasar: pilih tingkat A–E yang paling mendekati kenyataan; angka boleh di antara dua tingkat (mis. 30 di antara A=36 dan B=27).</li>}
+            {semuaButir.length > 0 && <li>Pertanyaan rinci: pilih tingkat yang paling menggambarkan kenyataan, bukan yang diharapkan. Nilai A dan D/E wajib disertai alasan atau contoh kejadian.</li>}
+            {tipe !== 'S' && <li>Disiplin, spiritual, tahsin, dan tahfidz tidak dinilai di sini: datanya dari Kepala RQ (halaman Input) dan yang bersangkutan.</li>}
             <li>Jawaban tersimpan sebagai draf setiap pindah bagian; Anda bisa melanjutkannya nanti.</li>
             {tipe === 'P' && <li>Jawaban rekan digabung dan ditampilkan tanpa nama.</li>}
           </ul>
@@ -247,13 +301,16 @@ export function FormulirPenilaian({
       )}
 
       {langkah.jenis === 'bagian' && (() => {
-        const b = bagianAktif[langkah.indeks]
+        const b = bagian[langkah.indeks]
         return (
           <section className="space-y-4" aria-labelledby="judul-bagian">
-            <header className="rounded-2xl border bg-card p-5">
-              <p className="text-xs font-bold uppercase tracking-[0.08em] text-warning">{b.komponen}</p>
-              <h2 id="judul-bagian" className="font-heading text-xl font-medium">{b.judul}</h2>
-              {b.peran && <p className="mt-0.5 text-sm text-muted-foreground">Khusus: {b.peran}</p>}
+            <header className="space-y-3 rounded-2xl border bg-card p-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-warning">{b.komponen}</p>
+                <h2 id="judul-bagian" className="font-heading text-xl font-medium">{b.judul}</h2>
+                {b.peran && <p className="mt-0.5 text-sm text-muted-foreground">Khusus: {b.peran}</p>}
+              </div>
+              {langkah.pilihKomponen && <SaklarBentuk k={langkah.pilihKomponen} />}
             </header>
             {b.butir.map((i, n) => {
               const kini = kunciIsian(i.id)
@@ -302,10 +359,12 @@ export function FormulirPenilaian({
       {langkah.jenis === 'dasar' && (
         <section className="space-y-4" aria-labelledby="judul-dasar">
           <header className="rounded-2xl border bg-card p-5">
-            <h2 id="judul-dasar" className="font-heading text-xl font-medium">Form dasar</h2>
+            <h2 id="judul-dasar" className="font-heading text-xl font-medium">
+              Form dasar{langkah.komponen.length === 1 ? `: ${formDasar.find(d => d.komponen === langkah.komponen[0])?.nama ?? ''}` : ''}
+            </h2>
             <p className="mt-0.5 text-sm text-muted-foreground">Klik tingkat yang paling mendekati, atau ketik angka di antaranya.</p>
           </header>
-          {formDasar.map(d => {
+          {formDasar.filter(d => langkah.komponen.includes(d.komponen)).map(d => {
             const { tingkat, amati } = tingkatDasar(d, tipe, raporDasar)
             const v = nilaiDasar[d.komponen]
             const salah = dasarSalah.includes(d.komponen) || (lihatKurang && kurangKode.has(d.komponen))
@@ -319,6 +378,7 @@ export function FormulirPenilaian({
                   <p className="text-[15px] font-semibold leading-snug">{d.nama}</p>
                   <p className="text-xs text-muted-foreground tabular-nums">Rentang 0–{d.maks}</p>
                 </div>
+                <SaklarBentuk k={d.komponen} />
                 {amati.length > 0 && (
                   <div className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
                     <p className="mb-1 font-semibold text-foreground">Yang diamati</p>
@@ -407,15 +467,15 @@ export function FormulirPenilaian({
             <>
               <h2 id="judul-tinjau" className="font-heading text-xl font-medium">Tinjau &amp; kirim</h2>
               {kurang.length === 0 ? (
-                <p className="text-sm">{dasar ? 'Semua komponen sudah dinilai.' : 'Semua butir sudah terisi.'} Setelah dikirim, jawaban masih bisa diubah selama pengisian dibuka.</p>
+                <p className="text-sm">{adaDasar ? 'Semua isian sudah lengkap.' : 'Semua butir sudah terisi.'} Setelah dikirim, jawaban masih bisa diubah selama pengisian dibuka.</p>
               ) : (
                 <div className="space-y-2 rounded-xl border border-warning/40 bg-warning/5 p-3 text-sm">
                   <p className="flex items-center gap-1.5 font-semibold"><CircleAlert className="size-4" /> {kurang.length} hal belum lengkap</p>
                   <ul className="flex flex-wrap gap-1.5">
                     {kurang.map(k => {
                       const tujuan = daftarLangkah.findIndex(l =>
-                        l.jenis === 'bagian' ? bagianAktif[l.indeks].butir.some(i => i.kode === k.kode)
-                          : l.jenis === 'dasar' ? formDasar.some(d => d.komponen === k.kode)
+                        l.jenis === 'bagian' ? bagian[l.indeks].butir.some(i => i.kode === k.kode)
+                          : l.jenis === 'dasar' ? l.komponen.includes(k.kode)
                             : l.jenis === 'refleksi' && refleksi.some(r => r.def.kode === k.kode))
                       const nama = formDasar.find(d => d.komponen === k.kode)?.nama ?? k.kode
                       return (

@@ -26,8 +26,8 @@ export interface InputFormulir {
   jawaban: { itemId: string; skor: number | null; alasan: string }[]
   refleksi: { kode: string; jawaban: string }[]
   kirim: boolean
-  /** Pilihan atasan internal; diabaikan bagi tipe lain (peer selalu dasar). */
-  bentuk?: BentukFormulir
+  /** Pilihan atasan internal & Kepala RQ per komponen (KQ, PERILAKU, …); diabaikan bagi tipe lain. */
+  bentukKomponen?: Record<string, BentukFormulir>
   /** Isian form dasar per komponen; isian null = dihapus, nilai null = tidak cukup mengamati. */
   dasar?: { komponen: string; isian: IsianDasar | null }[]
 }
@@ -58,10 +58,14 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   if (!m.terbuka) return { error: 'Pengisian untuk penilaian ini sudah ditutup.' }
   if (m.sapaanKosong) return { error: 'Sapaan (ust/usth) Anda belum diisi, jadi butir mutabaah belum bisa ditampilkan. Minta Kepala RQ atau SDM melengkapinya.' }
 
-  const bentuk: BentukFormulir = m.bisaPilihBentuk && (i.bentuk === 'dasar' || i.bentuk === 'rinci') ? i.bentuk : m.bentuk
-  const dasar = bentuk === 'dasar'
-  // Form dasar menggantikan butir rapor; butir modul lampiran tetap rinci.
-  const bagian = bagianBerlaku(m.bagian, bentuk, m.peserta.lampiran ?? [])
+  // Bentuk per komponen: pilihan penilai (atasan & Kepala RQ) atau bawaan tipe.
+  const pilihan: Record<string, BentukFormulir> = { ...m.pilihanKomponen }
+  if (m.bisaPilihBentuk) {
+    for (const [k, v] of Object.entries(i.bentukKomponen ?? {})) if (k in pilihan && (v === 'dasar' || v === 'rinci')) pilihan[k] = v
+  }
+  const defAktif = m.formDasar.filter(d => pilihan[d.komponen] === 'dasar')
+  // Form dasar menggantikan butir rapor komponen yang memilihnya; lampiran & komponen bersama tetap rinci.
+  const bagian = bagianBerlaku(m.bagian, pilihan, m.peserta.lampiran ?? [])
 
   // Butir yang boleh dijawab → penugasan tempat jawabannya disimpan.
   const penugasanPerLingkup = new Map(m.penugasan.map(p => [p.lingkup, p.id]))
@@ -69,12 +73,11 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   const lingkupDari = lingkupButir(bagian)
   const refleksiSah = new Map(m.refleksi.map(r => [r.def.kode, r]))
 
-  // Satu bentuk saja yang disimpan per pengiriman; isian bentuk lain dibiarkan
-  // (tidak dihitung) supaya atasan yang beralih bolak-balik tidak kehilangan isiannya.
-  const jawabanMasuk = dasar ? i.jawaban.filter(j => butir.has(j.itemId)) : i.jawaban
-  const dasarMasuk = dasar ? i.dasar ?? [] : []
-
-  const defDasar = new Map(m.formDasar.map(d => [d.komponen, d]))
+  // Hanya bentuk yang dipilih tiap komponen yang disimpan; isian bentuk lain dibiarkan
+  // (tidak dihitung) supaya penilai yang beralih bolak-balik tidak kehilangan isiannya.
+  const jawabanMasuk = i.jawaban.filter(j => butir.has(j.itemId))
+  const defDasar = new Map(defAktif.map(d => [d.komponen, d]))
+  const dasarMasuk = (i.dasar ?? []).filter(d => defDasar.has(d.komponen) || !m.formDasar.some(x => x.komponen === d.komponen))
   const gabungDasar: Record<string, IsianDasar> = { ...m.jawabanDasar }
   for (const d of dasarMasuk) {
     const def = defDasar.get(d.komponen)
@@ -104,25 +107,19 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   // secara utuh — draf setengah jadi tak boleh menggantikan jawaban yang sudah sah.
   const kirim = i.kirim || m.status === 'terkirim'
   if (kirim) {
-    if (dasar) {
-      const kd = kekuranganDasar(m.formDasar, gabungDasar, i.tipe)
-      const kurangDasar = kd.filter(k => k.sebab === 'belum').length
-      const kurangKomentar = kd.length - kurangDasar
-      const kurangRefleksi = kekuranganFormulir({ bagian: [], jawaban: {}, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi }).length
-        + kekuranganFormulir({ bagian, jawaban: gabung, refleksi: [], jawabanRefleksi: {} }).length
-      if (kd.length + kurangRefleksi > 0) {
-        return { error: `Belum bisa dikirim: ${[
-          kurangDasar && `${kurangDasar} komponen belum diberi nilai`,
-          kurangKomentar && `${kurangKomentar} nilai tinggi/rendah belum diberi komentar`,
-          kurangRefleksi && `${kurangRefleksi} butir/refleksi wajib belum lengkap`,
-        ].filter(Boolean).join(', ')}.` }
-      }
-    }
-    const kurang = dasar ? [] : kekuranganFormulir({ bagian: m.bagian, jawaban: gabung, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi })
-    if (kurang.length > 0) {
-      const alasan = kurang.filter(k => k.sebab === 'alasan').length
-      const belum = kurang.length - alasan
-      return { error: `Belum bisa dikirim: ${belum > 0 ? `${belum} butir belum dijawab` : ''}${belum > 0 && alasan > 0 ? ' dan ' : ''}${alasan > 0 ? `${alasan} jawaban A/D/E belum beralasan` : ''}.` }
+    const kd = kekuranganDasar(defAktif, gabungDasar, i.tipe)
+    const kurangDasar = kd.filter(k => k.sebab === 'belum').length
+    const kurangKomentar = kd.length - kurangDasar
+    const kurang = kekuranganFormulir({ bagian, jawaban: gabung, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi })
+    const alasan = kurang.filter(k => k.sebab === 'alasan').length
+    const belum = kurang.length - alasan
+    if (kd.length + kurang.length > 0) {
+      return { error: `Belum bisa dikirim: ${[
+        kurangDasar && `${kurangDasar} komponen form dasar belum diberi nilai`,
+        kurangKomentar && `${kurangKomentar} nilai tinggi/rendah belum diberi komentar`,
+        belum && `${belum} butir/refleksi belum dijawab`,
+        alasan && `${alasan} jawaban A/D/E belum beralasan`,
+      ].filter(Boolean).join(', ')}.` }
     }
   }
 
@@ -163,12 +160,15 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
     if (error) return { error: error.message }
   }
 
-  const adaIsi = Object.keys(gabung).length > 0 || (dasar && Object.keys(gabungDasar).length > 0)
+  const adaIsi = Object.keys(gabung).length > 0 || defAktif.some(d => d.komponen in gabungDasar)
   const status = kirim ? 'terkirim' : adaIsi || Object.values(gabungRefleksi).some(Boolean) ? 'draf' : 'belum'
   const { error } = await db.from('pkg_penugasan').update({
     status, dikirim_at: kirim ? (m.status === 'terkirim' ? undefined : sekarang) : null, updated_at: sekarang,
-    // Pilihan bentuk atasan internal ikut tersimpan (peer & tipe lain tetap NULL = bawaan).
-    ...(m.bisaPilihBentuk ? { bentuk } : {}),
+    // Pilihan bentuk atasan internal & Kepala RQ ikut tersimpan (peer & tipe lain tetap NULL = bawaan).
+    ...(m.bisaPilihBentuk ? {
+      bentuk_komponen: pilihan,
+      bentuk: Object.values(pilihan).every(v => v === 'dasar') ? 'dasar' : 'rinci',
+    } : {}),
   }).in('id', m.penugasan.map(p => p.id))
   if (error) return { error: error.message }
 

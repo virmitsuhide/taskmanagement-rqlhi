@@ -1,6 +1,6 @@
 import { bersama, butirLampiran, butirRapor, pesertaHitung } from './hitung'
 import { adalahModul, modulPeserta } from './types'
-import type { FormDasarDef, IsianDasar, PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
+import type { BentukFormulir, FormDasarDef, IsianDasar, PkgItem, PkgKelompok, PkgPeran, PkgPeserta, PovAtasan, RaporDef, RefleksiDef, TipePenilai } from './types'
 
 /**
  * Menyusun formulir penilaian — soal apa yang dilihat seorang penilai untuk
@@ -18,7 +18,10 @@ export interface BagianFormulir {
   kunci: string
   kelompok: string
   judul: string
+  /** Nama komponen SOP untuk tampilan ("Kualitas & Kuantitas"). */
   komponen: string
+  /** Kode komponen (KQ, PERILAKU, …) — untuk pilihan form dasar per komponen. */
+  komponenKode: string
   /** Nama jabatan/modul bila bagian ini khusus satu peran, selain itu null. */
   peran: string | null
   /** Penugasan tempat jawaban bagian ini disimpan. */
@@ -91,7 +94,7 @@ export function susunFormulir(p: {
     const kunci = `${k.kode}|${lingkup}`
     if (!bagian.has(kunci)) {
       bagian.set(kunci, {
-        kunci, kelompok: k.kode, judul: k.nama, komponen: k.komponen_sop,
+        kunci, kelompok: k.kode, judul: k.nama, komponen: k.komponen_sop, komponenKode: k.komponen,
         peran: i.peran ? namaPeran.get(i.peran) ?? i.peran : null, lingkup, butir: [],
       })
     }
@@ -225,7 +228,7 @@ export function cakupDasar(
   rapor: RaporDef[] | undefined, peserta: Pick<PkgPeserta, 'rapor'> & Partial<Pick<PkgPeserta, 'porsi_mengajar'>>,
   tipe: TipePenilai, lingkup: string[],
 ): string | null {
-  if (tipe !== 'P' && tipe !== 'KO') return null
+  if (tipe !== 'P' && tipe !== 'KO' && tipe !== 'K') return null
   const milik = lingkup.find(l => (peserta.rapor ?? []).includes(l))
   if (milik) return milik
   if (tipe !== 'KO') return null
@@ -241,7 +244,8 @@ export function cakupDasar(
  * SOP bila ada). Petunjuk KQ peer per jenis rekan dipilih menurut rapor yang dinilai.
  */
 export function tingkatDasar(def: FormDasarDef, tipe: TipePenilai, rapor?: string | null): { tingkat: FormDasarDef['tingkat']; amati: string[] } {
-  if (tipe === 'KO' && def.tingkat_ko) return { tingkat: def.tingkat_ko, amati: def.amati_ko ?? def.amati ?? [] }
+  // Kepala RQ memakai uraian atasan (rumusan SOP berbasis target), sama dengan atasan internal.
+  if ((tipe === 'KO' || tipe === 'K') && def.tingkat_ko) return { tingkat: def.tingkat_ko, amati: def.amati_ko ?? def.amati ?? [] }
   return { tingkat: def.tingkat, amati: amatiUntuk(def.amati ?? [], rapor) }
 }
 
@@ -275,11 +279,16 @@ export function nilaiDasarSah(nilai: number, maks: number): boolean {
 
 /**
  * Bagian pertanyaan rinci yang tetap ditanyakan. Form dasar menggantikan
- * semua butir rapor, tapi modul LAMPIRAN (mis. GE pengurus yang mengajar
- * ekstra — tidak masuk nilai) tidak punya padanan form dasar, jadi tetap rinci.
+ * butir rapor komponen yang memilihnya; modul LAMPIRAN (mis. GE pengurus yang
+ * mengajar ekstra — tidak masuk nilai) tidak punya padanan form dasar, dan
+ * komponen bersama (disiplin, mutaba'ah, …) tidak ada di form dasar: keduanya
+ * tetap rinci. `bentuk` satu nilai = semua komponen; peta = per komponen.
  */
-export function bagianBerlaku(bagian: BagianFormulir[], bentuk: 'rinci' | 'dasar', lampiran: string[]): BagianFormulir[] {
-  return bentuk === 'dasar' ? bagian.filter(b => lampiran.includes(b.lingkup)) : bagian
+export function bagianBerlaku(
+  bagian: BagianFormulir[], bentuk: BentukFormulir | Record<string, BentukFormulir>, lampiran: string[],
+): BagianFormulir[] {
+  const pilih = (k: string) => (typeof bentuk === 'string' ? bentuk : bentuk[k] ?? 'rinci')
+  return bagian.filter(b => lampiran.includes(b.lingkup) || bersama(b.komponenKode) || pilih(b.komponenKode) === 'rinci')
 }
 
 /**

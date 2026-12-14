@@ -256,16 +256,33 @@ export interface PkgPenugasan {
   dikirim_at: string | null
   /** 0136: null = bawaan tipe (peer → dasar, selain itu rinci). */
   bentuk?: BentukFormulir | null
+  /** 0138: pilihan per komponen (KQ, PERILAKU, …); yang tak tercantum memakai `bentuk`. */
+  bentuk_komponen?: Record<string, BentukFormulir> | null
 }
 
 /**
- * Bentuk formulir yang berlaku: peer selalu form dasar; atasan internal
- * memilih (bawaan rinci); Kepala RQ, eksternal, dan self selalu rinci.
+ * Bentuk formulir yang berlaku: peer selalu form dasar; atasan internal dan
+ * Kepala RQ memilih (bawaan rinci — Kepala RQ boleh memilih sejak 15 Des 2026);
+ * eksternal dan self selalu rinci.
  */
 export function bentukPenugasan(t: Pick<PkgPenugasan, 'tipe'> & { bentuk?: BentukFormulir | null }): BentukFormulir {
   if (t.tipe === 'P') return 'dasar'
-  if (t.tipe === 'KO') return t.bentuk === 'dasar' ? 'dasar' : 'rinci'
+  if (t.tipe === 'KO' || t.tipe === 'K') return t.bentuk === 'dasar' ? 'dasar' : 'rinci'
   return 'rinci'
+}
+
+/**
+ * Bentuk satu komponen dinilai (KQ, PERILAKU, …) pada satu penugasan. Atasan
+ * internal & Kepala RQ memilihnya di awal tiap komponen (0138); komponen yang
+ * belum dipilih memakai bentuk bawaan penugasan.
+ */
+export function bentukKomponen(
+  t: Pick<PkgPenugasan, 'tipe'> & { bentuk?: BentukFormulir | null; bentuk_komponen?: Record<string, BentukFormulir> | null },
+  komponen: string,
+): BentukFormulir {
+  if (t.tipe !== 'KO' && t.tipe !== 'K') return bentukPenugasan(t)
+  const pilih = t.bentuk_komponen?.[komponen]
+  return pilih === 'dasar' || pilih === 'rinci' ? pilih : bentukPenugasan(t)
 }
 
 export interface PkgInputKepala {

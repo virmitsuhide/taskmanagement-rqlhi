@@ -39,10 +39,13 @@ Tab Excel **"form dasar peer & koor"** → `form_dasar` di bank & `pkg_periode.k
 - **Peer selalu memakai form dasar**: satu angka per komponen dalam rentangnya — KQ 0–36, Perilaku 0–24,
   Inisiatif/Kerjasama/Tanggung jawab 0–4 — dipandu uraian tingkat A–E (A = penuh, B = ¾, C = ½, D = ¼, E = 0).
   Angka boleh di antara dua tingkat (mis. 30, 3,5; maks. dua desimal). Peer tidak menjawab pertanyaan rinci per butir.
-- **Atasan internal boleh memilih** form dasar atau pertanyaan rinci di layar pembuka formulir
-  (`pkg_penugasan.bentuk`; bawaan rinci). KQ versi atasan memakai rumusan SOP (125% / 100% / ±75% / ±50% / ±25% target);
+- **Atasan internal dan Kepala RQ boleh memilih** form dasar atau pertanyaan rinci **per komponen** — di awal tiap
+  komponen (KQ, Perilaku, Inisiatif, Kerjasama, Tanggung jawab) ada saklar "Form dasar / Pertanyaan rinci"; layar
+  pembuka punya pintasan "semua dasar / semua rinci" (`pkg_penugasan.bentuk_komponen`, migrasi 0138; komponen yang
+  belum dipilih memakai `bentuk` lama; bawaan rinci). Kepala RQ sejak 15 Des 2026 (beban formulirnya 24–44 butir per orang);
+  ia memakai uraian KQ versi atasan, tanpa pilihan "tidak cukup mengamati". Input disiplin/tahsin/tahfidz tetap di halaman Input. KQ versi atasan memakai rumusan SOP (125% / 100% / ±75% / ±50% / ±25% target);
   versi peer memakai uraian "yang saya lihat/rasakan".
-- Kepala RQ, self, dan penilai eksternal tetap pertanyaan rinci. Disiplin, spiritual, tahsin, tahfidz tidak diisi peer/atasan.
+- Self dan penilai eksternal tetap pertanyaan rinci. Disiplin, spiritual, tahsin, tahfidz tidak diisi peer/atasan.
 - Modul **lampiran** (mis. GE Nisa yang dinilai Kumik) tetap rinci walau atasannya memilih form dasar — tidak ada padanannya
   di form dasar, dan tidak masuk nilai.
 - Hitungan: isian form dasar = nilai komponen orang itu. Dalam satu slot penilai, form dasar & rinci dirata-rata
@@ -92,6 +95,31 @@ penilai mencentang "Bismillah, saya akan mengisi dengan jujur, sungguh-sungguh, 
 
 Hal penting dari notulen rapat yang belum menjadi butir: [temuan-notulen-2026.md](temuan-notulen-2026.md).
 
+## Panduan data sistem (15 Des 2026)
+
+Butir yang jawabannya bisa dibaca dari data sistem dirangkum per peserta dalam **dokumen Word**
+(keputusan Kepala RQ: dibagikan lewat Word, tidak ditampilkan di formulir):
+
+    npm run pkg:panduan-word            # → docs/pkg-2026/final/Panduan-Data-Sistem-PKG-2026.docx
+
+Berkasnya berisi data kinerja per orang: tidak di-commit (`.gitignore`), dan sebaiknya tiap orang hanya menerima
+halamannya sendiri (koordinator: halaman guru yang ia nilai). Isinya panduan, bukan nilai. Kode:
+`lib/pkg/panduan.ts` (ambang rubrik, murni) + `lib/data/pkg-panduan.ts` (pengambil data) + `scripts/pkg-panduan-word.ts`.
+
+| Butir | Sumber | Usulan tingkat |
+|---|---|---|
+| GQ02 kualitas bacaan | `ujian_tahsin` yang didaftarkan guru: % siswa lulus | ya (min. 5 siswa) |
+| GQ03 ketepatan input | `tahfidz_logs`/`tahsin_logs` reguler: hari setoran yang diinput sesudah hari setornya | ya |
+| GE02 input ekstra | log ekstra: jeda input | ya (dengan catatan jadwal forum akhir bulan) |
+| KR01G tugas tambahan | penguji tahsin/juz'iyah/tasmi' (`ujian_*`.penguji ↔ `ujian_pengujis`) | ya, sebagai batas bawah |
+| TF01, TH02 hafalan & Tuhfatul | setoran guru terakhir (`setoran_guru`) | ya |
+| TJ02, KR01 tugas | `tasks` (tenggat vs selesai, bobot) | tidak (pemakaian sistem tugas masih sebagian) |
+
+Data harian sistem baru ada sejak 26 Agustus 2026; setiap baris menyebut periodenya.
+**Sengaja tidak dipakai:** isian KPI bulanan (buka-tutup halaqah, lapor ortu, buku pegangan, seragam, pengganti):
+per 15 Des 2026 hanya Agustus–September dan hampir semua baris masih draf berisi nilai bawaan yang sama untuk
+semua guru (16/16 pertemuan, grid penuh). Kehadiran rapat (KS01) juga tidak, karena nama peserta rapat ditulis bebas.
+
 ## Komentar → rapor (13 Des 2026)
 
 RF01 dipecah menjadi **RF01A Kelebihan**, **RF01B Perlu diperbaiki** (wajib) dan **RF01C Masukan**
@@ -129,6 +157,8 @@ Erna & Dewi dinilai dengan rapor jabatannya saja, jadi blok Dukungan Ekstra hany
 5. Tempel `drizzle/0135_pkg_narasi_rapor_PASTE_TO_SUPABASE.sql` — narasi rapor dari kompilasi komentar.
 6. Tempel `drizzle/0136_pkg_form_dasar_PASTE_TO_SUPABASE.sql` — form dasar peer & atasan (PKG 2026: sudah diterapkan 13 Des 2026,
    termasuk `konfigurasi.form_dasar`).
-7. Tempel `drizzle/0137_pkg_form_dasar_komentar_PASTE_TO_SUPABASE.sql` — "tidak cukup mengamati" & komentar form dasar
+7. Tempel `drizzle/0138_pkg_bentuk_per_komponen_PASTE_TO_SUPABASE.sql` — pilihan form dasar/rinci per komponen
+   (PKG 2026: sudah diterapkan 15 Des 2026).
+7a. Tempel `drizzle/0137_pkg_form_dasar_komentar_PASTE_TO_SUPABASE.sql` — "tidak cukup mengamati" & komentar form dasar
    (PKG 2026: sudah diterapkan 14 Des 2026, beserta 5 butir baru dan `konfigurasi.teks`).
 8. Opsional: `npm run seed:pkg-2025 -- --ulang` — bangun ulang periode uji coba dengan model final.

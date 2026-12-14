@@ -59,7 +59,8 @@
     "seed:target-bulanan": "tsx scripts/seed-target-bulanan.ts",
     "impor:tmt": "tsx scripts/impor-tmt-guru.ts",
     "seed:pkg-penugasan-2026": "tsx scripts/seed-pkg-penugasan-2026.ts",
-    "pkg:bank-dari-excel": "tsx scripts/pkg-bank-dari-excel.ts"
+    "pkg:bank-dari-excel": "tsx scripts/pkg-bank-dari-excel.ts",
+    "pkg:panduan-word": "tsx scripts/pkg-panduan-word.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",

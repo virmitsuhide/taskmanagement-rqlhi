@@ -4,7 +4,7 @@ import type { JawabanHitung } from '@/lib/pkg/hitung'
 import { AWALAN_DASAR } from '@/lib/pkg/kompilasi'
 import { BATAS_KOMENTAR_DASAR } from '@/lib/pkg/formulir'
 import { susunRapor, type JawabanRefleksiRapor, type RaporPkg } from '@/lib/pkg/rapor'
-import { bentukPenugasan, type PkgPersetujuan, type PkgPeriode, type PkgPeserta, type TipePenilai } from '@/lib/pkg/types'
+import { bentukKomponen, type PkgPersetujuan, type PkgPeriode, type PkgPeserta, type TipePenilai } from '@/lib/pkg/types'
 
 /**
  * Hasil PKG: dihitung langsung dari jawaban selama periode berjalan, dan dibaca
@@ -62,22 +62,23 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
   const lingkupOrang = new Map<string, string[]>()
   for (const t of terkirim) lingkupOrang.set(kunciOrang(t), [...(lingkupOrang.get(kunciOrang(t)) ?? []), t.lingkup])
 
-  // Bentuk formulir tiap orang: isian bentuk yang TIDAK dipakainya tidak dihitung
-  // (atasan yang beralih dari rinci ke dasar bisa masih menyimpan jawaban rinci).
-  const adaFormDasar = (periode.konfigurasi.form_dasar ?? []).length > 0
-  const pakaiDasar = (t: (typeof terkirim)[number]) => adaFormDasar && bentukPenugasan(t) === 'dasar'
-  // Jawaban rinci modul lampiran tetap dihitung walau penilainya memakai form dasar.
+  // Bentuk tiap komponen per orang (0138): isian bentuk yang TIDAK dipilih untuk
+  // komponen itu tidak dihitung (penilai yang beralih bisa masih menyimpan keduanya).
+  const defDasar = new Map((periode.konfigurasi.form_dasar ?? []).map(d => [d.komponen, d]))
+  const komponenKelompok = new Map(bank.kelompok.map(k => [k.kode, k.komponen]))
+  const pakaiDasar = (t: (typeof terkirim)[number], komponen: string) => defDasar.has(komponen) && bentukKomponen(t, komponen) === 'dasar'
+  // Jawaban rinci modul lampiran tetap dihitung walau komponennya memakai form dasar.
   const lampiranPeserta = new Map(peserta.map(p => [p.id, p.lampiran ?? []]))
-  const rinciTerpakai = (t: (typeof terkirim)[number]) => !pakaiDasar(t) || (lampiranPeserta.get(t.peserta_id) ?? []).includes(t.lingkup)
+  const rinciTerpakai = (t: (typeof terkirim)[number], komponen: string) =>
+    !pakaiDasar(t, komponen) || (lampiranPeserta.get(t.peserta_id) ?? []).includes(t.lingkup)
 
   const jawabanPer = new Map<string, JawabanHitung[]>()
   // Komentar form dasar → kompilasi Kepala RQ saja (tidak ikut lembar rapor pegawai).
   // Nilai setara A → Kelebihan, setara D/E → Perlu diperbaiki, selebihnya "Komentar form dasar".
-  const defDasar = new Map((periode.konfigurasi.form_dasar ?? []).map(d => [d.komponen, d]))
   const komentarDasarPer = new Map<string, JawabanRefleksiRapor[]>()
   for (const d of dasarBaris) {
     const t = penugasanById.get(d.penugasan_id)
-    if (!t || !pakaiDasar(t)) continue
+    if (!t || !pakaiDasar(t, d.komponen)) continue
     const def = defDasar.get(d.komponen)
     const nilai = d.nilai === null ? null : Number(d.nilai)
     if ((d.komentar ?? '').trim() && def) {
@@ -99,7 +100,7 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
   for (const j of jawabanBaris) {
     const t = penugasanById.get(j.penugasan_id)
     const item = itemById.get(j.item_id)
-    if (!t || !item || !rinciTerpakai(t)) continue
+    if (!t || !item || !rinciTerpakai(t, komponenKelompok.get(item.kelompok) ?? '')) continue
     jawabanPer.set(t.peserta_id, [...(jawabanPer.get(t.peserta_id) ?? []), {
       itemKode: item.kode, tipe: t.tipe, skor: j.skor,
       penilai: `${t.penilai_jenis}:${t.penilai_id}`, lingkup: lingkupOrang.get(kunciOrang(t)) ?? [t.lingkup],

@@ -1,7 +1,7 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getBank, getPeriodeTerbuka, kunciPegawai, type BankPkg } from '@/lib/data/pkg'
 import { cakupDasar, povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
-import { bentukPenugasan, genderDariSapaan } from '@/lib/pkg/types'
+import { bentukKomponen, genderDariSapaan } from '@/lib/pkg/types'
 import type {
   BentukFormulir, FormDasarDef, IsianDasar, JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
 } from '@/lib/pkg/types'
@@ -152,9 +152,12 @@ export interface MuatanFormulir {
   sapaanKosong: boolean
   /** Sudut pandang atasan (mis. "Koordinator Ekstra") — judul formulir; kosong bila tidak berlaku. */
   pov: string[]
-  /** Bentuk formulir yang berlaku sekarang (peer: dasar; atasan internal: pilihannya). */
-  bentuk: BentukFormulir
-  /** Atasan internal boleh beralih antara form dasar dan pertanyaan rinci. */
+  /**
+   * Bentuk tiap komponen dinilai (KQ, PERILAKU, …) yang berlaku sekarang —
+   * peer: semua dasar; atasan internal & Kepala RQ: pilihannya per komponen.
+   */
+  pilihanKomponen: Record<string, BentukFormulir>
+  /** Atasan internal & Kepala RQ boleh memilih form dasar atau rinci di awal tiap komponen. */
   bisaPilihBentuk: boolean
   /** Definisi form dasar (kosong bila tidak berlaku bagi formulir ini). */
   formDasar: FormDasarDef[]
@@ -190,7 +193,8 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
   const pov = povPenilai(raporDef, peserta, tipe, lingkup)
   const lingkupDasar = cakupDasar(raporDef, peserta, tipe, lingkup)
   const formDasar = lingkupDasar ? periode.konfigurasi.form_dasar ?? [] : []
-  const bentuk: BentukFormulir = formDasar.length > 0 ? bentukPenugasan(penugasan[0]) : 'rinci'
+  const pilihanKomponen: Record<string, BentukFormulir> = Object.fromEntries(
+    formDasar.map(d => [d.komponen, bentukKomponen(penugasan[0], d.komponen)]))
 
   const ids = penugasan.map(p => p.id)
   const [j, r, d] = await Promise.all([
@@ -210,7 +214,7 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
 
   return {
     periode, bank, peserta, tipe, penugasan, bagian, refleksi, jawaban, jawabanRefleksi, pov,
-    bentuk, bisaPilihBentuk: tipe === 'KO' && formDasar.length > 0, formDasar, lingkupDasar, jawabanDasar, raporDasar,
+    pilihanKomponen, bisaPilihBentuk: (tipe === 'KO' || tipe === 'K') && formDasar.length > 0, formDasar, lingkupDasar, jawabanDasar, raporDasar,
     status: statusGabungan(penugasan), terbuka: jendelaTerbuka(periode, tipe),
     untukDiriSendiri: tipe === 'S',
     sapaanKosong: tipe === 'S' && !genderDariSapaan(peserta.sapaan),

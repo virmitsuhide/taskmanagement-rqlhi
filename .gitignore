@@ -45,3 +45,7 @@ next-env.d.ts
 # Data pribadi: daftar nama pegawai untuk skrip impor.
 # Logika impornya ikut repositori, datanya tidak — repositori ini publik.
 scripts/data/
+
+# Panduan data sistem PKG (data kinerja per orang — dibagikan manual, jangan di-commit)
+docs/pkg-*/final/Panduan-Data-Sistem-PKG-*.docx
+~$*

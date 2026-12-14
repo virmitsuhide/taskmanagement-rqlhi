@@ -122,7 +122,7 @@ export async function resetIsianPeriodeAction(periodeId: string, konfirmasiNama:
     if (r.error) return { error: r.error.message }
   }
   const sekarang = new Date().toISOString()
-  const p = await db.from('pkg_penugasan').update({ status: 'belum', dikirim_at: null, bentuk: null, updated_at: sekarang }).eq('periode_id', periodeId)
+  const p = await db.from('pkg_penugasan').update({ status: 'belum', dikirim_at: null, bentuk: null, bentuk_komponen: null, updated_at: sekarang }).eq('periode_id', periodeId)
   if (p.error) return { error: p.error.message }
   const k = await db.from('pkg_peserta').update({ catatan_kalibrasi: '', updated_at: sekarang }).eq('periode_id', periodeId)
   if (k.error) return { error: k.error.message }
