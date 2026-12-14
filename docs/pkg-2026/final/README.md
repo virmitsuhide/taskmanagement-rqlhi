@@ -122,6 +122,11 @@ semua guru (16/16 pertemuan, grid penuh). Kehadiran rapat (KS01) juga tidak, kar
 
 ## Komentar → rapor (13 Des 2026)
 
+**15 Des 2026 — komentar ditahan:** jawaban refleksi penilai (kelebihan, perlu diperbaiki, masukan, refleksi diri)
+TIDAK lagi tampil di rapor pegawai, juga tidak masuk foto rapor saat final. Atasan sering hanya satu orang per sudut
+pandang sehingga penulisnya mudah ditebak. Kepala RQ membacanya di kompilasi komentar, lalu menuliskannya sendiri
+sebagai narasi rapor (capaian & saran, target) — hanya narasi itu yang sampai ke pegawai.
+
 RF01 dipecah menjadi **RF01A Kelebihan**, **RF01B Perlu diperbaiki** (wajib) dan **RF01C Masukan**
 (opsional) untuk Kepala RQ, atasan, dan rekan; RF02 eksternal masuk kolom Masukan (`kategori` di refleksi).
 Halaman rapor Kepala RQ (`/pkg/rapor/[pesertaId]`) menampilkan kompilasinya (`lib/pkg/kompilasi.ts`) dan

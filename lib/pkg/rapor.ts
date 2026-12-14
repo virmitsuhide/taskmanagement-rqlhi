@@ -163,16 +163,11 @@ export function susunRapor(p: {
     }),
   }))
 
-  // Refleksi: rekan ditampilkan tanpa nama dan hanya bila cukup banyak.
-  const pertanyaan = new Map((cfg.refleksi ?? []).map(r => [r.kode, r.pertanyaan]))
+  // Komentar refleksi penilai TIDAK masuk rapor (keputusan Kepala RQ 15 Des 2026):
+  // atasan sering hanya satu orang sehingga penulisnya mudah ditebak. Kepala RQ
+  // membacanya di kompilasi komentar dan menuliskannya sendiri sebagai narasi.
+  // Field `refleksi` dipertahankan (kosong) agar foto rapor lama tetap terbaca.
   const refleksi: RaporRefleksi[] = []
-  for (const kode of [...new Set(p.refleksi.map(r => r.kode))].sort()) {
-    const jawaban = p.refleksi
-      .filter(r => r.kode === kode && r.teks.trim() && (r.tipe !== 'P' || peerTampil))
-      .sort((a, b) => URUT_TIPE.indexOf(a.tipe) - URUT_TIPE.indexOf(b.tipe))
-      .map(r => ({ dari: LABEL_TIPE[r.tipe], teks: r.teks.trim() }))
-    if (jawaban.length) refleksi.push({ kode, pertanyaan: pertanyaan.get(kode) ?? kode, jawaban })
-  }
 
   return {
     versi: VERSI_RAPOR,

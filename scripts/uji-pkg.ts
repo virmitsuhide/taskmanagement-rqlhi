@@ -430,7 +430,7 @@ cek('rapor: lampiran Guru Ekstra 10/12 bernama', r3.lampiran[0]?.nama === 'Guru 
 cek('rapor: butir memuat huruf rubrik', r3.rapor[0].subBlok.flatMap(s => s.butir).filter(b => b.skor !== null).every(b => b.huruf !== null))
 const r2 = rapor({ peer: 2 })
 cek('peer 2 orang → disembunyikan, nilai tetap', r2.rapor[0].perTipe.P === null && r2.akhir === r3.akhir)
-cek('refleksi rekan disembunyikan bila peer < 3', !r2.refleksi[0].jawaban.some(j => j.dari.includes('Rekan')))
+cek('komentar refleksi tidak masuk rapor pegawai (ditahan; tampil lewat narasi Kepala RQ)', r3.refleksi.length === 0 && r2.refleksi.length === 0)
 cek('rataTipe Kepala RQ = 93', dekat(rataTipe(r3, 'K'), 93))
 cek('kalibrasi: K 4 vs E 2 (selisih ≥ 25% poin) ditandai', tandaiKalibrasi(r3).some(t => t.kode.endsWith(':E')))
 cek('kalibrasi: K = S tidak ditandai', !tandaiKalibrasi(r3).some(t => t.kode.endsWith(':S')))

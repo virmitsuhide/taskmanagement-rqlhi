@@ -204,24 +204,8 @@ export function LembarRapor({ r, sementara, children }: {
         </section>
       )}
 
-      {r.refleksi.length > 0 && (
-        <section aria-label="Refleksi" className="space-y-4">
-          <h3 className="font-heading text-lg font-medium">Refleksi</h3>
-          {r.refleksi.map(f => (
-            <div key={f.kode} className="print:break-inside-avoid">
-              <p className="text-sm font-semibold">{f.pertanyaan}</p>
-              <ul className="mt-1 space-y-1.5">
-                {f.jawaban.map((j, n) => (
-                  <li key={n} className="rounded-lg bg-muted/40 px-3 py-2 text-sm">
-                    <span className="block text-xs font-semibold text-muted-foreground">{j.dari}</span>
-                    <span className="whitespace-pre-line leading-snug">{j.teks}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      )}
+      {/* Komentar mentah penilai sengaja tidak ditampilkan (juga dari foto rapor lama):
+          isinya sampai ke pegawai hanya lewat narasi Kepala RQ di atas. */}
 
       {children}
     </article>
