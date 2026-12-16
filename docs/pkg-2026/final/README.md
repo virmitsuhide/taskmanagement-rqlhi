@@ -81,6 +81,10 @@ Tiap atasan juga menjawab butir umum (karya, yayasan, perilaku, inisiatif, kerja
 dari amanah yang ia amati; formulirnya diberi judul sudut pandang. Semua guru Qur'an PKG 2026 pengampu gukar,
 jadi modul GK berlaku bagi keenamnya (Kualitas Mengajar = Qur'an + ekstra/dukungan + gukar ÷ 3).
 Peer Humas = Koord. SD, Koord. SMP, Koord. Ekstra; peer Sella & Nisa sebagai guru = 5 guru Qur'an lainnya.
+
+**Tampil di rapor (16 Des 2026):** nilai peer selalu dihitung, tetapi baru ditampilkan di rapor bila minimal 3 rekan
+sudah mengirim — atau **2 bila rekan yang ditugaskan memang hanya 2** (koordinator & manajemen). Satu rekan tidak
+pernah ditampilkan. Kode: `ambangPeer()` di `lib/pkg/kesiapan.ts`.
 Inisiatif dinilai seperti kerjasama & tanggung jawab: bobot penilainya mengikuti rapor jabatan (dikonfirmasi Kepala RQ).
 Excel ini sudah memuat semua penyesuaian (tab 1 bagian 6 "Bobot penilai per komponen" + catatan di tab pertanyaan).
 

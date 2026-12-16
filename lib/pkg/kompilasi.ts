@@ -10,7 +10,7 @@ import { LABEL_TIPE, type KategoriKomentar, type RefleksiDef, type TipePenilai }
  * Rekan tampil tanpa nama sebagai "Rekan 1", "Rekan 2", … — nomornya tetap
  * untuk orang yang sama di ketiga kolom, supaya terlihat siapa menulis apa
  * tanpa menyebut nama. Halaman ini hanya untuk Kepala RQ; lembar rapor yang
- * dibaca pegawai tetap memakai aturan MIN_PEER di susunRapor.
+ * dibaca pegawai tetap memakai ambang peer (ambangPeer) di susunRapor.
  */
 
 export interface KomentarTerkompilasi { dari: string; tipe: TipePenilai; teks: string }

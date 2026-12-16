@@ -1,5 +1,5 @@
 import { hitungPeserta, pesertaHitung, type BankHitung, type JawabanHitung } from './hitung'
-import { MIN_PEER } from './kesiapan'
+import { ambangPeer, MIN_PEER } from './kesiapan'
 import {
   LABEL_TIPE,
   type KategoriKomentar, type NarasiRapor, type PkgItem, type PkgKelompok, type PkgPenyesuaian, type PkgPeran, type PkgPeriode, type PkgPeserta, type TipePenilai,
@@ -78,7 +78,8 @@ export interface RaporPkg {
   akhir: number
   predikat: { huruf: string; sebutan: string } | null
   lengkap: boolean
-  peer: { terkirim: number; tampil: boolean }
+  /** minimal: peer yang dibutuhkan agar tampil (tidak ada di foto lama = MIN_PEER). */
+  peer: { terkirim: number; tampil: boolean; minimal?: number }
   refleksi: RaporRefleksi[]
   /** Narasi Kepala RQ dari kompilasi komentar; kosong = belum ditulis. */
   narasi?: NarasiRapor
@@ -116,10 +117,13 @@ export function susunRapor(p: {
   refleksi: JawabanRefleksiRapor[]
   /** Peer berbeda yang penugasannya sudah terkirim. */
   peerTerkirim: number
+  /** Peer berbeda yang ditugaskan (semua status); tidak diisi = dianggap cukup banyak (minimal MIN_PEER). */
+  peerDitugaskan?: number
 }): RaporPkg {
   const cfg = p.periode.konfigurasi
   const defPenyesuaian = new Map((cfg.penyesuaian ?? []).map(d => [d.kode, d]))
-  const peerTampil = p.peerTerkirim >= MIN_PEER
+  const minimalPeer = p.peerDitugaskan === undefined ? MIN_PEER : ambangPeer(p.peerDitugaskan)
+  const peerTampil = p.peerTerkirim >= minimalPeer
   const namaPeran = new Map(p.peran.map(r => [r.kode, r.nama]))
   const namaModul = (k: string) => cfg.modul_guru?.[k] ?? namaPeran.get(k) ?? k
   const namaKelompok = new Map(p.kelompok.map(k => [k.kode, k]))
@@ -188,7 +192,7 @@ export function susunRapor(p: {
     akhir: hasil.akhir,
     predikat: hasil.predikat ? { huruf: hasil.predikat.huruf, sebutan: hasil.predikat.sebutan } : null,
     lengkap: hasil.lengkap,
-    peer: { terkirim: p.peerTerkirim, tampil: peerTampil },
+    peer: { terkirim: p.peerTerkirim, tampil: peerTampil, minimal: minimalPeer },
     refleksi,
     narasi: bersihkanNarasi(p.peserta.narasi_rapor),
   }

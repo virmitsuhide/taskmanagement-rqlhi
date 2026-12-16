@@ -115,6 +115,7 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
 
   return peserta.map(p => {
     const peer = new Set(terkirim.filter(t => t.peserta_id === p.id && t.tipe === 'P').map(t => `${t.penilai_jenis}:${t.penilai_id}`))
+    const peerDitugaskan = new Set(penugasan.filter(t => t.peserta_id === p.id && t.tipe === 'P').map(t => `${t.penilai_jenis}:${t.penilai_id}`)).size
     const kepala: Record<string, number | null> = {}
     for (const r of inputKepala.filter(x => x.peserta_id === p.id)) {
       const item = itemById.get(r.item_id)
@@ -127,7 +128,7 @@ export async function hitungSemuaRapor(periode: PkgPeriode): Promise<HasilPesert
         periode, peserta: p, kelompok: bank.kelompok, items: bank.items, peran: bank.peran,
         jawaban: jawabanPer.get(p.id) ?? [], inputKepala: kepala,
         penyesuaian: penyesuaian.filter(x => x.peserta_id === p.id),
-        refleksi: refleksiPer.get(p.id) ?? [], peerTerkirim: peer.size,
+        refleksi: refleksiPer.get(p.id) ?? [], peerTerkirim: peer.size, peerDitugaskan,
       }),
     }
   })

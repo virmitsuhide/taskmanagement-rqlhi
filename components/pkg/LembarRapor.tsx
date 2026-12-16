@@ -116,7 +116,7 @@ export function LembarRapor({ r, sementara, children }: {
             </h3>
             <p className="text-xs text-muted-foreground">
               Tiap penilai menghasilkan nilai 0–100 (isiannya + komponen bersama: disiplin, spiritual, tahsin, tahfidz).
-              {!r.peer.tampil && ` Penilaian rekan tidak ditampilkan karena baru ${r.peer.terkirim} orang (minimal ${MIN_PEER}); tetap ikut dihitung.`}
+              {!r.peer.tampil && ` Penilaian rekan tidak ditampilkan karena baru ${r.peer.terkirim} orang (minimal ${r.peer.minimal ?? MIN_PEER}); tetap ikut dihitung.`}
             </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[34rem] text-sm">

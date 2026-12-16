@@ -22,6 +22,14 @@ export interface Kesiapan {
 
 /** Peer di bawah ini → hasil peer tidak ditampilkan di rapor (SOP: agregat tanpa nama, min. 3). Tetap dihitung. */
 export const MIN_PEER = 3
+/** Batas terendah: pegawai yang rekannya memang hanya 2 (koordinator, manajemen — keputusan 16 Des 2026). */
+export const MIN_PEER_KECIL = 2
+
+/**
+ * Peer minimal agar nilai rekan tampil di rapor seorang pegawai: 3, atau 2 bila
+ * rekan yang DITUGASKAN memang hanya 2. Satu rekan tidak pernah ditampilkan.
+ */
+export const ambangPeer = (ditugaskan: number): number => Math.max(MIN_PEER_KECIL, Math.min(MIN_PEER, ditugaskan))
 
 /** Lingkup yang berlaku bagi satu peserta: tiap rapor + tiap modul lampiran. */
 export function lingkupPeserta(p: Pick<PkgPeserta, 'rapor' | 'lampiran'>): string[] {
@@ -72,7 +80,7 @@ export function periksaKesiapan(p: {
       if (def.bobot.E > 0 && ada('E').length === 0) masalah.push(`Penilai eksternal (${def.penilai_E ?? 'E'}) untuk rapor ${nama} belum ditetapkan.`)
       const peer = ada('P').length
       if (peer === 0) peringatan.push(`Rapor ${nama}: belum ada peer. Penilaian rekan akan kosong.`)
-      else if (peer < MIN_PEER) peringatan.push(`Rapor ${nama}: peer ${peer} orang — tetap dihitung, tetapi tidak ditampilkan di rapor (minimal ${MIN_PEER}).`)
+      else if (peer < ambangPeer(peer)) peringatan.push(`Rapor ${nama}: peer ${peer} orang — tetap dihitung, tetapi tidak ditampilkan di rapor (minimal ${MIN_PEER_KECIL}).`)
     }
 
     if (ph.rapor.includes(RAPOR_GURU)) {

@@ -7,7 +7,7 @@ import { AlertTriangle, Check } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { simpanKoAction, simpanPeerAction } from '@/app/actions/pkg'
 import type { Pegawai } from '@/lib/data/pkg'
-import { MIN_PEER, type Kesiapan } from '@/lib/pkg/kesiapan'
+import { ambangPeer, MIN_PEER_KECIL, type Kesiapan } from '@/lib/pkg/kesiapan'
 import { RAPOR_GURU, type JenisPegawai, type PkgPenugasan, type PkgPeran, type PkgPeserta, type RaporDef } from '@/lib/pkg/types'
 
 const SELECT = 'h-9 w-full min-w-0 rounded-md border bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60'
@@ -150,8 +150,11 @@ export function KelolaPenugasan({ terkunci, peserta, penugasan, peran, rapor, pe
                             </div>
                           )
                         })}
-                        {peer.length > 0 && peer.length < MIN_PEER && (
-                          <p className="text-xs text-muted-foreground">Di bawah {MIN_PEER} peer: tetap dihitung, rinciannya tidak ditampilkan di rapor.</p>
+                        {peer.length > 0 && peer.length < ambangPeer(peer.length) && (
+                          <p className="text-xs text-muted-foreground">Di bawah {MIN_PEER_KECIL} peer: tetap dihitung, rinciannya tidak ditampilkan di rapor.</p>
+                        )}
+                        {peer.length === MIN_PEER_KECIL && (
+                          <p className="text-xs text-muted-foreground">2 peer: nilai rekan tampil di rapor bila keduanya sudah mengirim.</p>
                         )}
                       </div>
                     </div>

@@ -14,7 +14,7 @@ import {
   type BankHitung, type JawabanHitung, type PesertaHitung,
 } from '../lib/pkg/hitung'
 import { usulanDS01, usulanTH01 } from '../lib/pkg/usulan'
-import { butirInputPeserta, periksaKesiapan } from '../lib/pkg/kesiapan'
+import { ambangPeer, butirInputPeserta, periksaKesiapan } from '../lib/pkg/kesiapan'
 import { labelMenuPkg } from '../lib/pkg/menu'
 import { bankHitung, rataTipe, susunRapor, tandaiKalibrasi } from '../lib/pkg/rapor'
 import { kompilasiKomentar } from '../lib/pkg/kompilasi'
@@ -417,11 +417,11 @@ const konfigurasi = { rapor: raporDef, komponen, predikat: json.predikat, penyes
 const periodeRapor = { nama: 'PKG 2026', tahun: 2026, mulai: '2026-01-01', selesai: '2026-12-31', konfigurasi }
 cek('bankHitung dari konfigurasi periode', bankHitung(periodeRapor, kelompok, items).rapor.length === 7)
 const pesSdm = mk({ rapor: ['SM'], porsi_mengajar: {}, lampiran: ['GE'] })
-const rapor = (o: { peer?: number; jawaban?: JawabanHitung[] } = {}) => susunRapor({
+const rapor = (o: { peer?: number; ditugaskan?: number; jawaban?: JawabanHitung[] } = {}) => susunRapor({
   periode: periodeRapor, peserta: pesSdm, kelompok, items, peran,
   jawaban: o.jawaban ?? [...jawabSdm, ...jawabGe], inputKepala: inputKepala(sdm, 'SM', 3, 4, 2),
   penyesuaian: [{ id: 'z', periode_id: 'x', peserta_id: 'p1', kode: 'PH_UNIT', jumlah: 1, catatan: '' }],
-  refleksi: [{ kode: 'RF01', tipe: 'P', teks: 'Rajin' }, { kode: 'RF01', tipe: 'K', teks: 'Tepat waktu' }], peerTerkirim: o.peer ?? 3,
+  refleksi: [{ kode: 'RF01', tipe: 'P', teks: 'Rajin' }, { kode: 'RF01', tipe: 'K', teks: 'Tepat waktu' }], peerTerkirim: o.peer ?? 3, peerDitugaskan: o.ditugaskan,
 })
 const r3 = rapor()
 cek('rapor: 84 + penghargaan 10 = 94 → A-', r3.akhir === 94 && r3.predikat?.huruf === 'A-', `${r3.akhir} ${r3.predikat?.huruf}`)
@@ -430,6 +430,11 @@ cek('rapor: lampiran Guru Ekstra 10/12 bernama', r3.lampiran[0]?.nama === 'Guru 
 cek('rapor: butir memuat huruf rubrik', r3.rapor[0].subBlok.flatMap(s => s.butir).filter(b => b.skor !== null).every(b => b.huruf !== null))
 const r2 = rapor({ peer: 2 })
 cek('peer 2 orang → disembunyikan, nilai tetap', r2.rapor[0].perTipe.P === null && r2.akhir === r3.akhir)
+cek('ambang peer: 1→2, 2→2, 3→3, 5→3', [1, 2, 3, 5].map(ambangPeer).join() === '2,2,3,3')
+cek('rekan hanya 2 & keduanya kirim → peer tampil', rapor({ peer: 2, ditugaskan: 2 }).rapor[0].perTipe.P !== null && rapor({ peer: 2, ditugaskan: 2 }).peer.minimal === 2)
+cek('rekan hanya 2, baru 1 kirim → disembunyikan', rapor({ peer: 1, ditugaskan: 2 }).rapor[0].perTipe.P === null)
+cek('rekan 4, baru 2 kirim → tetap disembunyikan (minimal 3)', rapor({ peer: 2, ditugaskan: 4 }).rapor[0].perTipe.P === null)
+cek('rekan ditugaskan 1 → tidak pernah tampil', rapor({ peer: 1, ditugaskan: 1 }).rapor[0].perTipe.P === null)
 cek('komentar refleksi tidak masuk rapor pegawai (ditahan; tampil lewat narasi Kepala RQ)', r3.refleksi.length === 0 && r2.refleksi.length === 0)
 cek('rataTipe Kepala RQ = 93', dekat(rataTipe(r3, 'K'), 93))
 cek('kalibrasi: K 4 vs E 2 (selisih ≥ 25% poin) ditandai', tandaiKalibrasi(r3).some(t => t.kode.endsWith(':E')))
