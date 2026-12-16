@@ -6,7 +6,7 @@ import { getSession } from '@/lib/auth/session'
 import { getTeacherSession } from '@/lib/auth/teacher-session'
 import { getEmployeeSession } from '@/lib/auth/employee-session'
 import { identitasDari, muatFormulir, PREFIX_PORTAL, type Identitas, type Portal } from '@/lib/data/pkg-saya'
-import { bagianBerlaku, bolehTidakMengamati, kekuranganDasar, kekuranganFormulir, lingkupButir, nilaiDasarSah, type IsianJawaban } from '@/lib/pkg/formulir'
+import { bagianBerlaku, bolehTidakMengamati, lingkupButir, nilaiDasarSah, pesanKekurangan, type IsianJawaban } from '@/lib/pkg/formulir'
 import { TIPE_PENILAI, type BentukFormulir, type IsianDasar, type TipePenilai } from '@/lib/pkg/types'
 
 /**
@@ -107,20 +107,11 @@ export async function simpanFormulirAction(i: InputFormulir): Promise<Hasil> {
   // secara utuh — draf setengah jadi tak boleh menggantikan jawaban yang sudah sah.
   const kirim = i.kirim || m.status === 'terkirim'
   if (kirim) {
-    const kd = kekuranganDasar(defAktif, gabungDasar, i.tipe)
-    const kurangDasar = kd.filter(k => k.sebab === 'belum').length
-    const kurangKomentar = kd.length - kurangDasar
-    const kurang = kekuranganFormulir({ bagian, jawaban: gabung, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi })
-    const alasan = kurang.filter(k => k.sebab === 'alasan').length
-    const belum = kurang.length - alasan
-    if (kd.length + kurang.length > 0) {
-      return { error: `Belum bisa dikirim: ${[
-        kurangDasar && `${kurangDasar} komponen form dasar belum diberi nilai`,
-        kurangKomentar && `${kurangKomentar} nilai tinggi/rendah belum diberi komentar`,
-        belum && `${belum} butir/refleksi belum dijawab`,
-        alasan && `${alasan} jawaban A/D/E belum beralasan`,
-      ].filter(Boolean).join(', ')}.` }
-    }
+    const kurang = pesanKekurangan({
+      bagian, jawaban: gabung, refleksi: m.refleksi, jawabanRefleksi: gabungRefleksi,
+      formDasar: defAktif, jawabanDasar: gabungDasar, tipe: i.tipe,
+    })
+    if (kurang) return { error: `Belum bisa dikirim: ${kurang}.` }
   }
 
   const db = createServerClient()

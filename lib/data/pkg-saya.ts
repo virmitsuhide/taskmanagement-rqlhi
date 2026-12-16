@@ -1,6 +1,6 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getBank, getPeriodeTerbuka, kunciPegawai, type BankPkg } from '@/lib/data/pkg'
-import { cakupDasar, povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
+import { bagianBerlaku, cakupDasar, pesanKekurangan, povPenilai, refleksiBerlaku, susunFormulir, type BagianFormulir, type IsianJawaban, type RefleksiBerlaku } from '@/lib/pkg/formulir'
 import { bentukKomponen, genderDariSapaan } from '@/lib/pkg/types'
 import type {
   BentukFormulir, FormDasarDef, IsianDasar, JenisPegawai, PkgPenugasan, PkgPeriode, PkgPersetujuan, PkgPeserta, StatusPenugasan, TipePenilai,
@@ -219,6 +219,37 @@ export async function muatFormulir(identitas: Identitas, pesertaId: string, tipe
     untukDiriSendiri: tipe === 'S',
     sapaanKosong: tipe === 'S' && !genderDariSapaan(peserta.sapaan),
   }
+}
+
+/**
+ * Yang masih kurang dari isian TERSIMPAN sebuah formulir — aturan yang sama
+ * dengan tombol Kirim (pesanKekurangan), memakai bentuk per komponen yang
+ * tersimpan. null = lengkap, siap dikirim apa adanya.
+ */
+export function kekuranganTersimpan(m: MuatanFormulir): string | null {
+  return pesanKekurangan({
+    bagian: bagianBerlaku(m.bagian, m.pilihanKomponen, m.peserta.lampiran ?? []),
+    jawaban: m.jawaban, refleksi: m.refleksi, jawabanRefleksi: m.jawabanRefleksi,
+    formDasar: m.formDasar.filter(d => m.pilihanKomponen[d.komponen] === 'dasar'),
+    jawabanDasar: m.jawabanDasar, tipe: m.tipe,
+  })
+}
+
+/**
+ * Kelengkapan tiap tugas berstatus draf yang masih terbuka — untuk tombol
+ * Kirim langsung di daftar tugas. Kunci = "pesertaId|tipe"; nilai = null bila
+ * lengkap, atau kalimat kekurangannya. Formulir yang gagal dimuat dilewati.
+ */
+export async function kelengkapanDraf(identitas: Identitas, tugas: Tugas[]): Promise<Map<string, string | null>> {
+  const draf = tugas.filter(t => t.terbuka && t.status === 'draf')
+  const hasil = await Promise.all(draf.map(async t => {
+    try {
+      const m = await muatFormulir(identitas, t.peserta.id, t.tipe)
+      if (!m || m.sapaanKosong) return null
+      return [`${t.peserta.id}|${t.tipe}`, kekuranganTersimpan(m)] as const
+    } catch { return null }
+  }))
+  return new Map(hasil.filter(x => x !== null))
 }
 
 // ── Rapor saya (sesudah final) ───────────────────────────────────

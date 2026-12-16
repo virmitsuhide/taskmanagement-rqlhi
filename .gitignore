@@ -48,4 +48,5 @@ scripts/data/
 
 # Panduan data sistem PKG (data kinerja per orang — dibagikan manual, jangan di-commit)
 docs/pkg-*/final/Panduan-Data-Sistem-PKG-*.docx
+docs/pkg-*/final/Perbandingan-Self-vs-Sistem-PKG-*.docx
 ~$*

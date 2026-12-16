@@ -306,3 +306,33 @@ export function kekuranganDasar(
   }
   return kurang
 }
+
+/**
+ * Ringkasan yang masih kurang sebelum sebuah formulir boleh dikirim — satu
+ * kalimat siap tampil, atau null bila sudah lengkap. Dipakai tombol Kirim di
+ * formulir (simpanFormulirAction) dan di daftar tugas, jadi aturan "lengkap"
+ * hanya ada di satu tempat.
+ */
+export function pesanKekurangan(p: {
+  bagian: BagianFormulir[]
+  jawaban: Record<string, IsianJawaban | undefined>
+  refleksi: RefleksiBerlaku[]
+  jawabanRefleksi: Record<string, string | undefined>
+  formDasar: FormDasarDef[]
+  jawabanDasar: Record<string, IsianDasar | undefined>
+  tipe: TipePenilai
+}): string | null {
+  const kd = kekuranganDasar(p.formDasar, p.jawabanDasar, p.tipe)
+  const kurangDasar = kd.filter(k => k.sebab === 'belum').length
+  const kurangKomentar = kd.length - kurangDasar
+  const kurang = kekuranganFormulir(p)
+  const alasan = kurang.filter(k => k.sebab === 'alasan').length
+  const belum = kurang.length - alasan
+  if (kd.length + kurang.length === 0) return null
+  return [
+    kurangDasar && `${kurangDasar} komponen form dasar belum diberi nilai`,
+    kurangKomentar && `${kurangKomentar} nilai tinggi/rendah belum diberi komentar`,
+    belum && `${belum} butir/refleksi belum dijawab`,
+    alasan && `${alasan} jawaban A/D/E belum beralasan`,
+  ].filter(Boolean).join(', ')
+}

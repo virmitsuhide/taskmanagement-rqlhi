@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { Check, ChevronRight } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { FormulirPenilaian } from '@/components/pkg/FormulirPenilaian'
-import { getRaporSaya, getTugasSaya, muatFormulir, type Identitas, type Tugas } from '@/lib/data/pkg-saya'
+import { getRaporSaya, getTugasSaya, kelengkapanDraf, muatFormulir, type Identitas, type Portal, type Tugas } from '@/lib/data/pkg-saya'
+import { KirimDariDaftar } from '@/components/pkg/KirimDariDaftar'
 import { getRaporPeserta } from '@/lib/data/pkg-hasil'
 import { LembarRapor } from '@/components/pkg/LembarRapor'
 import { AksiPegawai } from '@/components/pkg/AksiPersetujuan'
@@ -27,18 +28,30 @@ const JUDUL_KELOMPOK: Record<TipePenilai, { judul: string; ket: string }> = {
 const LABEL_STATUS = { belum: 'Belum diisi', draf: 'Draf', terkirim: 'Terkirim' } as const
 const NADA_STATUS = { belum: 'outline', draf: 'warning', terkirim: 'success' } as const
 
-function BarisTugas({ t, basePath }: { t: Tugas; basePath: string }) {
+/**
+ * Satu baris tugas. Draf yang sudah lengkap mendapat tombol Kirim langsung;
+ * draf yang belum lengkap menyebut apa yang kurang. `kurang` undefined =
+ * kelengkapannya tidak dihitung (bukan draf, atau gagal dimuat).
+ */
+function BarisTugas({ t, basePath, portal, kurang }: { t: Tugas; basePath: string; portal: Portal; kurang?: string | null }) {
+  const nama = t.tipe === 'S' ? 'Diri sendiri' : t.peserta.nama
+  const siap = t.status === 'draf' && kurang === null
   return (
-    <li>
+    <li className="flex items-center gap-2 pr-3 transition-colors hover:bg-muted/50">
       <Link href={`${basePath}/${t.peserta.id}/${t.tipe}`}
-        className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50">
+        className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4">
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{t.tipe === 'S' ? 'Diri sendiri' : t.peserta.nama}</span>
-          <span className="block text-xs text-muted-foreground">{t.penugasan.length > 1 ? `${t.penugasan.length} lingkup penilaian` : '1 lingkup penilaian'}</span>
+          <span className="block truncate text-sm font-semibold">{nama}</span>
+          <span className="block text-xs text-muted-foreground">
+            {siap ? 'Semua butir sudah terisi — tinggal dikirim.'
+              : kurang ? `Belum lengkap: ${kurang}.`
+              : t.penugasan.length > 1 ? `${t.penugasan.length} lingkup penilaian` : '1 lingkup penilaian'}
+          </span>
         </span>
         <Badge variant={NADA_STATUS[t.status]}>{t.status === 'terkirim' && <Check />}{LABEL_STATUS[t.status]}</Badge>
-        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        {!siap && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
       </Link>
+      {siap && <KirimDariDaftar portal={portal} pesertaId={t.peserta.id} tipe={t.tipe} nama={nama} />}
     </li>
   )
 }
@@ -60,6 +73,7 @@ export async function DaftarTugasPkg({ identitas, basePath }: { identitas: Ident
     )
   }
   const { periode, tugas } = hasil
+  const kelengkapan = await kelengkapanDraf(identitas, tugas)
   const menunggu = tugas.filter(t => t.terbuka && t.status !== 'terkirim').length
 
   return (
@@ -88,7 +102,7 @@ export async function DaftarTugasPkg({ identitas, basePath }: { identitas: Ident
               <p className="text-xs text-muted-foreground">{ket}</p>
             </div>
             <ul className="divide-y overflow-hidden rounded-2xl border bg-card">
-              {baris.map(t => <BarisTugas key={`${t.peserta.id}${t.tipe}`} t={t} basePath={basePath} />)}
+              {baris.map(t => <BarisTugas key={`${t.peserta.id}${t.tipe}`} t={t} basePath={basePath} portal={identitas.portal} kurang={kelengkapan.get(`${t.peserta.id}|${t.tipe}`)} />)}
             </ul>
           </section>
         )
