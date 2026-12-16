@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useState } from 'react'
-import { useAgendaItems } from '@/hooks/useMeetings'
+import { useActionState, useCallback, useState } from 'react'
+import { useAgendaItems, type AgendaItemDraft } from '@/hooks/useMeetings'
+import { TawaranDraf, useDraf } from '@/components/formulir/useDraf'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -42,6 +43,26 @@ function FieldGroup({ title, children }: { title: string; children: React.ReactN
   )
 }
 
+/** Isian Detail Rapat. Dikendalikan state (bukan defaultValue) supaya ikut
+ *  tersimpan di draf dan tidak dikosongkan React saat server menolak simpanan. */
+interface DetailRapat {
+  subject: string
+  date: string
+  location: string
+  start_time: string
+  end_time: string
+  mc: string
+  notulis: string
+  participants: string
+  peserta_izin: string
+}
+
+interface DrafRapat {
+  jenis: MeetingType
+  detail: DetailRapat
+  items: AgendaItemDraft[]
+}
+
 interface Props {
   allowedTypes: MeetingType[]
   action: (prev: unknown, formData: FormData) => Promise<{ error?: string } | undefined>
@@ -55,7 +76,7 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
   // Manajemen & rapat Koor — daftar kategori ikut berubah saat jenisnya diganti.
   const [jenis, setJenis] = useState<MeetingType>(defaultValues?.type ?? allowedTypes[0])
   const tagBoleh = tagNotulenUntuk(jenis)
-  const { items, add, remove, update } = useAgendaItems(
+  const { items, add, remove, update, ganti } = useAgendaItems(
     defaultValues?.agenda_items?.map(a => ({
       id: a.id,
       tag: a.tag,
@@ -64,9 +85,46 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
       butuh_biaya: a.butuh_biaya ?? false,
     }))
   )
+  const [detail, setDetail] = useState<DetailRapat>(() => ({
+    subject: defaultValues?.subject ?? '',
+    date: defaultValues?.date ?? '',
+    location: defaultValues?.location ?? '',
+    start_time: defaultValues?.start_time ?? '',
+    end_time: defaultValues?.end_time ?? '',
+    mc: defaultValues?.mc ?? '',
+    notulis: defaultValues?.notulis ?? '',
+    participants: defaultValues?.participants?.join('\n') ?? '',
+    peserta_izin: defaultValues?.peserta_izin?.join('\n') ?? '',
+  }))
+  const isi = (k: keyof DetailRapat) => ({
+    value: detail[k],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const v = e.target.value
+      setDetail(d => ({ ...d, [k]: v }))
+    },
+  })
+
+  // Draf di perangkat: rapat baru punya satu draf, rapat yang disunting punya
+  // draf sendiri per id. "Kosong" = belum ada yang berbeda dari isian awal, jadi
+  // membuka halaman sunting lalu menutupnya tidak meninggalkan draf.
+  const [awal] = useState(() => JSON.stringify({ jenis, detail, items }))
+  const drafKosong = useCallback((d: DrafRapat) => JSON.stringify(d) === awal, [awal])
+  const draf = useDraf<DrafRapat>(
+    defaultValues?.id ? `rapat:${defaultValues.id}` : 'rapat:baru',
+    { jenis, detail, items },
+    { kosong: drafKosong, galat: state?.error },
+  )
+  function pulihkanDraf() {
+    const d = draf.pulihkan()
+    if (!d) return
+    if (allowedTypes.includes(d.jenis)) setJenis(d.jenis)
+    setDetail(d.detail)
+    ganti(d.items)
+  }
 
   return (
-    <form action={formAction} className="space-y-5">
+    <form action={formAction} onSubmit={draf.tandaiTerkirim} className="space-y-5">
+      {draf.draf && <TawaranDraf waktu={draf.draf.waktu} onPulihkan={pulihkanDraf} onBuang={draf.buang} />}
       {defaultValues?.id && (
         <input type="hidden" name="meeting_id" value={defaultValues.id} />
       )}
@@ -127,7 +185,7 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
 
             <div className="space-y-1.5">
               <Label htmlFor="subject">Subjek / Topik</Label>
-              <Input id="subject" name="subject" defaultValue={defaultValues?.subject} required placeholder="Rapat bulanan divisi..." />
+              <Input id="subject" name="subject" {...isi('subject')} required placeholder="Rapat bulanan divisi..." />
             </div>
           </FieldGroup>
 
@@ -135,19 +193,19 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="date">Tanggal</Label>
-                <Input id="date" name="date" type="date" defaultValue={defaultValues?.date} required />
+                <Input id="date" name="date" type="date" {...isi('date')} required />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="location">Tempat</Label>
-                <Input id="location" name="location" defaultValue={defaultValues?.location ?? ''} placeholder="Ruang rapat..." />
+                <Input id="location" name="location" {...isi('location')} placeholder="Ruang rapat..." />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="start_time">Jam Mulai</Label>
-                <Input id="start_time" name="start_time" type="time" defaultValue={defaultValues?.start_time ?? ''} />
+                <Input id="start_time" name="start_time" type="time" {...isi('start_time')} />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="end_time">Jam Selesai</Label>
-                <Input id="end_time" name="end_time" type="time" defaultValue={defaultValues?.end_time ?? ''} />
+                <Input id="end_time" name="end_time" type="time" {...isi('end_time')} />
               </div>
             </div>
           </FieldGroup>
@@ -156,11 +214,11 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="mc">MC</Label>
-                <Input id="mc" name="mc" defaultValue={defaultValues?.mc ?? ''} placeholder="Nama pembawa acara..." />
+                <Input id="mc" name="mc" {...isi('mc')} placeholder="Nama pembawa acara..." />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="notulis">Notulis</Label>
-                <Input id="notulis" name="notulis" defaultValue={defaultValues?.notulis ?? ''} placeholder="Nama pencatat..." />
+                <Input id="notulis" name="notulis" {...isi('notulis')} placeholder="Nama pencatat..." />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -170,7 +228,7 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
                   id="participants"
                   name="participants"
                   rows={4}
-                  defaultValue={defaultValues?.participants?.join('\n') ?? ''}
+                  {...isi('participants')}
                   placeholder="Nama peserta&#10;Nama peserta lain..."
                 />
                 <p className="text-xs text-muted-foreground">Tulis satu nama per baris.</p>
@@ -181,7 +239,7 @@ export function MeetingForm({ allowedTypes, action, defaultValues, submitLabel =
                   id="peserta_izin"
                   name="peserta_izin"
                   rows={4}
-                  defaultValue={defaultValues?.peserta_izin?.join('\n') ?? ''}
+                  {...isi('peserta_izin')}
                   placeholder="Nama yang izin (opsional)"
                 />
                 <p className="text-xs text-muted-foreground">Yang berhalangan hadir. Satu nama per baris.</p>

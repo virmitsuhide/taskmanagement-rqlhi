@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-interface AgendaItemDraft {
+export interface AgendaItemDraft {
   /** Id baris yang sudah tersimpan — dikirim balik supaya status Papan Rapat tidak hilang saat disunting. */
   id?: string
   tag: string
@@ -26,5 +26,9 @@ export function useAgendaItems(initial: AgendaItemDraft[] = []) {
   const update = <K extends keyof AgendaItemDraft>(index: number, field: K, value: AgendaItemDraft[K]) =>
     setItems(prev => prev.map((item, i) => i === index ? { ...item, [field]: value } : item))
 
-  return { items, add, remove, update }
+  /** Ganti seluruh daftar — dipakai saat memulihkan draf. */
+  const ganti = (baru: AgendaItemDraft[]) =>
+    setItems(baru.length > 0 ? baru : [{ tag: 'informasi', discussion: '', follow_up: '' }])
+
+  return { items, add, remove, update, ganti }
 }
