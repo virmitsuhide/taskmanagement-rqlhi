@@ -467,7 +467,7 @@ export default async function AnalitikHalaqohDetailPage({ params, searchParams }
             </div>
 
             <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
-              Laju = halaman tahsin lulus (unik, bukan drill) dan halaman ziyadah, hanya setoran halaqoh sekolah. Pembanding grafik = rata-rata
+              Laju tahsin = halaman lulus (unik, bukan drill) atau majunya posisi halaman dari akhir bulan lalu, mana yang lebih besar; laju tahfidz = halaman ziyadah. Hanya setoran halaqoh sekolah. Pembanding grafik = rata-rata
               halaqoh {det.program ? programLabel(jenjang, det.program) : 'reguler'} di {UNIT_LABELS[jenjang]}. Target = target tahfidz per hari ini.
               Kehadiran dari presensi harian {labelBulan}. “Terakhir setor” mencari setoran apa pun dalam {jumlahBulan} bulan terakhir.
             </p>

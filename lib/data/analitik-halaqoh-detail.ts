@@ -1,6 +1,8 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { tanggalWIB } from '@/lib/rq/ujian'
 import { jalurSetoran } from '@/lib/rq/jalur'
+import { pembacaPosisiTahsin, type LevelLaju, type PromosiLaju } from '@/lib/rq/laju-tahsin'
+import { shiftPeriod } from '@/lib/finance/period'
 import { halamanRentang } from '@/lib/rq/murojaah'
 import { getPetaHalaman } from '@/lib/data/target-tahfidz'
 import { URUTAN_TAHSIN, kolomTahsin } from '@/lib/data/capaian-kelas'
@@ -103,7 +105,11 @@ export interface SiswaDetail {
   tahap: string | null
   /** Teks posisi kini, mis. 'Jilid 3 · hal. 12' atau "Al-Qur'an · hal. 40". */
   posisi: string | null
-  /** Halaman tahsin lulus bulan terpilih (jalur sekolah, unik, bukan drill). */
+  /**
+   * Laju tahsin bulan terpilih: halaman lulus tercatat (jalur sekolah, unik,
+   * bukan drill) atau selisih posisi awal → akhir bulan, mana yang lebih
+   * besar — rumus yang sama dengan Analitik Halaqoh (lib/rq/laju-tahsin.ts).
+   */
   tahsinBulan: number
   /** Halaman mushaf ziyadah bulan terpilih (jalur sekolah). */
   tahfidzBulan: number
@@ -195,7 +201,7 @@ export async function getDetailHalaqoh(id: string, opsi: {
     supabase.from('halaqoh_sessions').select('day_of_week, start_time, end_time').eq('halaqoh_id', id).order('day_of_week'),
     supabase.from('halaqoh_teachers').select('role, teacher:teachers(full_name)').eq('halaqoh_id', id),
     supabase.from('tahsin_methods').select('id, name'),
-    supabase.from('jilid_levels').select('id, label, is_quran, is_terminal'),
+    supabase.from('jilid_levels').select('id, label, is_quran, is_terminal, method_id, order_num, total_pages'),
   ])
 
   const semuaSiswa = (siswaRes.data ?? []) as BarisSiswa[]
@@ -208,13 +214,17 @@ export async function getDetailHalaqoh(id: string, opsi: {
   const awalBulan = `${opsi.bulan}-01`
   const akhirBulan = akhirBulanDari(opsi.bulan)
   const sampai = akhirBulan < hariIni ? akhirBulan : hariIni
+  // Laju tahsin butuh posisi akhir bulan sebelumnya: log tahsin & kenaikan
+  // jilid diambil sejak awal bulan lalu bila rentangnya lebih pendek.
+  const awalBulanLalu = `${shiftPeriod(opsi.bulan, -1)}-01`
+  const dariTahsin = opsi.dari < awalBulanLalu ? opsi.dari : awalBulanLalu
 
-  const [logTahsin, logTahfidz, absen, drillJuz, ujian, peta] = ids.length === 0
-    ? [[], [], [], [], [], null] as [LogTahsin[], LogTahfidz[], { student_id: string; tanggal: string; status: string }[], never[], never[], null]
+  const [logTahsin, logTahfidz, absen, drillJuz, ujian, peta, promosiJilid] = ids.length === 0
+    ? [[], [], [], [], [], null, []] as [LogTahsin[], LogTahfidz[], { student_id: string; tanggal: string; status: string }[], never[], never[], null, PromosiLaju[]]
     : await Promise.all([
       // '*' supaya penanda jalur ikut bila kolomnya ada (sama dengan analitik-halaqoh).
       ambilPotong<LogTahsin>(ids, p => supabase.from('tahsin_logs').select('*')
-        .in('student_id', p).gte('setoran_date', opsi.dari).lte('setoran_date', sampai).order('id')),
+        .in('student_id', p).gte('setoran_date', dariTahsin).lte('setoran_date', sampai).order('id')),
       ambilPotong<LogTahfidz>(ids, p => supabase.from('tahfidz_logs').select('*')
         .in('student_id', p).gte('setoran_date', opsi.dari).lte('setoran_date', sampai).order('id')),
       ambilPotong<{ student_id: string; tanggal: string; status: string }>(ids, p => supabase.from('absensi_harian')
@@ -227,6 +237,8 @@ export async function getDetailHalaqoh(id: string, opsi: {
         .from('ujian_tahfidz').select('student_id, nama_siswa, tipe, juz, status, predikat, jadwal, created_at')
         .in('student_id', p).gte('created_at', `${opsi.awalSemester}T00:00:00+07:00`).order('id')),
       getPetaHalaman().catch(() => null),
+      ambilPotong<PromosiLaju>(ids, p => supabase.from('jilid_promotions').select('student_id, to_jilid_id, promotion_date')
+        .in('student_id', p).gte('promotion_date', awalBulanLalu).lte('promotion_date', sampai).order('id')),
     ])
 
   const tahsinBulan = new Map<string, Set<string>>()
@@ -234,6 +246,7 @@ export async function getDetailHalaqoh(id: string, opsi: {
   const terakhir = new Map<string, string>()
   const catatTerakhir = (sid: string, tgl: string) => { if ((terakhir.get(sid) ?? '') < tgl) terakhir.set(sid, tgl) }
   for (const l of logTahsin) {
+    if (l.setoran_date < opsi.dari) continue
     catatTerakhir(l.student_id, l.setoran_date)
     if (l.setoran_date < awalBulan || jalurSetoran(l) !== 'sekolah') continue
     hariSetor.add(`${l.student_id}|${l.setoran_date}`)
@@ -251,6 +264,9 @@ export async function getDetailHalaqoh(id: string, opsi: {
       surat_id: l.surat_id, ayat_dari: l.ayat_dari, surat_ke_id: l.surat_ke_id ?? null, ayat_ke: l.ayat_ke,
     }))
   }
+  const pembacaLaju = pembacaPosisiTahsin((levelRes.data ?? []) as LevelLaju[], logTahsin, promosiJilid)
+  const akhirBulanLalu = akhirBulanDari(shiftPeriod(opsi.bulan, -1))
+
   const hadir = new Map<string, Kehadiran>()
   for (const a of absen) {
     let k = hadir.get(a.student_id)
@@ -280,7 +296,7 @@ export async function getDetailHalaqoh(id: string, opsi: {
       metode: s.current_method_id ? metode.get(s.current_method_id) ?? null : null,
       tahap,
       posisi,
-      tahsinBulan: tahsinBulan.get(s.id)?.size ?? 0,
+      tahsinBulan: pembacaLaju.laju(s.id, tahsinBulan.get(s.id)?.size ?? 0, akhirBulanLalu, sampai),
       tahfidzBulan: Math.round((tahfidzBulan.get(s.id) ?? 0) * 10) / 10,
       hadir: hadir.get(s.id) ?? hadirKosong(),
       terakhirSetor: terakhir.get(s.id) ?? null,

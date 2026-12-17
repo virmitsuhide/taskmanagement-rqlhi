@@ -6,6 +6,7 @@ import { ayatPerJuz } from '@/lib/rq/batas-juz'
 import { halamanRentang } from '@/lib/rq/murojaah'
 import { hitungJuzHafalan, posisiJuz } from '@/lib/rq/hafalan'
 import { jalurSetoran } from '@/lib/rq/jalur'
+import { pembacaPosisiTahsin, type LevelLaju } from '@/lib/rq/laju-tahsin'
 import { getPetaHalaman } from '@/lib/data/target-tahfidz'
 import { getInfoSurat } from '@/lib/data/nama-surat'
 import { getSiswaUrutanBebas, juzBerjalanPerSiswa } from '@/lib/data/hafalan'
@@ -33,7 +34,7 @@ import type { Jenjang } from '@/types'
  *     tahsin  = halaman lulus (unik, bukan drill) per anak yang masih tahsin,
  *               atau selisih posisi halaman akhir bulan lalu → akhir bulan
  *               ini bila lebih besar (halaman lulus yang tidak sempat diinput
- *               tetap terbaca dari majunya posisi; lihat selisihPosisi)
+ *               tetap terbaca dari majunya posisi; lib/rq/laju-tahsin.ts)
  *     tahfidz = halaman mushaf ziyadah per anak
  *
  *   POSISI (per akhir bulan) — rata-rata jilid & hafalan. Disusun ulang dari
@@ -249,7 +250,7 @@ export async function getAnalitikHalaqoh(opsi: {
   const ids = siswa.map(s => s.id)
   const awalJendela = `${daftarBulan[0]}-01`
   const akhirJendela = akhirBulan(opsi.bulan)
-  // Satu bulan sebelum jendela: posisi halaman awal bulan pertama (selisihPosisi).
+  // Satu bulan sebelum jendela: posisi halaman awal bulan pertama (laju tahsin).
   const awalSelisih = `${shiftPeriod(daftarBulan[0], -1)}-01`
 
   const [logTahsinLuas, logTahsinPosisi, promosiJilid, logZiyadah, promosiJuz, ujian, drillJuz, peta, infoSurat, bebas, kalender, bulanan] = await Promise.all([
@@ -408,66 +409,20 @@ export async function getAnalitikHalaqoh(opsi: {
     }
   }
 
-  // ── Selisih posisi halaman tahsin: akhir bulan lalu → akhir bulan ini ──
-  //
-  // Guru tidak selalu menginput setiap halaman yang lulus. Bila awal bulan anak
-  // di Jilid 3 hal. 10 dan akhir bulan di hal. 30, ia maju 20 halaman walau
-  // setoran lulus yang tercatat hanya 8. Posisi = halaman lulus terjauh (jalur
-  // sekolah, bukan drill) atau awal jilid hasil kenaikan jilid. Lintas jilid
-  // memakai total_pages jilid_levels; bila ada jilid tanpa jumlah halaman,
-  // beda metode, atau posisi awal tidak diketahui, selisihnya tidak dipakai
-  // dan laju kembali ke hitungan halaman lulus.
-  type Posisi = { tgl: string; jilid: string; hal: number; urut: number; metode: string }
-  const levelPer = new Map(((levelRes.data ?? []) as { id: string; method_id: string; order_num: number; total_pages: number | null }[])
-    .map(l => [l.id, l]))
-  const riwayatPosisi = new Map<string, Posisi[]>()
-  const catatPosisi = (id: string, tgl: string, jilid: string | null, hal: number | null) => {
-    const lv = jilid ? levelPer.get(jilid) : undefined
-    if (!lv || hal === null || hal === undefined) return
-    riwayatPosisi.set(id, [...(riwayatPosisi.get(id) ?? []), { tgl, jilid: jilid!, hal, urut: lv.order_num, metode: lv.method_id }])
-  }
-  for (const l of logTahsinLuas) {
-    if (l.status !== 'lulus' || l.drill || jalurSetoran(l) !== 'sekolah') continue
-    catatPosisi(l.student_id, l.setoran_date, l.jilid_id, l.halaman ?? l.quran_halaman ?? null)
-  }
-  for (const n of promosiJilid) {
-    if (n.promotion_date >= awalSelisih) catatPosisi(n.student_id, n.promotion_date, n.to_jilid_id, 0)
-  }
-  for (const d of riwayatPosisi.values()) d.sort((a, b) => a.tgl.localeCompare(b.tgl))
-
-  /** Posisi terjauh sampai akhir hari `e`, dalam metode posisi terakhirnya. */
-  const posisiPada = (id: string, e: string): Posisi | null => {
-    const d = (riwayatPosisi.get(id) ?? []).filter(x => x.tgl <= e)
-    const akhir = d.at(-1)
-    if (!akhir) return null
-    return d.filter(x => x.metode === akhir.metode)
-      .reduce((a, b) => (b.urut > a.urut || (b.urut === a.urut && b.hal > a.hal) ? b : a))
-  }
-  const levelUrut = new Map<string, { urut: number; total: number | null }[]>()
-  for (const l of levelPer.values()) {
-    levelUrut.set(l.method_id, [...(levelUrut.get(l.method_id) ?? []), { urut: l.order_num, total: l.total_pages }])
-  }
-  /** Halaman yang dilalui dari posisi a ke b; null bila tidak bisa dihitung. */
-  const selisihPosisi = (a: Posisi | null, b: Posisi | null): number | null => {
-    if (!a || !b || a.metode !== b.metode) return null
-    if (a.jilid === b.jilid) return Math.max(0, b.hal - a.hal)
-    if (b.urut < a.urut) return 0
-    // Tahap Al-Qur'an mencatat halaman mushaf, bukan halaman buku: hanya
-    // dibandingkan di dalam tahap itu sendiri.
-    if (!levelPer.get(b.jilid)?.total_pages) return null
-    const jalur = (levelUrut.get(a.metode) ?? []).filter(l => l.urut >= a.urut && l.urut < b.urut)
-    if (jalur.some(l => !l.total)) return null
-    const sisaAwal = Math.max(0, (jalur.find(l => l.urut === a.urut)?.total ?? 0) - a.hal)
-    const tengah = jalur.filter(l => l.urut > a.urut).reduce((t, l) => t + (l.total ?? 0), 0)
-    return sisaAwal + tengah + b.hal
-  }
-  /** Laju tahsin satu anak sebulan: halaman lulus tercatat atau selisih posisi, mana yang lebih besar. */
-  const lajuTahsinAnak = (id: string, bulan: string): number => {
-    const tercatat = halTahsin.get(`${bulan}|${id}`)?.size ?? 0
-    const sampai = bulan === bulanKini ? hariIni : akhirBulan(bulan)
-    const maju = selisihPosisi(posisiPada(id, akhirBulan(shiftPeriod(bulan, -1))), posisiPada(id, sampai))
-    return maju === null ? tercatat : Math.max(tercatat, maju)
-  }
+  // Laju tahsin per anak: halaman lulus tercatat atau selisih posisi,
+  // mana yang lebih besar — rumusnya di lib/rq/laju-tahsin.ts, sama dengan
+  // kolom "Laju bulan ini" di detail halaqoh.
+  const pembacaLaju = pembacaPosisiTahsin(
+    (levelRes.data ?? []) as LevelLaju[],
+    logTahsinLuas,
+    promosiJilid.filter(n => n.promotion_date >= awalSelisih),
+  )
+  const lajuTahsinAnak = (id: string, bulan: string): number => pembacaLaju.laju(
+    id,
+    halTahsin.get(`${bulan}|${id}`)?.size ?? 0,
+    akhirBulan(shiftPeriod(bulan, -1)),
+    bulan === bulanKini ? hariIni : akhirBulan(bulan),
+  )
 
   // Bulan pertama tiap siswa punya setoran apa pun (semua jalur, dalam jendela).
   const bulanPertama = new Map<string, string>()
