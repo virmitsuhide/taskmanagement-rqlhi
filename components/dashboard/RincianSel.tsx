@@ -4,6 +4,12 @@ import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import type { SiswaSel } from '@/lib/data/capaian-kelas'
+import type { KategoriTarget } from '@/lib/rq/target-bulanan'
+
+/** Kategori Target Bulanan, ringkas untuk lencana. */
+const KATEGORI_PENDEK: Record<KategoriTarget, string> = {
+  jauh_di_bawah: 'jauh di bawah', di_bawah: 'di bawah', sesuai: 'sesuai', melampaui: 'melampaui', sangat_melampaui: 'sangat melampaui',
+}
 
 /**
  * Isi sebuah sel matriks capaian: angkanya menjadi tombol yang membuka daftar
@@ -67,7 +73,8 @@ export function RincianSel({ judul, siswa, children, className }: {
                   )}
                 >
                   {s.capai ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
-                  {s.capai ? 'Target' : 'Belum target'}
+                  {s.capai ? 'Capai target' : 'Belum target'}
+                  {s.kategori && <span className="font-normal opacity-80">· {KATEGORI_PENDEK[s.kategori]}</span>}
                 </span>
               )}
             </li>

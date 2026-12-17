@@ -7,6 +7,8 @@ import { hitungJuzHafalan, posisiJuz, URUTAN_JUZ, urutanBebas } from '@/lib/rq/h
 import { posisiJuz30, UNIT_PER_SURAT, URUTAN_SURAT_JUZ30 } from '@/lib/rq/hafalan-juz30'
 import { KELAS_TETAP } from '@/lib/rq/kelas'
 import { mencapaiTarget } from '@/lib/rq/level'
+import { getTanggaTahsin, getTargetTahsinBulan, type TargetBulanan } from '@/lib/data/target-bulanan'
+import { AMBANG_BAWAAN, kelompokTarget, NAMA_BULAN_PENDEK, nilaiTargetTahsin, teksRentangTahsin, type KategoriTarget } from '@/lib/rq/target-bulanan'
 import { tanggalWIB } from '@/lib/rq/ujian'
 import { UNIT_LABELS, UNIT_ORDER } from '@/lib/rq/programs'
 import { JENJANG_METHODS, methodsForProgram, tahapBerlaku } from '@/lib/tahsin'
@@ -23,7 +25,11 @@ import type { Jenjang } from '@/types'
  * terlihat supaya bisa ditagih.
  *
  * Kolom persen di ujung tabel adalah KETERCAPAIAN TARGET kelasnya:
- *   · tahsin  — target jilid/tahap per angkatan (kurikulum_targets semester ini)
+ *   · tahsin  — tampilan saat ini: rentang Target Bulanan bulan berjalan
+ *               (target_bulanan, WIB) per unit × kelompok × kelas; capai bila
+ *               posisinya ≥ awal rentang (nilaiTargetTahsin). Kelas tanpa baris
+ *               bulan itu, dan laporan per tanggal (`sampai`), memakai target
+ *               jilid/tahap semester (kurikulum_targets).
  *   · tahfidz — status terhadap rencana target tahfidz programnya
  *               (lib/data/target-tahfidz.ts: sesuai atau di atas target)
  * Penyebutnya siswa yang kelasnya PUNYA target; siswa yang belum setor ikut
@@ -50,6 +56,8 @@ export interface SiswaSel {
   tanggal: string | null
   /** null = kelasnya belum punya target. */
   capai: boolean | null
+  /** Kategori terhadap rentang Target Bulanan; null/undefined = dinilai dengan target semester. */
+  kategori?: KategoriTarget | null
 }
 
 export interface BarisMatriks {
@@ -83,6 +91,8 @@ export interface MatriksCapaian {
   judul?: string
   /** Keterangan kolom yang labelnya ringkas, mis. '3 juz' → 'Tuntas juz 30–28'. */
   kolomInfo?: Record<string, string>
+  /** Acuan target yang dipakai kolom persen, untuk keterangan di bawah tabel. */
+  keteranganTarget?: string
 }
 
 export type JalurCapaian = 'reguler' | 'quls'
@@ -112,6 +122,8 @@ interface BarisSiswa {
   kelas: string | null
   program: string | null
   current_jilid_id: string | null
+  current_jilid_page: number | null
+  current_quran_halaman: number | null
 }
 
 interface BarisLevel {
@@ -119,6 +131,7 @@ interface BarisLevel {
   method_id: string
   label: string
   order_num: number
+  total_pages: number | null
   is_quran: boolean
   is_terminal: boolean
 }
@@ -171,6 +184,16 @@ export function kolomTahsin(level: Pick<BarisLevel, 'label' | 'is_quran' | 'is_t
   return level.label
 }
 
+/**
+ * Kode kelompok target_bulanan sebuah jalur: SD memisah CLIL (reguler) dan
+ * QULS; unit lain satu kelompok ('semua') untuk reguler maupun QULS.
+ */
+function kodeKelompokTahsin(jenjang: Jenjang, jalur: JalurCapaian): string {
+  const kode = kelompokTarget(jenjang, 'tahsin').map(k => k.kode)
+  const ingin = jalur === 'quls' ? 'quls' : 'clil'
+  return kode.includes(ingin) ? ingin : kode[0] ?? 'semua'
+}
+
 /** Ambil seluruh baris, menembus batas 1000 baris PostgREST. */
 async function ambilSemua<T>(
   buat: () => { range: (dari: number, ke: number) => PromiseLike<{ data: unknown; error: unknown }> },
@@ -209,7 +232,7 @@ function susunMatriks(
   entri: Entri[],
   urutan: readonly string[],
   kolomTetap: Set<string>,
-  opsi: { targetPerTingkat?: Map<number, string>; judul?: string; kolomInfo?: Record<string, string> } = {},
+  opsi: { targetPerTingkat?: Map<number, string>; judul?: string; kolomInfo?: Record<string, string>; keteranganTarget?: string } = {},
 ): MatriksCapaian {
   const hitungKolom = new Map<string, number>()
   const perTingkat = new Map<number | null, Entri[]>()
@@ -257,6 +280,7 @@ function susunMatriks(
     dariRekap: 0,
     judul: opsi.judul,
     kolomInfo: opsi.kolomInfo,
+    keteranganTarget: opsi.keteranganTarget,
   }
 }
 
@@ -424,8 +448,17 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
    * 'Ani (sekolah), Budi (asrama)'; anak lain tetap nama pengampu sekolahnya.
    */
   pengampuTambahan?: { label: string; nama: Record<string, string[]> }[]
+  /**
+   * Acuan "capai target tahsin". 'bulanan' = rentang Target Bulanan bulan
+   * berjalan (WIB), kelas tanpa baris bulan itu memakai target semester.
+   * Bawaan: 'bulanan' untuk tampilan saat ini, 'semester' bila `sampai`
+   * diisi (Laporan Kurikulum tetap memakai target semester kurikulum_targets).
+   */
+  targetTahsin?: 'bulanan' | 'semester'
 } = {}): Promise<CapaianKelasData> {
   const { sampai } = opsi
+  const pakaiBulanan = (opsi.targetTahsin ?? (sampai ? 'semester' : 'bulanan')) === 'bulanan'
+  const bulanTarget = (sampai ?? tanggalWIB(new Date())).slice(0, 7)
   // Subset siswa (mis. peserta ekstra) — aturan penghitungan tetap sama persis.
   const hanya = opsi.hanyaSiswa ? new Set(opsi.hanyaSiswa) : null
   const diambil = sampai ? `${sampai}T23:59:59+07:00` : new Date().toISOString()
@@ -439,9 +472,9 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
     juzProgressKini, juzUjianKini, logTahsin, logZiyadah, targetTahfidz, infoSurat, riwayat,
   ] = await Promise.all([
     ambilSemua<BarisSiswa & { full_name: string; halaqoh_id: string | null }>(() => supabase.from('students')
-      .select('id, full_name, jenjang, kelas, program, current_jilid_id, halaqoh_id')
+      .select('id, full_name, jenjang, kelas, program, current_jilid_id, current_jilid_page, current_quran_halaman, halaqoh_id')
       .eq('is_active', true).in('jenjang', jenjangDipakai).order('id')),
-    supabase.from('jilid_levels').select('id, method_id, label, order_num, is_quran, is_terminal'),
+    supabase.from('jilid_levels').select('id, method_id, label, order_num, total_pages, is_quran, is_terminal'),
     supabase.from('tahsin_methods').select('id, name'),
     supabase.from('halaqoh').select('id, wali_teacher_id'),
     supabase.from('teachers').select('id, full_name'),
@@ -491,6 +524,21 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
       .filter(t => t.target_tahsin)
       .map(t => [`${t.jenjang}|${t.tingkat}`, t.target_tahsin as string]),
   )
+
+  // Target Bulanan bulan berjalan + tangga metode untuk membandingkan posisi.
+  const [targetBulan, tangga] = pakaiBulanan
+    ? await Promise.all([
+      getTargetTahsinBulan(bulanTarget).catch(err => {
+        console.error('[capaian-kelas] target bulanan gagal dibaca:', err)
+        return null
+      }),
+      getTanggaTahsin(),
+    ])
+    : [null, {}]
+  const labelBulanTarget = NAMA_BULAN_PENDEK[Number(bulanTarget.slice(5, 7)) - 1]
+  /** Baris target_bulanan sebuah kelas; undefined = pakai target semester. */
+  const targetBulananKelas = (jenjang: Jenjang, jalur: JalurCapaian, tingkat: number | null): TargetBulanan | undefined =>
+    tingkat && targetBulan ? targetBulan.baris.get(`${jenjang}|${kodeKelompokTahsin(jenjang, jalur)}|${tingkat}`) : undefined
 
   const levels = (levelRes.data ?? []) as BarisLevel[]
   const levelById = new Map(levels.map(l => [l.id, l]))
@@ -547,6 +595,7 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
   const entriTahsin = (s: Siswa): Entri => {
     const log = tahsinTerakhir.get(s.id)
     const tingkat = tingkatOf(s.kelas, s.jenjang)
+    const bulanan = targetBulananKelas(s.jenjang, jalurOf(s.program), tingkat)
     const target = tingkat ? targetTahsin.get(`${s.jenjang}|${tingkat}`) : undefined
     // Jilid diambil dari posisi siswa yang digerakkan setoran (termasuk
     // kenaikan jilid), tapi hanya bila memang ada setorannya.
@@ -585,9 +634,29 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
         pengampu: pengampu(s, log?.teacher_id),
         posisi,
         tanggal: formatTanggal(log?.setoran_date ?? ujian?.tanggal ?? null),
-        capai: target ? mencapaiTarget(kolom === 'Lulus' ? 'Tahfidz' : kolom, target) : null,
+        ...(bulanan ? nilaiBulanan(s, lv, log, bulanan) : {
+          capai: target ? mencapaiTarget(kolom === 'Lulus' ? 'Tahfidz' : kolom, target) : null,
+        }),
       },
     }
+  }
+
+  /**
+   * Penilaian terhadap Target Bulanan. Posisi = tahap + halaman tercatat
+   * (current_jilid_page, atau current_quran_halaman di tahap tanpa halaman
+   * buku); bila tahapnya berasal dari setoran terakhir, halaman setoran itu.
+   * Siswa tanpa posisi tetap terhitung belum capai.
+   */
+  const nilaiBulanan = (s: Siswa, lv: BarisLevel | undefined, log: LogTahsin | undefined, t: TargetBulanan) => {
+    if (!lv) return { capai: false, kategori: null }
+    const halaman = lv.id === s.current_jilid_id
+      ? (lv.total_pages ? s.current_jilid_page : s.current_quran_halaman) ?? (log?.jilid_id === lv.id ? log.halaman ?? log.quran_halaman : null)
+      : log?.jilid_id === lv.id ? log.halaman ?? log.quran_halaman : null
+    const n = nilaiTargetTahsin(
+      { metode: namaMetode.get(lv.method_id) ?? null, tahap: lv.label, halaman, terminal: lv.is_terminal },
+      t, tangga, targetBulan?.ambang.get(s.jenjang) ?? AMBANG_BAWAAN.tahsin,
+    )
+    return { capai: n?.capai ?? false, kategori: n?.kategori ?? null }
   }
 
   const entriTahfidz = (s: Siswa): Entri & { blok: number } => {
@@ -659,13 +728,25 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
     const siswaUnit = siswaSemua.filter(s => s.jenjang === jenjang)
     if (siswaUnit.length === 0) continue
 
-    const targetPerTingkat = new Map<number, string>()
+    const targetSemester = new Map<number, string>()
     for (const [k, v] of targetTahsin) {
       const [j, t] = k.split('|')
-      if (j === jenjang) targetPerTingkat.set(Number(t), v)
+      if (j === jenjang) targetSemester.set(Number(t), v)
     }
 
     for (const jalur of ['reguler', 'quls'] as const) {
+      // Teks target tiap kelas: rentang bulan berjalan, atau target semester.
+      const targetPerTingkat = new Map<number, string>()
+      for (const tingkat of new Set([...targetSemester.keys(), ...siswaUnit.map(s => tingkatOf(s.kelas, s.jenjang) ?? 0)])) {
+        const b = targetBulananKelas(jenjang, jalur, tingkat)
+        if (b) targetPerTingkat.set(tingkat, `${labelBulanTarget}: ${teksRentangTahsin(b)}`)
+        // Mode semester (Laporan Kurikulum): teks apa adanya — labelTarget di
+        // lib/data/laporan-kurikulum.ts membaca 'Tahfidz' sebagai Lulus Munaqosyah.
+        else if (targetSemester.has(tingkat)) {
+          targetPerTingkat.set(tingkat, pakaiBulanan ? `semester: ${targetSemester.get(tingkat)}` : targetSemester.get(tingkat)!)
+        }
+      }
+
       const siswa = siswaUnit.filter(s => jalurOf(s.program) === jalur)
       if (siswa.length === 0 && !(jalur === 'quls' && UNIT_BERJALUR.has(jenjang))) continue
       const nama = NAMA_JALUR[jenjang]?.[jalur]
@@ -728,7 +809,12 @@ export async function getCapaianKelas(jenjangBoleh: Jenjang[], opsi: {
         keterangan: pisah ? nama?.keterangan ?? '' : 'Seluruh program',
         siswa: siswa.length,
         metode: [...metodeIds].map(id => namaMetode.get(id) ?? '—').sort(),
-        tahsin: namaiBarisKelas(susunMatriks(siswa.map(entriTahsin), [...URUTAN_TAHSIN, BELUM_TERCATAT], tetapTahsin, { targetPerTingkat }), jenjang),
+        tahsin: namaiBarisKelas(susunMatriks(siswa.map(entriTahsin), [...URUTAN_TAHSIN, BELUM_TERCATAT], tetapTahsin, {
+          targetPerTingkat,
+          keteranganTarget: pakaiBulanan
+            ? `Target = rentang Target Bulanan ${labelBulanTarget}; capai bila posisinya sudah di awal rentang atau lebih jauh. Kelas tanpa target bulan ini memakai target semester`
+            : 'Target = target jilid semester (Laporan Kurikulum)',
+        }), jenjang),
         tahfidz: tahfidz.map(m => namaiBarisKelas(m, jenjang)),
       })
     }
@@ -922,7 +1008,7 @@ export async function getPosisiUnit(jenjang: Jenjang, opsi: { kelas?: string | s
       else if (opsi.kelas) q = q.in('kelas', opsi.kelas.length ? opsi.kelas : [''])
       return q.order('id')
     }),
-    supabase.from('jilid_levels').select('id, method_id, label, order_num, is_quran, is_terminal'),
+    supabase.from('jilid_levels').select('id, method_id, label, order_num, total_pages, is_quran, is_terminal'),
     supabase.from('tahsin_methods').select('id, name'),
     getJuzUjianPerSiswa(),
     ujianTahsinTerakhir(supabase, undefined),

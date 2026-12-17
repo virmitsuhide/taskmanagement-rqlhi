@@ -113,7 +113,7 @@ export default async function CapaianKelasPage({ searchParams }: PageProps) {
               <KpiCard icon={<BookOpen className="h-3.5 w-3.5" />} label="Capai target tahsin" value={capaiTahsin}
                 unit={targetTahsin > 0 ? `/ ${targetTahsin.toLocaleString('id-ID')}` : undefined}
                 ratio={targetTahsin > 0 ? capaiTahsin / targetTahsin : undefined}
-                sub={targetTahsin > 0 ? 'Siswa yang kelasnya punya target jilid' : 'Target jilid kelas belum diatur'} />
+                sub={targetTahsin > 0 ? 'Posisi ≥ awal rentang Target Bulanan bulan ini (atau target semester)' : 'Target tahsin kelas belum diatur'} />
               <KpiCard icon={<BookMarked className="h-3.5 w-3.5" />} label="Capai target tahfidz" value={capaiTahfidz}
                 unit={targetTahfidz > 0 ? `/ ${targetTahfidz.toLocaleString('id-ID')}` : undefined}
                 ratio={targetTahfidz > 0 ? capaiTahfidz / targetTahfidz : undefined}

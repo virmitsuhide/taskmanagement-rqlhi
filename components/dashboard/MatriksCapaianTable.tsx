@@ -34,6 +34,8 @@ export function MatriksCapaianTable({ matriks, kosong, kepalaBaris = 'Kelas', sa
   const adaSingkatan = matriks.kolom.some(k => singkat(k) !== k)
   // Baris bernama (unit) butuh kolom label yang lebih lebar daripada nomor kelas.
   const barisBernama = matriks.baris.some(b => b.tingkat === null)
+  // Teks target di bawah nama kelas butuh kolom label yang lebih lebar.
+  const adaTarget = matriks.baris.some(b => b.target)
   const berbasisTarget = matriks.bertarget !== undefined
   const penyebut = (b: Pick<BarisMatriks, 'total' | 'bertarget'>, nBelum: number) =>
     berbasisTarget ? b.bertarget ?? 0 : b.total - nBelum
@@ -44,7 +46,7 @@ export function MatriksCapaianTable({ matriks, kosong, kepalaBaris = 'Kelas', sa
     <div>
       <table className="w-full table-fixed border-separate border-spacing-0 text-[11px] sm:text-sm">
         <colgroup>
-          <col className={barisBernama ? 'w-20 sm:w-36' : 'w-6 sm:w-20'} />
+          <col className={barisBernama || adaTarget ? cn(barisBernama ? 'w-20' : 'w-6', 'sm:w-36') : 'w-6 sm:w-20'} />
           {matriks.kolom.map(k => <col key={k} />)}
           <col className="w-7 sm:w-16" />
           <col className="w-8 sm:w-24" />
@@ -128,7 +130,7 @@ export function MatriksCapaianTable({ matriks, kosong, kepalaBaris = 'Kelas', sa
           </span>
         )}
         {berbasisTarget
-          ? <>Persen = {satuan} yang sudah mencapai target kelasnya, dari {satuan} yang kelasnya punya target (yang belum setor terhitung belum mencapai)</>
+          ? <>Persen = {satuan} yang sudah mencapai target kelasnya, dari {satuan} yang kelasnya punya target (yang belum setor terhitung belum mencapai){matriks.keteranganTarget && <>. {matriks.keteranganTarget}</>}</>
           : <>Persen {matriks.labelMaju.toLowerCase()} dihitung dari {satuan} yang posisinya sudah tercatat</>}
         {matriks.dariRekap > 0 && (
           <> · {matriks.dariRekap.toLocaleString('id-ID')} siswa dari rekap bulanan guru karena belum ada setoran di aplikasi</>
@@ -147,6 +149,9 @@ function LabelBaris({ b }: { b: BarisMatriks }) {
     <>
       <span className="sm:hidden">{b.tingkat ?? b.label}</span>
       <span className="hidden sm:inline">{b.label}</span>
+      {b.target && (
+        <span className="hidden truncate text-[10px] font-normal leading-tight text-muted-foreground sm:block">target {b.target}</span>
+      )}
     </>
   )
 }

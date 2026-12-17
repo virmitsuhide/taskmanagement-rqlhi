@@ -24,7 +24,7 @@ export function CapaianKelompokPanel({ k, tampil = 'semua' }: {
     <div className="space-y-5">
       {tampil !== 'tahfidz' && (
         <Panel title="Capaian Tahsin" icon={<BookOpen className="h-4 w-4" />}
-          sub="Jilid/tahap menurut setoran terakhir · % = siswa yang mencapai target jilid kelasnya">
+          sub="Jilid/tahap menurut setoran terakhir · % = siswa yang sudah mencapai target bulan ini (Target Bulanan; kelas tanpa target bulan ini: target semester)">
           <MatriksCapaianTable matriks={k.tahsin} kosong={kosong} topik={`${k.judul} · Tahsin`} />
         </Panel>
       )}

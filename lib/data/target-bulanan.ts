@@ -55,6 +55,36 @@ export async function getTargetBulanan(
   }
 }
 
+export interface TargetTahsinBulan {
+  /** false = migrasi 0103 belum dijalankan. */
+  tabelAda: boolean
+  /** Kunci `${jenjang}|${kelompok}|${tingkat}`. */
+  baris: Map<string, TargetBulanan>
+  ambang: Map<Jenjang, Ambang>
+}
+
+/**
+ * Target tahsin SATU bulan untuk semua unit — dipakai Capaian per Kelas.
+ * Kolom `bulan` unik per tahun ajaran, jadi tahun ajaran tidak perlu disebut.
+ */
+export async function getTargetTahsinBulan(bulan: string): Promise<TargetTahsinBulan> {
+  const supabase = createServerClient()
+  const [baris, ambang] = await Promise.all([
+    supabase.from('target_bulanan').select('*').eq('bulan', bulan).eq('jenis', 'tahsin'),
+    supabase.from('target_bulanan_ambang').select('jenjang, bawah, atas').eq('jenis', 'tahsin'),
+  ])
+  if (TABEL_HILANG(baris.error)) return { tabelAda: false, baris: new Map(), ambang: new Map() }
+  if (baris.error) console.error('[target-bulanan] gagal membaca target bulan', bulan, baris.error)
+  return {
+    tabelAda: true,
+    baris: new Map(((baris.data ?? []) as TargetBulanan[])
+      .filter(t => t.awal_tahap)
+      .map(t => [`${t.jenjang}|${t.kelompok}|${t.tingkat}`, t])),
+    ambang: new Map(((ambang.data ?? []) as { jenjang: Jenjang; bawah: number | string; atas: number | string }[])
+      .map(a => [a.jenjang, { bawah: Number(a.bawah), atas: Number(a.atas) }])),
+  }
+}
+
 /** Tangga tahap tiap metode aktif, urut — nama metode → tahap. */
 export async function getTanggaTahsin(): Promise<Record<string, TahapTangga[]>> {
   const supabase = createServerClient()

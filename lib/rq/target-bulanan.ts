@@ -1,5 +1,6 @@
 import type { KodeRencana } from '@/lib/rq/target-tahfidz'
 import { KELAS_TETAP } from '@/lib/rq/kelas'
+import { levelDariTahap, levelOrder } from '@/lib/rq/level'
 import type { Jenjang } from '@/types'
 
 /**
@@ -181,6 +182,110 @@ export function kumulatifTargetKurikulum(tangga: TahapTangga[], target: string):
   if (t.includes('tajwid')) return cari(x => rapikan(x.label).includes('tajwid')) ?? cari(x => x.is_terminal)
   if (t.includes('quran')) return cari(x => x.is_quran)
   return null
+}
+
+// ─── Posisi siswa vs rentang target ───────────────────────────────────────────
+
+/** Posisi tahsin tercatat seorang siswa. */
+export interface PosisiSiswaTahsin {
+  /** Nama metode (tahsin_methods.name); null = tak diketahui. */
+  metode: string | null
+  /** Label tahap (jilid_levels.label). */
+  tahap: string
+  /** Halaman buku, atau halaman mushaf untuk tahap tanpa jumlah halaman (Al-Qur'an). */
+  halaman: number | null
+  /** Tahap terminal (Lulus Tahsin). */
+  terminal: boolean
+}
+
+/** Rentang satu baris target_bulanan jenis tahsin. */
+export interface RentangTargetTahsin {
+  metode: string | null
+  awal_tahap: string | null
+  awal_halaman: number | null
+  akhir_tahap: string | null
+  akhir_halaman: number | null
+}
+
+export interface NilaiTarget {
+  /** Posisi ≥ awal rentang: sesuai, melampaui, atau sangat melampaui. */
+  capai: boolean
+  kategori: KategoriTarget
+}
+
+const capaiKategori = (k: KategoriTarget): NilaiTarget => ({ capai: k !== 'jauh_di_bawah' && k !== 'di_bawah', kategori: k })
+
+/**
+ * Nilai posisi seorang siswa terhadap rentang target bulanannya.
+ *
+ * - Lulus Tahsin selalu capai.
+ * - Metode sama & tahapnya ada di tangga: dibandingkan dalam halaman
+ *   kumulatif (kumulatifTahsin) dengan ambang unit. Halaman terakhir sebuah
+ *   jilid tetap di jilid itu — Jilid 2 hal. 36 berada di akhir Jilid 2.
+ * - Tahap tanpa jumlah halaman (Al-Qur'an): halaman mushaf hanya dibandingkan
+ *   dengan batas rentang yang berada di tahap yang sama.
+ * - Halaman siswa tak diketahui: urutan tahap saja; satu tahap dengan awal
+ *   rentang dianggap sesuai.
+ * - Metode berbeda atau tahap tak dikenal di tangga: urutan tangga level
+ *   umum (seperti mencapaiTarget).
+ *
+ * null bila rentangnya tidak punya awal atau posisi siswa tidak terbaca.
+ */
+export function nilaiTargetTahsin(
+  posisi: PosisiSiswaTahsin,
+  target: RentangTargetTahsin,
+  tanggaPerMetode: Record<string, TahapTangga[]>,
+  ambang: Ambang,
+): NilaiTarget | null {
+  if (!target.awal_tahap) return null
+  const akhirTahap = target.akhir_tahap ?? target.awal_tahap
+  if (posisi.terminal) return capaiKategori(rapikan(target.awal_tahap) === rapikan(posisi.tahap) ? 'sesuai' : 'melampaui')
+
+  const tangga = posisi.metode && target.metode && rapikan(posisi.metode) === rapikan(target.metode)
+    ? tanggaPerMetode[target.metode] ?? tanggaPerMetode[posisi.metode]
+    : undefined
+  const indeks = (label: string) => tangga ? tangga.findIndex(t => rapikan(t.label) === rapikan(label)) : -1
+  const iSiswa = indeks(posisi.tahap), iAwal = indeks(target.awal_tahap), iAkhir = indeks(akhirTahap)
+
+  if (!tangga || iSiswa === -1 || iAwal === -1 || iAkhir === -1) {
+    // Beda metode / tahap tak dikenal: urutan tangga level umum.
+    const a = levelOrder(levelDariTahap(posisi.tahap))
+    const b = levelOrder(levelDariTahap(target.awal_tahap))
+    const c = levelOrder(levelDariTahap(akhirTahap))
+    if (!a || !b) return null
+    return capaiKategori(a < b ? 'di_bawah' : a > Math.max(b, c) ? 'melampaui' : 'sesuai')
+  }
+
+  // Halaman tak diketahui: urutan tahap dalam metode yang sama.
+  if (posisi.halaman == null) {
+    return capaiKategori(iSiswa < iAwal ? 'di_bawah' : iSiswa > iAkhir ? 'melampaui' : 'sesuai')
+  }
+
+  const tahapSiswa = tangga[iSiswa]
+  if (!tahapSiswa.total_pages && iSiswa >= iAwal && iSiswa <= iAkhir) {
+    // Halaman mushaf di dalam rentang: tidak bisa dijumlahkan dengan halaman
+    // buku, jadi hanya dibandingkan dengan batas rentang di tahap yang sama.
+    // Di luar rentang, tahap itu dihitung dari awalnya (kumulatif di bawah).
+    const awal = iSiswa === iAwal && target.awal_halaman != null ? target.awal_halaman : -Infinity
+    const akhir = iSiswa === iAkhir && target.akhir_halaman != null ? target.akhir_halaman : Infinity
+    return capaiKategori(kategoriTarget(posisi.halaman, awal, akhir, ambang))
+  }
+
+  const pos = kumulatifTahsin(tangga, posisi.tahap, tahapSiswa.total_pages ? posisi.halaman : null)
+  const awal = kumulatifTahsin(tangga, target.awal_tahap, target.awal_halaman)
+  // Akhir tanpa halaman = sampai halaman terakhir tahap itu.
+  const tAkhir = tangga[iAkhir]
+  const akhir = kumulatifTahsin(tangga, akhirTahap, target.akhir_halaman ?? tAkhir.total_pages ?? null)
+  if (pos === null || awal === null || akhir === null) return null
+  return capaiKategori(kategoriTarget(pos, awal, Math.max(awal, akhir), ambang))
+}
+
+/** Teks rentang target, mis. 'Jilid 3 hal. 3–7' atau 'Jilid 5 hal. 35 – Jilid 6 hal. 2'. */
+export function teksRentangTahsin(t: Pick<RentangTargetTahsin, 'awal_tahap' | 'awal_halaman' | 'akhir_tahap' | 'akhir_halaman'>): string {
+  const awal = teksPosisiTahsin(t.awal_tahap, t.awal_halaman)
+  if (!t.akhir_tahap || (t.akhir_tahap === t.awal_tahap && t.akhir_halaman === t.awal_halaman)) return awal
+  if (t.akhir_tahap === t.awal_tahap && t.awal_halaman && t.akhir_halaman) return `${awal}–${t.akhir_halaman}`
+  return `${awal} – ${teksPosisiTahsin(t.akhir_tahap, t.akhir_halaman)}`
 }
 
 // ─── Pembagian rata per bulan ─────────────────────────────────────────────────
