@@ -6,13 +6,19 @@ import { SURAH } from '@/lib/rq/quran'
 const ZIYADAH = ['ziyadah', 'hafalan_baru']
 
 /**
- * Kunci satu halaman tahsin untuk menghitung "halaman berbeda" sebulan.
- * Jilidnya ikut jadi kunci: anak yang dalam sebulan menyetor Jilid 3 hal. 10–40
- * lalu naik ke Jilid 4 hal. 1–12 menyetor 43 halaman — halaman 10–12 di kedua
- * jilid itu halaman yang berbeda, bukan satu halaman yang diulang.
+ * Kunci satu halaman tahsin untuk menghitung "halaman berbeda" sebulan; null
+ * bila setoran itu tidak menyebut halaman.
+ *
+ * - Halaman buku (jilid, Gharib/Tajwid): jilidnya ikut jadi kunci. Anak yang
+ *   sebulan menyetor Jilid 3 hal. 10–40 lalu Jilid 4 hal. 1–12 menyetor 43
+ *   halaman — halaman 10–12 di kedua jilid itu berbeda, bukan diulang.
+ * - Tahap Al-Qur'an tidak punya halaman buku: yang dicatat halaman mushaf
+ *   (quran_halaman). Dulu setoran ini terhitung 0 halaman.
  */
-export function kunciHalaman(jilidId: string | null, halaman: number): string {
-  return `${jilidId ?? ''}|${halaman}`
+export function kunciHalaman(log: { jilid_id: string | null; halaman: number | null; quran_halaman?: number | null }): string | null {
+  if (log.halaman != null) return `${log.jilid_id ?? ''}|${log.halaman}`
+  if (log.quran_halaman != null) return `mushaf|${log.quran_halaman}`
+  return null
 }
 
 export interface SiswaRangkum {
@@ -59,7 +65,7 @@ export async function hitungRangkumanBulan(
 
   const [tahsinRes, tahfidzRes, jilidRes, ujianTfRes, ujianTsRes, tahsinLaluRes, ziyadahLaluRes] = await Promise.all([
     supabase.from('tahsin_logs')
-      .select('student_id, setoran_date, jilid_id, halaman')
+      .select('student_id, setoran_date, jilid_id, halaman, quran_halaman')
       .in('student_id', ids).gte('setoran_date', awal).lte('setoran_date', akhir)
       .order('setoran_date'),
     supabase.from('tahfidz_logs')
@@ -103,15 +109,16 @@ export async function hitungRangkumanBulan(
   const akhirTahsin = new Map<string, { label: string; halaman: number | null }>()
   const halamanBulan = new Map<string, Set<string>>()
   for (const log of (tahsinRes.data ?? []) as {
-    student_id: string; jilid_id: string | null; halaman: number | null
+    student_id: string; jilid_id: string | null; halaman: number | null; quran_halaman: number | null
   }[]) {
     const label = log.jilid_id ? jilid.get(log.jilid_id) ?? '' : ''
     akhirTahsin.set(log.student_id, { label, halaman: log.halaman })
     // Halaman DIBEDAKAN, bukan dijumlahkan: satu halaman yang disetor tiga kali
     // karena diulang tetap satu halaman capaian, bukan tiga.
-    if (log.halaman != null) {
+    const kunci = kunciHalaman(log)
+    if (kunci) {
       const set = halamanBulan.get(log.student_id) ?? new Set<string>()
-      set.add(kunciHalaman(log.jilid_id, log.halaman))
+      set.add(kunci)
       halamanBulan.set(log.student_id, set)
     }
   }
