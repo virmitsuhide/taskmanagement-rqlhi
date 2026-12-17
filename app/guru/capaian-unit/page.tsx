@@ -408,26 +408,26 @@ function Donut({ seb, tengah, bawah }: { seb: Sebaran; tengah: string; bawah: st
   const r = size / 2 - tebal / 2 - 2
   const keliling = 2 * Math.PI * r
   const celah = seb.kolom.length > 1 ? 2.5 : 0
-  let geser = 0
+  // Panjang tiap segmen dan titik mulainya (jumlah panjang segmen sebelumnya),
+  // dihitung sebelum render — tanpa variabel berjalan yang diubah di dalam map.
+  const panjangSeg = seb.jumlah.map(n => (keliling * n) / (seb.total || 1))
+  const mulaiSeg = panjangSeg.map((_, i) => panjangSeg.slice(0, i).reduce((a, b) => a + b, 0))
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Sebaran ${seb.total} siswa`}>
       {seb.kolom.map((k, i) => {
-        const panjang = (keliling * seb.jumlah[i]) / (seb.total || 1)
-        const garis = Math.max(panjang - celah, 0.5)
-        const el = (
+        const garis = Math.max(panjangSeg[i] - celah, 0.5)
+        return (
           <circle
             key={k}
             cx={size / 2} cy={size / 2} r={r}
             fill="none" stroke={seb.warna[i]} strokeWidth={tebal}
             strokeDasharray={`${garis} ${keliling - garis}`}
-            strokeDashoffset={-geser}
+            strokeDashoffset={-mulaiSeg[i]}
             transform={`rotate(-90 ${size / 2} ${size / 2})`}
           >
             <title>{`${k}: ${seb.jumlah[i]} siswa (${Math.round((seb.jumlah[i] / (seb.total || 1)) * 100)}%)`}</title>
           </circle>
         )
-        geser += panjang
-        return el
       })}
       <text x={size / 2} y={size / 2 + 2} textAnchor="middle" className="fill-foreground font-heading" fontSize={tengah.length > 8 ? 24 : 32}>{tengah}</text>
       <text x={size / 2} y={size / 2 + 24} textAnchor="middle" className="fill-muted-foreground" fontSize={12}>{bawah}</text>

@@ -87,7 +87,7 @@ export default async function StudentDetailPage({ params }: PageProps) {
   // ── Perjalanan Qur'an, setoran 12 pekan, riwayat ujian lengkap ──
   // Semuanya hanya membaca data yang sudah ada; tidak ada yang ditulis.
   type JilidRow = { id: string; label: string; order_num: number; total_pages: number | null; is_terminal: boolean }
-  const awal12 = new Date(Date.now() - 12 * 7 * 86_400_000)
+  const awal12 = pekanLalu(12)
   const [jilidRes, tahsinTgl, tahfidzTgl, riwayatUjian, rekanRes, ekstraRes] = await Promise.all([
     student.current_method
       ? supabase.from('jilid_levels').select('id, label, order_num, total_pages, is_terminal')
@@ -436,6 +436,15 @@ async function ambilSetoran(
 }
 
 /** Jalur berhari tetap sebuah setoran (TR / Riyadhoh), atau null. */
+/**
+ * Saat `n` pekan sebelum sekarang. Di luar komponen: halaman ini komponen
+ * server yang dirender sekali per permintaan, jadi jam dibaca sekali per
+ * kunjungan — aturan kemurnian render React tetap terpenuhi.
+ */
+function pekanLalu(n: number): Date {
+  return new Date(Date.now() - n * 7 * 86_400_000)
+}
+
 function jalurBerhari(r: Record<string, unknown>): JalurBerhari | null {
   const j = jalurSetoran(r as Parameters<typeof jalurSetoran>[0])
   return j === 'tr' || j === 'riyadhoh' ? j : null
