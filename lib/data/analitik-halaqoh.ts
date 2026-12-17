@@ -30,7 +30,10 @@ import type { Jenjang } from '@/types'
  *   ALIRAN (per bulan) — capaian tahsin & tahfidz. Hanya setoran jalur
  *   SEKOLAH: ekstra, TR, Riyadhoh, dan asrama tidak ikut, supaya peringkat
  *   antar-guru tidak ditentukan oleh siapa yang anaknya ikut ekstra.
- *     tahsin  = halaman lulus (unik, bukan drill) per anak yang masih tahsin
+ *     tahsin  = halaman lulus (unik, bukan drill) per anak yang masih tahsin,
+ *               atau selisih posisi halaman akhir bulan lalu → akhir bulan
+ *               ini bila lebih besar (halaman lulus yang tidak sempat diinput
+ *               tetap terbaca dari majunya posisi; lihat selisihPosisi)
  *     tahfidz = halaman mushaf ziyadah per anak
  *
  *   POSISI (per akhir bulan) — rata-rata jilid & hafalan. Disusun ulang dari
@@ -228,7 +231,7 @@ export async function getAnalitikHalaqoh(opsi: {
       .select('id, halaqoh_id, full_name, jenjang, kelas, program, current_jilid_id, tahsin_drill_sejak')
       .eq('is_active', true).in('jenjang', opsi.jenjang).not('halaqoh_id', 'is', null)
       .limit(5000),
-    supabase.from('jilid_levels').select('id, label, is_quran, is_terminal'),
+    supabase.from('jilid_levels').select('id, label, is_quran, is_terminal, method_id, order_num, total_pages'),
   ])
 
   type BarisHalaqoh = {
@@ -246,11 +249,13 @@ export async function getAnalitikHalaqoh(opsi: {
   const ids = siswa.map(s => s.id)
   const awalJendela = `${daftarBulan[0]}-01`
   const akhirJendela = akhirBulan(opsi.bulan)
+  // Satu bulan sebelum jendela: posisi halaman awal bulan pertama (selisihPosisi).
+  const awalSelisih = `${shiftPeriod(daftarBulan[0], -1)}-01`
 
-  const [logTahsinJendela, logTahsinPosisi, promosiJilid, logZiyadah, promosiJuz, ujian, drillJuz, peta, infoSurat, bebas, kalender, bulanan] = await Promise.all([
+  const [logTahsinLuas, logTahsinPosisi, promosiJilid, logZiyadah, promosiJuz, ujian, drillJuz, peta, infoSurat, bebas, kalender, bulanan] = await Promise.all([
     // '*' supaya penanda jalur (ekstra/TR/riyadhoh/asrama) ikut bila kolomnya ada.
     ambilPerPotongSejajar<LogTahsin>(ids, p => supabase.from('tahsin_logs').select('*')
-      .in('student_id', p).gte('setoran_date', awalJendela).lte('setoran_date', akhirJendela).order('id')),
+      .in('student_id', p).gte('setoran_date', awalSelisih).lte('setoran_date', akhirJendela).order('id')),
     // Untuk posisi jilid: seluruh riwayat, kolom seperlunya.
     ambilPerPotongSejajar<{ student_id: string; setoran_date: string; jilid_id: string | null }>(ids, p => supabase.from('tahsin_logs')
       .select('student_id, setoran_date, jilid_id').in('student_id', p).order('id')),
@@ -277,6 +282,8 @@ export async function getAnalitikHalaqoh(opsi: {
           .select('student_id, period, halaman_awal_tahsin, tahfidz_awal, halaman_akhir_tahsin, tahfidz_akhir')
           .in('student_id', p).gte('period', `${MULAI_LAPORAN_BULANAN}-01`).lte('period', `${opsi.bulan}-01`).order('id')),
   ])
+
+  const logTahsinJendela = logTahsinLuas.filter(l => l.setoran_date >= awalJendela)
 
   // Isian Capaian Bulanan per `bulan|student_id`, dibaca dua sumbu:
   //   awal/akhir    — kolom tahsin ATAU tahfidz-nya terisi (anak tahfidz tak punya tahsin)
@@ -305,7 +312,7 @@ export async function getAnalitikHalaqoh(opsi: {
     return hasil
   }
 
-  const level = new Map(((levelRes.data ?? []) as { id: string; label: string; is_quran: boolean; is_terminal: boolean }[])
+  const level = new Map(((levelRes.data ?? []) as { id: string; label: string; is_quran: boolean; is_terminal: boolean; method_id: string; order_num: number; total_pages: number | null }[])
     .map(l => [l.id, l]))
   const indeksJilid = (jilidId: string | null): number | null => {
     const l = jilidId ? level.get(jilidId) : undefined
@@ -401,6 +408,67 @@ export async function getAnalitikHalaqoh(opsi: {
     }
   }
 
+  // ── Selisih posisi halaman tahsin: akhir bulan lalu → akhir bulan ini ──
+  //
+  // Guru tidak selalu menginput setiap halaman yang lulus. Bila awal bulan anak
+  // di Jilid 3 hal. 10 dan akhir bulan di hal. 30, ia maju 20 halaman walau
+  // setoran lulus yang tercatat hanya 8. Posisi = halaman lulus terjauh (jalur
+  // sekolah, bukan drill) atau awal jilid hasil kenaikan jilid. Lintas jilid
+  // memakai total_pages jilid_levels; bila ada jilid tanpa jumlah halaman,
+  // beda metode, atau posisi awal tidak diketahui, selisihnya tidak dipakai
+  // dan laju kembali ke hitungan halaman lulus.
+  type Posisi = { tgl: string; jilid: string; hal: number; urut: number; metode: string }
+  const levelPer = new Map(((levelRes.data ?? []) as { id: string; method_id: string; order_num: number; total_pages: number | null }[])
+    .map(l => [l.id, l]))
+  const riwayatPosisi = new Map<string, Posisi[]>()
+  const catatPosisi = (id: string, tgl: string, jilid: string | null, hal: number | null) => {
+    const lv = jilid ? levelPer.get(jilid) : undefined
+    if (!lv || hal === null || hal === undefined) return
+    riwayatPosisi.set(id, [...(riwayatPosisi.get(id) ?? []), { tgl, jilid: jilid!, hal, urut: lv.order_num, metode: lv.method_id }])
+  }
+  for (const l of logTahsinLuas) {
+    if (l.status !== 'lulus' || l.drill || jalurSetoran(l) !== 'sekolah') continue
+    catatPosisi(l.student_id, l.setoran_date, l.jilid_id, l.halaman ?? l.quran_halaman ?? null)
+  }
+  for (const n of promosiJilid) {
+    if (n.promotion_date >= awalSelisih) catatPosisi(n.student_id, n.promotion_date, n.to_jilid_id, 0)
+  }
+  for (const d of riwayatPosisi.values()) d.sort((a, b) => a.tgl.localeCompare(b.tgl))
+
+  /** Posisi terjauh sampai akhir hari `e`, dalam metode posisi terakhirnya. */
+  const posisiPada = (id: string, e: string): Posisi | null => {
+    const d = (riwayatPosisi.get(id) ?? []).filter(x => x.tgl <= e)
+    const akhir = d.at(-1)
+    if (!akhir) return null
+    return d.filter(x => x.metode === akhir.metode)
+      .reduce((a, b) => (b.urut > a.urut || (b.urut === a.urut && b.hal > a.hal) ? b : a))
+  }
+  const levelUrut = new Map<string, { urut: number; total: number | null }[]>()
+  for (const l of levelPer.values()) {
+    levelUrut.set(l.method_id, [...(levelUrut.get(l.method_id) ?? []), { urut: l.order_num, total: l.total_pages }])
+  }
+  /** Halaman yang dilalui dari posisi a ke b; null bila tidak bisa dihitung. */
+  const selisihPosisi = (a: Posisi | null, b: Posisi | null): number | null => {
+    if (!a || !b || a.metode !== b.metode) return null
+    if (a.jilid === b.jilid) return Math.max(0, b.hal - a.hal)
+    if (b.urut < a.urut) return 0
+    // Tahap Al-Qur'an mencatat halaman mushaf, bukan halaman buku: hanya
+    // dibandingkan di dalam tahap itu sendiri.
+    if (!levelPer.get(b.jilid)?.total_pages) return null
+    const jalur = (levelUrut.get(a.metode) ?? []).filter(l => l.urut >= a.urut && l.urut < b.urut)
+    if (jalur.some(l => !l.total)) return null
+    const sisaAwal = Math.max(0, (jalur.find(l => l.urut === a.urut)?.total ?? 0) - a.hal)
+    const tengah = jalur.filter(l => l.urut > a.urut).reduce((t, l) => t + (l.total ?? 0), 0)
+    return sisaAwal + tengah + b.hal
+  }
+  /** Laju tahsin satu anak sebulan: halaman lulus tercatat atau selisih posisi, mana yang lebih besar. */
+  const lajuTahsinAnak = (id: string, bulan: string): number => {
+    const tercatat = halTahsin.get(`${bulan}|${id}`)?.size ?? 0
+    const sampai = bulan === bulanKini ? hariIni : akhirBulan(bulan)
+    const maju = selisihPosisi(posisiPada(id, akhirBulan(shiftPeriod(bulan, -1))), posisiPada(id, sampai))
+    return maju === null ? tercatat : Math.max(tercatat, maju)
+  }
+
   // Bulan pertama tiap siswa punya setoran apa pun (semua jalur, dalam jendela).
   const bulanPertama = new Map<string, string>()
   for (const l of [...logTahsinJendela, ...logZiyadah]) {
@@ -457,7 +525,7 @@ export async function getAnalitikHalaqoh(opsi: {
           : []
         const hariDrillJ = anak.map(s => lamaJuz.get(s.id)).filter((n): n is number => n !== undefined)
 
-        const r = rata(masihTahsin.map(s => halTahsin.get(`${bulan}|${s.id}`)?.size ?? 0))
+        const r = rata(masihTahsin.map(s => lajuTahsinAnak(s.id, bulan)))
         const f = rata(anak.map(s => halTahfidz.get(`${bulan}|${s.id}`) ?? 0))
         const j = rata(posisiJilid)
         const hf = rata(anak.map(s => hafalan.get(s.id) ?? 0))
