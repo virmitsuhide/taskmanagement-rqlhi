@@ -5,6 +5,16 @@ import { SURAH } from '@/lib/rq/quran'
 /** Jenis setoran tahfidz yang menambah hafalan (posisi tahfidz). */
 const ZIYADAH = ['ziyadah', 'hafalan_baru']
 
+/**
+ * Kunci satu halaman tahsin untuk menghitung "halaman berbeda" sebulan.
+ * Jilidnya ikut jadi kunci: anak yang dalam sebulan menyetor Jilid 3 hal. 10–40
+ * lalu naik ke Jilid 4 hal. 1–12 menyetor 43 halaman — halaman 10–12 di kedua
+ * jilid itu halaman yang berbeda, bukan satu halaman yang diulang.
+ */
+export function kunciHalaman(jilidId: string | null, halaman: number): string {
+  return `${jilidId ?? ''}|${halaman}`
+}
+
 export interface SiswaRangkum {
   id: string
   full_name: string
@@ -91,7 +101,7 @@ export async function hitungRangkumanBulan(
     — halaman 12 — bukan titik terjauh yang pernah disinggahinya.
   */
   const akhirTahsin = new Map<string, { label: string; halaman: number | null }>()
-  const halamanBulan = new Map<string, Set<number>>()
+  const halamanBulan = new Map<string, Set<string>>()
   for (const log of (tahsinRes.data ?? []) as {
     student_id: string; jilid_id: string | null; halaman: number | null
   }[]) {
@@ -100,8 +110,8 @@ export async function hitungRangkumanBulan(
     // Halaman DIBEDAKAN, bukan dijumlahkan: satu halaman yang disetor tiga kali
     // karena diulang tetap satu halaman capaian, bukan tiga.
     if (log.halaman != null) {
-      const set = halamanBulan.get(log.student_id) ?? new Set<number>()
-      set.add(log.halaman)
+      const set = halamanBulan.get(log.student_id) ?? new Set<string>()
+      set.add(kunciHalaman(log.jilid_id, log.halaman))
       halamanBulan.set(log.student_id, set)
     }
   }
