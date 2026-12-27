@@ -1209,9 +1209,10 @@ export const AGENDA_TAG_LABELS: Record<AgendaTag, string> = {
   informasi:     'Informasi',
   perlu_diskusi: 'Perlu Diskusi Lanjut',
   tindak_lanjut: 'Tindak Lanjut',
+  tugas:         'Tugas',
   approval:      'Approval',
-  informasi_bph: 'Informasi BPH',
-  bahas_bph:     'Bahas di BPH',
+  informasi_bph: 'Informasi dari BPH',
+  bahas_bph:     'Sampaikan ke BPH',
 }
 
 /**

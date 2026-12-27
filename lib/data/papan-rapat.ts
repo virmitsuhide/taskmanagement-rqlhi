@@ -1,6 +1,6 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getViewableMeetingTypes } from '@/lib/auth/permissions'
-import { TAG_PAPAN, type TugasTautan } from '@/lib/rapat/papan'
+import { TAG_BERTUGAS, TAG_PAPAN, type TugasTautan } from '@/lib/rapat/papan'
 import type { AgendaTag, ApprovalStatus, MeetingType, UserRole } from '@/types'
 
 export interface PoinPapan {
@@ -17,6 +17,11 @@ export interface PoinPapan {
   biaya_oleh: string | null
   selesai_at: string | null
   diarsipkan_at: string | null
+  /** Kolom butir (0139) — null bila migrasinya belum jalan. */
+  poin: string | null
+  pic: string | null
+  tenggat: string | null
+  catatan_tl: string | null
   rapat: { id: string; subject: string; date: string; type: MeetingType }
   /** Tindak lanjut: tugas yang dibuat dari poin ini (belum dihapus). */
   tugas: TugasTautan[]
@@ -64,9 +69,10 @@ export interface SaringanPapan {
   bulan: string | null
 }
 
+// Bintang, bukan daftar kolom: kolom 0139 ikut terbaca bila sudah ada, dan
+// papan tetap tampil bila belum.
 const KOLOM =
-  'id, tag, discussion, follow_up, butuh_biaya, approval_status, approval_at, biaya, biaya_catatan,' +
-  ' selesai_at, diarsipkan_at, order_num,' +
+  '*,' +
   ' rapat:meetings!inner(id, subject, date, type, deleted_at),' +
   ' approver:users!agenda_items_approval_by_fkey(display_name),' +
   ' pencatat_biaya:users!agenda_items_biaya_by_fkey(display_name)'
@@ -76,6 +82,7 @@ interface BarisMentah {
   approval_status: ApprovalStatus | null; approval_at: string | null
   biaya: number | null; biaya_catatan: string | null
   selesai_at: string | null; diarsipkan_at: string | null; order_num: number
+  poin?: string | null; pic?: string | null; tenggat?: string | null; catatan_tl?: string | null
   rapat: { id: string; subject: string; date: string; type: MeetingType }
   approver: { display_name: string } | null
   pencatat_biaya: { display_name: string } | null
@@ -85,6 +92,46 @@ function rentang(bulan: string) {
   const [y, m] = bulan.split('-').map(Number)
   const akhir = new Date(Date.UTC(y, m, 0)).getUTCDate()
   return { awal: `${bulan}-01`, akhir: `${bulan}-${String(akhir).padStart(2, '0')}` }
+}
+
+function rapikan(b: BarisMentah, tugasPer: Map<string, TugasTautan[]>): PoinPapan {
+  return {
+    id: b.id, tag: b.tag, discussion: b.discussion, follow_up: b.follow_up,
+    butuh_biaya: b.butuh_biaya ?? false,
+    approval_status: b.approval_status ?? (b.tag === 'approval' ? 'menunggu' : null),
+    approval_at: b.approval_at, approval_oleh: b.approver?.display_name ?? null,
+    biaya: b.biaya, biaya_catatan: b.biaya_catatan, biaya_oleh: b.pencatat_biaya?.display_name ?? null,
+    selesai_at: b.selesai_at, diarsipkan_at: b.diarsipkan_at,
+    poin: b.poin ?? null, pic: b.pic ?? null, tenggat: b.tenggat ?? null, catatan_tl: b.catatan_tl ?? null,
+    rapat: { id: b.rapat.id, subject: b.rapat.subject, date: b.rapat.date, type: b.rapat.type },
+    tugas: tugasPer.get(b.id) ?? [],
+  }
+}
+
+/**
+ * Seluruh butir rapat yang boleh dibaca peran ini — bahan tabel tindak lanjut.
+ * Rapat terbaru di atas, butir menurut urutan notulennya. Penyaringan status
+ * dilakukan halaman, karena angka ringkasannya butuh semua butir.
+ */
+export async function getButirRapat(role: UserRole, jenis: MeetingType | null): Promise<PoinPapan[]> {
+  const boleh = getViewableMeetingTypes(role)
+  const tipe = jenis && boleh.includes(jenis) ? [jenis] : boleh
+  if (tipe.length === 0) return []
+  const supabase = createServerClient()
+  const mentah: BarisMentah[] = []
+  // PostgREST membatasi 1000 baris per permintaan.
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error } = await supabase.from('agenda_items').select(KOLOM)
+      .is('rapat.deleted_at', null).in('rapat.type', tipe)
+      .order('id').range(dari, dari + 999)
+    if (error) throw new Error(`Gagal memuat butir rapat: ${error.message}`)
+    mentah.push(...(data as unknown as BarisMentah[]))
+    if (data.length < 1000) break
+  }
+  const tugasPer = await getTugasPerPoin(mentah.filter(b => TAG_BERTUGAS.includes(b.tag)).map(b => b.id))
+  return mentah
+    .sort((x, y) => y.rapat.date.localeCompare(x.rapat.date) || x.rapat.id.localeCompare(y.rapat.id) || x.order_num - y.order_num)
+    .map(b => rapikan(b, tugasPer))
 }
 
 /**
@@ -102,10 +149,17 @@ export async function getPapanRapat(role: UserRole, saring: SaringanPapan): Prom
       .is('rapat.deleted_at', null)
       .in('rapat.type', jenis)
 
-  let qPoin = dasar().in('tag', TAG_PAPAN)
-  qPoin = saring.arsip
-    ? qPoin.not('diarsipkan_at', 'is', null).order('diarsipkan_at', { ascending: false }).limit(200)
-    : qPoin.is('diarsipkan_at', null)
+  const qPoin = (tag: AgendaTag[]) => {
+    const q = dasar().in('tag', tag)
+    return saring.arsip
+      ? q.not('diarsipkan_at', 'is', null).order('diarsipkan_at', { ascending: false }).limit(200)
+      : q.is('diarsipkan_at', null)
+  }
+  // Tag 'tugas' belum dikenal basis data sebelum 0139 (22P02) — ulangi tanpanya.
+  const ambilPoin = async () => {
+    const r = await qPoin(TAG_PAPAN)
+    return r.error?.code === '22P02' ? qPoin(TAG_PAPAN.filter(t => t !== 'tugas')) : r
+  }
 
   let qKeputusan = dasar().eq('tag', 'keputusan')
   let qDisetujui = dasar().eq('tag', 'approval').eq('approval_status', 'disetujui')
@@ -119,31 +173,22 @@ export async function getPapanRapat(role: UserRole, saring: SaringanPapan): Prom
   }
 
   const [poinRes, keputusanRes, disetujuiRes] = await Promise.all([
-    qPoin, qKeputusan.limit(500), qDisetujui.limit(500),
+    ambilPoin(), qKeputusan.limit(500), qDisetujui.limit(500),
   ])
   const mentah = [poinRes, keputusanRes, disetujuiRes].map(r => (r.data ?? []) as unknown as BarisMentah[])
 
   // Tugas dari poin tindak lanjut, satu query untuk semuanya.
-  const tugasPer = await getTugasPerPoin(mentah[0].filter(p => p.tag === 'tindak_lanjut').map(p => p.id))
+  const tugasPer = await getTugasPerPoin(mentah[0].filter(p => TAG_BERTUGAS.includes(p.tag)).map(p => p.id))
 
-  const rapikan = (b: BarisMentah): PoinPapan => ({
-    id: b.id, tag: b.tag, discussion: b.discussion, follow_up: b.follow_up,
-    butuh_biaya: b.butuh_biaya ?? false,
-    approval_status: b.approval_status ?? (b.tag === 'approval' ? 'menunggu' : null),
-    approval_at: b.approval_at, approval_oleh: b.approver?.display_name ?? null,
-    biaya: b.biaya, biaya_catatan: b.biaya_catatan, biaya_oleh: b.pencatat_biaya?.display_name ?? null,
-    selesai_at: b.selesai_at, diarsipkan_at: b.diarsipkan_at,
-    rapat: { id: b.rapat.id, subject: b.rapat.subject, date: b.rapat.date, type: b.rapat.type },
-    tugas: tugasPer.get(b.id) ?? [],
-  })
+  const rapi = (b: BarisMentah) => rapikan(b, tugasPer)
   // Terlama di atas: poin yang paling lama menggantung paling perlu didorong.
   const urutRapat = (x: BarisMentah, y: BarisMentah) =>
     x.rapat.date.localeCompare(y.rapat.date) || x.order_num - y.order_num
 
   return {
-    poin: saring.arsip ? mentah[0].map(rapikan) : [...mentah[0]].sort(urutRapat).map(rapikan),
+    poin: saring.arsip ? mentah[0].map(rapi) : [...mentah[0]].sort(urutRapat).map(rapi),
     // Tabel keputusan: terbaru di atas, seperti buku notulen dibaca mundur.
-    keputusan: [...mentah[1]].sort((x, y) => urutRapat(y, x)).map(rapikan),
-    disetujui: [...mentah[2]].sort((x, y) => (y.approval_at ?? '').localeCompare(x.approval_at ?? '')).map(rapikan),
+    keputusan: [...mentah[1]].sort((x, y) => urutRapat(y, x)).map(rapi),
+    disetujui: [...mentah[2]].sort((x, y) => (y.approval_at ?? '').localeCompare(x.approval_at ?? '')).map(rapi),
   }
 }

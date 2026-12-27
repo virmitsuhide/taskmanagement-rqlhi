@@ -6,7 +6,8 @@ import { getSession } from '@/lib/auth/session'
 import {
   canViewMeeting, canDecideRapatApproval, canIsiBiayaRapat, canKelolaPapanRapat,
 } from '@/lib/auth/permissions'
-import { sudahTuntas } from '@/lib/rapat/papan'
+import { sudahTuntas, TAG_BERTUGAS } from '@/lib/rapat/papan'
+import { getTugasPerPoin } from '@/lib/data/papan-rapat'
 import type { AgendaTag, ApprovalStatus, MeetingType } from '@/types'
 
 type Hasil = { error?: string; success?: true }
@@ -40,6 +41,7 @@ async function siapkan(agendaId: string) {
 }
 
 function segarkan(meetingId: string) {
+  revalidatePath('/rapat')
   revalidatePath('/rapat/papan')
   revalidatePath(`/rapat/${meetingId}`)
 }
@@ -93,20 +95,46 @@ export async function simpanBiayaAction(agendaId: string, nominal: string, catat
   return { success: true }
 }
 
-/** Tandai diskusi lanjut selesai (atau buka lagi). */
-export async function tandaiDiskusiSelesaiAction(agendaId: string, selesai: boolean): Promise<Hasil> {
+/** Centang butir tuntas — disampaikan, dibahas, ditindaklanjuti — atau buka lagi. */
+export async function tandaiSelesaiAction(agendaId: string, selesai: boolean): Promise<Hasil> {
   const s = await siapkan(agendaId)
   if ('error' in s) return { error: s.error }
   if (!canKelolaPapanRapat(s.session.role, s.poin.rapat.type)) return { error: 'Anda tidak bisa mengubah poin rapat ini.' }
-  // "Bahas di BPH" memakai penanda yang sama: terbuka sampai sudah dibahas.
-  if (s.poin.tag !== 'perlu_diskusi' && s.poin.tag !== 'bahas_bph') return { error: 'Poin ini bukan diskusi lanjut.' }
+  if (s.poin.tag === 'approval') return { error: 'Approval diputuskan, bukan dicentang.' }
   if (!selesai && s.poin.diarsipkan_at) return { error: 'Kembalikan poin ke papan dulu sebelum membukanya lagi.' }
+  // Butir yang sudah jadi tugas mengikuti status tugasnya, supaya papan rapat
+  // dan Papan Tugas tidak berbeda cerita.
+  if (selesai) {
+    const tugas = (await getTugasPerPoin([agendaId])).get(agendaId) ?? []
+    if (tugas.some(t => t.status !== 'done')) return { error: 'Tugas dari butir ini belum selesai di Papan Tugas.' }
+  }
 
   const { error } = await s.supabase.from('agenda_items').update({
     selesai_at: selesai ? new Date().toISOString() : null,
     selesai_by: selesai ? s.session.userId : null,
   }).eq('id', agendaId)
-  if (error) return { error: 'Gagal menyimpan status diskusi.' }
+  if (error) return { error: 'Gagal menyimpan centang.' }
+  segarkan(s.poin.rapat.id)
+  return { success: true }
+}
+
+/** PIC, tenggat, dan catatan hasil — diisi langsung dari tabel tindak lanjut. */
+export async function simpanTindakLanjutAction(
+  agendaId: string, isi: { pic: string; tenggat: string; catatan: string },
+): Promise<Hasil> {
+  const s = await siapkan(agendaId)
+  if ('error' in s) return { error: s.error }
+  if (!canKelolaPapanRapat(s.session.role, s.poin.rapat.type)) return { error: 'Anda tidak bisa mengubah poin rapat ini.' }
+  const tenggat = isi.tenggat.trim()
+  if (tenggat && !/^\d{4}-\d{2}-\d{2}$/.test(tenggat)) return { error: 'Tanggal tenggat tidak valid.' }
+
+  const { error } = await s.supabase.from('agenda_items').update({
+    pic: isi.pic.trim() || null, tenggat: tenggat || null, catatan_tl: isi.catatan.trim() || null,
+  }).eq('id', agendaId)
+  if (error?.code === 'PGRST204' || error?.code === '42703') {
+    return { error: 'Belum aktif. Jalankan migrasi drizzle/0139_butir_rapat_PASTE_TO_SUPABASE.sql dulu.' }
+  }
+  if (error) return { error: 'Gagal menyimpan tindak lanjut.' }
   segarkan(s.poin.rapat.id)
   return { success: true }
 }
@@ -126,12 +154,7 @@ export async function arsipkanPoinAction(agendaId: string, arsip: boolean): Prom
   if (!boleh) return { error: 'Anda tidak bisa mengubah poin rapat ini.' }
 
   if (arsip) {
-    let tugas: { status: 'todo' | 'in_progress' | 'problem' | 'submitted' | 'done' | 'returned' }[] = []
-    if (s.poin.tag === 'tindak_lanjut') {
-      const { data } = await s.supabase.from('tasks').select('status')
-        .eq('source_agenda_id', agendaId).is('deleted_at', null)
-      tugas = (data ?? []) as typeof tugas
-    }
+    const tugas = TAG_BERTUGAS.includes(s.poin.tag) ? (await getTugasPerPoin([agendaId])).get(agendaId) ?? [] : []
     if (!sudahTuntas(s.poin, tugas)) return { error: 'Poin ini belum tuntas, jadi belum bisa dikeluarkan dari papan.' }
   }
 

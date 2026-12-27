@@ -24,6 +24,10 @@ export const AGENDA_TAG_STYLES: Record<AgendaTag, { badge: string; bar: string }
     badge: 'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-900',
     bar: 'bg-orange-500',
   },
+  tugas: {
+    badge: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-900',
+    bar: 'bg-indigo-500',
+  },
   approval: {
     badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900',
     bar: 'bg-amber-500',

@@ -12,6 +12,7 @@ import {
   tagNotulenUntuk,
   AGENDA_TAG_LABELS,
 } from '@/lib/auth/permissions'
+import { TAG_BERTUGAS } from '@/lib/rapat/papan'
 import type { MeetingType, AgendaTag } from '@/types'
 
 /** Poin notulen dari form, dengan urutan mengikuti tampilan. Poin tanpa isi dilewati. */
@@ -51,7 +52,9 @@ function bacaAgenda(formData: FormData) {
   const hasil: {
     id: string | null; order_num: number; tag: AgendaTag; discussion: string
     follow_up: string | null; butuh_biaya: boolean
+    poin: string | null; pic: string | null; tenggat: string | null
   }[] = []
+  const teks = (field: string) => (formData.get(field) as string | null)?.trim() || null
   for (let i = 0; i < jumlah; i++) {
     const discussion = formData.get(`agenda_${i}_discussion`) as string
     const tag = formData.get(`agenda_${i}_tag`) as AgendaTag
@@ -62,13 +65,44 @@ function bacaAgenda(formData: FormData) {
       order_num: hasil.length + 1,
       tag,
       discussion,
-      // Kolom tindak lanjut hanya tampil untuk tag tindak_lanjut; sisa ketikan
+      // Kolom tindak lanjut hanya tampil untuk tag yang bertugas; sisa ketikan
       // dari tag sebelumnya tidak ikut tersimpan.
-      follow_up: tag === 'tindak_lanjut' ? followUp || null : null,
+      follow_up: TAG_BERTUGAS.includes(tag) ? followUp || null : null,
       butuh_biaya: tag === 'approval' && formData.get(`agenda_${i}_butuh_biaya`) === 'on',
+      poin: teks(`agenda_${i}_poin`),
+      pic: teks(`agenda_${i}_pic`),
+      tenggat: teks(`agenda_${i}_tenggat`),
     })
   }
   return hasil
+}
+
+type ButirForm = Omit<ReturnType<typeof bacaAgenda>[number], 'id'>
+
+const MIGRASI_BUTIR = 'drizzle/0139_butir_rapat_PASTE_TO_SUPABASE.sql'
+
+/**
+ * Kolom butir (0139) mungkin belum ada. Diperiksa SEBELUM apa pun ditulis:
+ * notulen tanpa isian baru tetap bisa disimpan, sedangkan yang memakainya
+ * ditolak dengan pesan jelas — bukan hilang diam-diam.
+ */
+async function siapkanButir(
+  supabase: ReturnType<typeof createServerClient>,
+  butir: ButirForm[],
+): Promise<{ error: string } | { kolom: (b: ButirForm) => Partial<ButirForm> }> {
+  const { error } = await supabase.from('agenda_items').select('poin, pic, tenggat').limit(1)
+  if (!error) return { kolom: b => b }
+  if (error.code !== '42703' && error.code !== 'PGRST204') return { error: 'Gagal membaca notulen. Coba simpan lagi.' }
+  if (butir.some(b => b.poin || b.pic || b.tenggat || b.tag === 'tugas')) {
+    return { error: `Judul poin, PIC, tenggat, dan sifat "Tugas" belum aktif. Jalankan migrasi ${MIGRASI_BUTIR} dulu.` }
+  }
+  return {
+    kolom: b => {
+      const lama: Partial<ButirForm> = { ...b }
+      delete lama.poin; delete lama.pic; delete lama.tenggat
+      return lama
+    },
+  }
 }
 
 export async function createMeetingAction(_: unknown, formData: FormData) {
@@ -83,6 +117,12 @@ export async function createMeetingAction(_: unknown, formData: FormData) {
   if (galatTag) return { error: galatTag }
 
   const supabase = createServerClient()
+  // Rapat baru: id dari form (kalau ada) diabaikan, semua butir disisipkan.
+  const butirBaru: ButirForm[] = bacaAgenda(formData).map(({ order_num, tag, discussion, follow_up, butuh_biaya, poin, pic, tenggat }) => (
+    { order_num, tag, discussion, follow_up, butuh_biaya, poin, pic, tenggat }
+  ))
+  const siap = await siapkanButir(supabase, butirBaru)
+  if ('error' in siap) return { error: siap.error }
 
   const participants = bacaNama(formData, 'participants')
   const pesertaIzin = bacaNama(formData, 'peserta_izin')
@@ -109,15 +149,20 @@ export async function createMeetingAction(_: unknown, formData: FormData) {
   if (kolomIzinBelumAda(error)) return { error: IZIN_BELUM_AKTIF }
   if (error || !meeting) return { error: 'Gagal membuat rapat.' }
 
-  // Rapat baru: id dari form (kalau ada) diabaikan, semua poin disisipkan.
-  const agendaItems = bacaAgenda(formData).map(a => ({
-    order_num: a.order_num, tag: a.tag, discussion: a.discussion,
-    follow_up: a.follow_up, butuh_biaya: a.butuh_biaya,
+  const agendaItems = butirBaru.map(a => ({
+    ...siap.kolom(a),
     meeting_id: meeting.id,
     approval_status: a.tag === 'approval' ? 'menunggu' : null,
   }))
   if (agendaItems.length > 0) {
-    await supabase.from('agenda_items').insert(agendaItems)
+    const { error: galatButir } = await supabase.from('agenda_items').insert(agendaItems)
+    if (galatButir) {
+      console.error('[rapat] gagal menyimpan butir notulen:', galatButir)
+      // Rapat kosong yang barusan dibuat ditarik lagi, supaya menyimpan ulang
+      // tidak meninggalkan rapat ganda. Isian tetap ada di formulir.
+      await supabase.from('meetings').delete().eq('id', meeting.id)
+      return { error: 'Gagal menyimpan notulen, jadi rapatnya belum dibuat. Isian Anda masih ada — coba simpan lagi.' }
+    }
   }
 
   revalidatePath('/rapat')
@@ -167,6 +212,9 @@ export async function updateMeetingAction(_: unknown, formData: FormData) {
   }
   const galatTagUbah = galatTagRapat(type, bacaAgenda(formData))
   if (galatTagUbah) return { error: galatTagUbah }
+  const dikirim = bacaAgenda(formData)
+  const siap = await siapkanButir(supabase, dikirim)
+  if ('error' in siap) return { error: siap.error }
 
   const ubahan = {
       type,
@@ -210,26 +258,30 @@ export async function updateMeetingAction(_: unknown, formData: FormData) {
     ((lama ?? []) as { id: string; approval_status: string | null }[]).map(r => [r.id, r.approval_status]),
   )
 
-  const dikirim = bacaAgenda(formData)
   const dipakai = new Set<string>()
   const baru = []
+  const gagalSimpan = { error: 'Sebagian butir notulen gagal disimpan. Isian Anda masih ada di formulir — coba simpan lagi.' }
   for (const { id, ...a } of dikirim) {
     // Poin yang baru berganti tag menjadi approval mulai dari "menunggu";
     // approval yang sudah diputuskan tidak ditimpa oleh suntingan teks.
     const approval_status = a.tag === 'approval' ? (id && statusLama.get(id)) || 'menunggu' : null
     if (id && statusLama.has(id) && !dipakai.has(id)) {
       dipakai.add(id)
-      await supabase.from('agenda_items').update({ ...a, approval_status }).eq('id', id)
+      const { error: galat } = await supabase.from('agenda_items').update({ ...siap.kolom(a), approval_status }).eq('id', id)
+      if (galat) return gagalSimpan
     } else {
-      baru.push({ ...a, meeting_id: meetingId, approval_status })
+      baru.push({ ...siap.kolom(a), meeting_id: meetingId, approval_status })
     }
+  }
+  // Sisipkan dulu, baru buang yang lama: bila penyisipan gagal, tidak ada
+  // tulisan yang terlanjur hilang.
+  if (baru.length > 0) {
+    const { error: galat } = await supabase.from('agenda_items').insert(baru)
+    if (galat) return gagalSimpan
   }
   const dibuang = [...statusLama.keys()].filter(id => !dipakai.has(id))
   if (dibuang.length > 0) {
     await supabase.from('agenda_items').delete().in('id', dibuang)
-  }
-  if (baru.length > 0) {
-    await supabase.from('agenda_items').insert(baru)
   }
   revalidatePath('/rapat/papan')
 

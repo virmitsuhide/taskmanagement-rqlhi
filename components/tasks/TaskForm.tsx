@@ -15,6 +15,9 @@ interface Props {
   assignableUsers: User[]
   defaults?: {
     title?: string
+    description?: string
+    assignedTo?: string
+    dueDate?: string
     meetingId?: string
     agendaId?: string
   }
@@ -72,6 +75,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
         <Textarea
           id="description"
           name="description"
+          defaultValue={defaults?.description}
           rows={3}
           placeholder="Detail lebih lanjut tentang task ini..."
         />
@@ -87,7 +91,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
       ) : (
         <div className="space-y-1.5">
           <Label htmlFor="assigned_to">Didelegasikan Kepada</Label>
-          <Select name="assigned_to" required>
+          <Select name="assigned_to" required defaultValue={defaults?.assignedTo}>
             <SelectTrigger>
               <SelectValue placeholder="Pilih penerima tugas" />
             </SelectTrigger>
@@ -154,7 +158,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="due_date">Deadline (opsional)</Label>
-          <Input id="due_date" name="due_date" type="date" />
+          <Input id="due_date" name="due_date" type="date" defaultValue={defaults?.dueDate} />
         </div>
           </div>
         </CardContent>

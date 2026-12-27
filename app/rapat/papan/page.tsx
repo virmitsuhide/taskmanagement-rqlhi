@@ -8,12 +8,12 @@ import {
   canDecideRapatApproval, canIsiBiayaRapat, canKelolaPapanRapat, canViewPapanRapat, getViewableMeetingTypes, MEETING_TYPE_LABELS,
 } from '@/lib/auth/permissions'
 import { getPapanRapat, type PoinPapan } from '@/lib/data/papan-rapat'
-import { menungguBiaya, sudahTuntas, LABEL_STATUS_TUGAS, WARNA_STATUS_TUGAS } from '@/lib/rapat/papan'
+import { menungguBiaya, sudahTuntas, LABEL_CENTANG, TAG_BERTUGAS, LABEL_STATUS_TUGAS, WARNA_STATUS_TUGAS } from '@/lib/rapat/papan'
 import { formatRupiah } from '@/lib/finance/period'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { DashTop, Panel, Slicer, KpiCard, MonthStepper, hrefDengan } from '@/components/dashboard/kit'
 import { Markdown } from '@/components/ui/markdown'
-import { AksiApproval, AksiArsip, AksiDiskusi, FormBiaya } from '@/components/rapat/PapanAksi'
+import { AksiApproval, AksiArsip, AksiSelesai, FormBiaya } from '@/components/rapat/PapanAksi'
 import { cn } from '@/lib/utils'
 import type { MeetingType, UserRole } from '@/types'
 
@@ -70,7 +70,7 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
   const href = (ganti: Record<string, string | undefined>) => hrefDengan(PATH, params, ganti)
 
   const approval = papan.poin.filter(p => p.tag === 'approval')
-  const tindakLanjut = papan.poin.filter(p => p.tag === 'tindak_lanjut')
+  const tindakLanjut = papan.poin.filter(p => TAG_BERTUGAS.includes(p.tag))
   const diskusi = papan.poin.filter(p => p.tag === 'perlu_diskusi')
   const bahasBph = papan.poin.filter(p => p.tag === 'bahas_bph')
   // Yang sudah tuntas turun ke bawah kolom — yang masih perlu diurus terbaca dulu.
@@ -79,7 +79,7 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
   const nMenunggu = approval.filter(p => p.approval_status === 'menunggu').length
   const nBiaya = approval.filter(menungguBiaya).length
   const nTL = tindakLanjut.filter(p => !sudahTuntas(p, p.tugas)).length
-  const nTanpaPic = tindakLanjut.filter(p => p.tugas.length === 0).length
+  const nTanpaPic = tindakLanjut.filter(p => !sudahTuntas(p, p.tugas) && p.tugas.length === 0 && !p.pic).length
   const nDiskusi = diskusi.filter(p => !p.selesai_at).length
   const totalBiaya = papan.disetujui.reduce((n, p) => n + (p.biaya ?? 0), 0)
 
@@ -99,6 +99,10 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
           context={<>{jenis ? MEETING_TYPE_LABELS[jenis] : 'Semua rapat yang bisa Anda baca'} · {arsip ? 'arsip' : `${papan.poin.length} poin aktif`}</>}
           filters={
             <>
+              <Slicer label="Bentuk papan" options={[
+                { label: 'Kartu', href: href({}), active: true },
+                { label: 'Tabel', href: hrefDengan('/rapat/papan/tabel', {}, { jenis: jenis ?? undefined }), active: false },
+              ]} />
               <Slicer label="Tampilan" options={[
                 { label: 'Papan aktif', href: href({ tampil: undefined }), active: !arsip },
                 { label: 'Arsip', href: href({ tampil: 'arsip' }), active: arsip },
@@ -132,7 +136,7 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
             kosong={arsip ? 'Belum ada approval di arsip.' : 'Tidak ada approval yang perlu diurus.'}>
             {urut(approval).map(p => <KartuApproval key={p.id} p={p} role={session.role} arsip={arsip} />)}
           </Kolom>
-          <Kolom judul="Tindak Lanjut" ikon={<ListTodo className="h-4 w-4" />} jumlah={tindakLanjut.length}
+          <Kolom judul="Tindak Lanjut & Tugas" ikon={<ListTodo className="h-4 w-4" />} jumlah={tindakLanjut.length}
             kosong={arsip ? 'Belum ada tindak lanjut di arsip.' : 'Tidak ada tindak lanjut yang berjalan.'}>
             {urut(tindakLanjut).map(p => <KartuTindakLanjut key={p.id} p={p} role={session.role} arsip={arsip} />)}
           </Kolom>
@@ -141,8 +145,8 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
             {urut(diskusi).map(p => <KartuDiskusi key={p.id} p={p} role={session.role} arsip={arsip} />)}
           </Kolom>
           {/* Poin yang perlu dibawa ke rapat BPH (0111) — dari Rapat Manajemen & rapat Koor. */}
-          <Kolom judul="Bahas di BPH" ikon={<Landmark className="h-4 w-4" />} jumlah={bahasBph.length}
-            kosong={arsip ? 'Belum ada poin BPH di arsip.' : 'Tidak ada poin yang menunggu dibahas di BPH.'}>
+          <Kolom judul="Sampaikan ke BPH" ikon={<Landmark className="h-4 w-4" />} jumlah={bahasBph.length}
+            kosong={arsip ? 'Belum ada poin BPH di arsip.' : 'Tidak ada bahan yang menunggu disampaikan ke BPH.'}>
             {urut(bahasBph).map(p => <KartuDiskusi key={p.id} p={p} role={session.role} arsip={arsip} bph />)}
           </Kolom>
         </div>
@@ -264,6 +268,7 @@ function Kartu({ p, children, tuntas, aksi }: {
         <span className="truncate">{p.rapat.subject}</span>
         <span className="shrink-0">· {tgl(p.rapat.date)}</span>
       </Link>
+      {p.poin && <p className="mb-1.5 text-xs font-semibold">{p.poin}</p>}
       <div className="space-y-2.5">{children}</div>
       {aksi && <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t pt-2.5">{aksi}</div>}
     </article>
@@ -326,25 +331,27 @@ function KartuApproval({ p, role, arsip }: { p: PoinPapan; role: UserRole; arsip
 function KartuTindakLanjut({ p, role, arsip }: { p: PoinPapan; role: UserRole; arsip: boolean }) {
   const tuntas = sudahTuntas(p, p.tugas)
   const bolehArsip = canKelolaPapanRapat(role, p.rapat.type)
-  const buatTask = `/tasks/baru?meeting_id=${p.rapat.id}&agenda_id=${p.id}&title=${encodeURIComponent(p.follow_up ?? '')}`
+  const buatTask = `/tasks/baru?meeting_id=${p.rapat.id}&agenda_id=${p.id}`
   return (
     <Kartu p={p} tuntas={tuntas} aksi={
       !arsip || bolehArsip ? (
         <>
           {!arsip && (
             <Link href={buatTask} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-              <ExternalLink className="h-3 w-3" />{p.tugas.length === 0 ? 'Buat task & tunjuk PIC' : 'Tambah task'}
+              <ExternalLink className="h-3 w-3" />{p.tugas.length === 0 ? 'Jadikan tugas' : 'Tambah tugas'}
             </Link>
           )}
+          {!arsip && bolehArsip && (p.tugas.length === 0 || p.selesai_at) && <AksiSelesai id={p.id} selesai={p.selesai_at !== null} label={LABEL_CENTANG[p.tag as 'tugas']} />}
           {bolehArsip && (arsip || tuntas) && <span className="ml-auto"><AksiArsip id={p.id} arsip={!arsip} /></span>}
         </>
       ) : undefined
     }>
       {p.follow_up && <p className="text-sm font-medium">{p.follow_up}</p>}
       <Markdown content={p.discussion} className={cn('line-clamp-2', p.follow_up ? 'text-xs text-muted-foreground' : 'text-sm')} />
-      {p.tugas.length === 0 ? (
+      {p.pic && <p className="text-xs text-muted-foreground">PIC: <span className="font-medium text-foreground">{p.pic}</span></p>}
+      {p.tugas.length === 0 ? !p.pic && !tuntas && (
         <p className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-xs" style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}>
-          <UserX className="h-3.5 w-3.5" />Belum ada PIC — buat task dari poin ini.
+          <UserX className="h-3.5 w-3.5" />Belum ada PIC.
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -364,7 +371,7 @@ function KartuTindakLanjut({ p, role, arsip }: { p: PoinPapan; role: UserRole; a
           ))}
         </ul>
       )}
-      {tuntas && <Lencana warna="success"><Check className="h-3 w-3" />Semua task selesai</Lencana>}
+      {tuntas && <Lencana warna="success"><Check className="h-3 w-3" />{p.tugas.length > 0 && !p.selesai_at ? 'Semua tugas selesai' : LABEL_CENTANG[p.tag as 'tugas']}</Lencana>}
     </Kartu>
   )
 }
@@ -376,15 +383,15 @@ function KartuDiskusi({ p, role, arsip, bph = false }: { p: PoinPapan; role: Use
     <Kartu p={p} tuntas={selesai} aksi={
       boleh ? (
         <>
-          {!arsip && <AksiDiskusi id={p.id} selesai={selesai} bph={bph} />}
+          {!arsip && <AksiSelesai id={p.id} selesai={selesai} label={LABEL_CENTANG[bph ? 'bahas_bph' : 'perlu_diskusi']} />}
           {(arsip || selesai) && <span className="ml-auto"><AksiArsip id={p.id} arsip={!arsip} /></span>}
         </>
       ) : undefined
     }>
       <Markdown content={p.discussion} className="line-clamp-4 text-sm" />
       {selesai
-        ? <Lencana warna="success"><Check className="h-3 w-3" />{bph ? 'Sudah dibahas di BPH' : 'Selesai'} · {tgl(p.selesai_at!)}</Lencana>
-        : <Lencana warna="info"><MessagesSquare className="h-3 w-3" />{bph ? 'Menunggu dibahas di BPH' : 'Menunggu dibahas'}</Lencana>}
+        ? <Lencana warna="success"><Check className="h-3 w-3" />{bph ? 'Sudah disampaikan ke BPH' : 'Sudah dibahas'} · {tgl(p.selesai_at!)}</Lencana>
+        : <Lencana warna="info"><MessagesSquare className="h-3 w-3" />{bph ? 'Menunggu disampaikan ke BPH' : 'Menunggu dibahas'}</Lencana>}
     </Kartu>
   )
 }

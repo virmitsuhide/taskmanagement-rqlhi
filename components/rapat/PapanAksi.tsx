@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
-  putuskanApprovalAction, simpanBiayaAction, tandaiDiskusiSelesaiAction, arsipkanPoinAction,
+  putuskanApprovalAction, simpanBiayaAction, tandaiSelesaiAction, arsipkanPoinAction,
 } from '@/app/actions/papan-rapat'
 import type { ApprovalStatus } from '@/types'
 
@@ -57,14 +57,14 @@ export function AksiApproval({ id, status }: { id: string; status: ApprovalStatu
   return <TombolAksi label="Batalkan keputusan" varian="ghost" jalankan={() => putuskanApprovalAction(id, 'menunggu')} />
 }
 
-export function AksiDiskusi({ id, selesai, bph = false }: { id: string; selesai: boolean; bph?: boolean }) {
+export function AksiSelesai({ id, selesai, label }: { id: string; selesai: boolean; label: string }) {
   return selesai
-    ? <TombolAksi label="Buka lagi" varian="ghost" jalankan={() => tandaiDiskusiSelesaiAction(id, false)} />
+    ? <TombolAksi label="Buka lagi" varian="ghost" jalankan={() => tandaiSelesaiAction(id, false)} />
     : <TombolAksi
-        label={bph ? 'Tandai sudah dibahas di BPH' : 'Tandai selesai'}
+        label={label}
         varian="default"
-        sukses={bph ? 'Ditandai sudah dibahas di BPH' : 'Diskusi ditandai selesai'}
-        jalankan={() => tandaiDiskusiSelesaiAction(id, true)}
+        sukses={label}
+        jalankan={() => tandaiSelesaiAction(id, true)}
       />
 }
 

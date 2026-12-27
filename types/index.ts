@@ -66,6 +66,8 @@ export type AgendaTag =
   | 'keputusan' | 'informasi' | 'perlu_diskusi' | 'tindak_lanjut' | 'approval'
   /** Kategori BPH (0111) — hanya di Rapat Manajemen & rapat Koor (tagNotulenUntuk). */
   | 'informasi_bph' | 'bahas_bph'
+  /** Tugas untuk orang tertentu, di dalam maupun di luar sistem (0139). */
+  | 'tugas'
 
 export type TaskPriority = 'low' | 'middle' | 'high'
 
@@ -281,6 +283,11 @@ export interface AgendaItem {
   biaya?: number | null
   selesai_at?: string | null
   diarsipkan_at?: string | null
+  /** Poin rapat berisi butir (0139). Opsional: kolomnya mungkin belum ada. */
+  poin?: string | null
+  pic?: string | null
+  tenggat?: string | null
+  catatan_tl?: string | null
   created_at: string
 }
 

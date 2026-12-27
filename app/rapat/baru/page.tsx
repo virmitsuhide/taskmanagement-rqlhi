@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getSession } from '@/lib/auth/session'
 import { canCreateMeeting, getViewableMeetingTypes } from '@/lib/auth/permissions'
 import { createMeetingAction } from '@/app/actions/meetings'
+import { getNamaPengguna } from '@/lib/data/rapat-extra'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { MeetingForm } from '@/components/rapat/MeetingForm'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,8 @@ export default async function BuatRapatPage() {
   const creatableTypes = viewable.filter(t => canCreateMeeting(session.role, t)) as MeetingType[]
 
   if (creatableTypes.length === 0) redirect('/rapat')
+
+  const saranPic = await getNamaPengguna()
 
   return (
     <div className="flex min-h-full flex-col">
@@ -33,7 +36,7 @@ export default async function BuatRapatPage() {
           <Button asChild variant="ghost" size="sm" className="mb-4">
             <Link href="/rapat"><ArrowLeft className="h-4 w-4 mr-1" />Kembali</Link>
           </Button>
-          <MeetingForm allowedTypes={creatableTypes} action={createMeetingAction} submitLabel="Buat Rapat" />
+          <MeetingForm allowedTypes={creatableTypes} action={createMeetingAction} submitLabel="Buat Rapat" saranPic={saranPic} />
         </div>
       </div>
     </div>

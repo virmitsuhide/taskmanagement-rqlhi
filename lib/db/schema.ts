@@ -164,6 +164,13 @@ export const agendaItems = pgTable('agenda_items', {
   /** Dikeluarkan dari papan aktif; poin notulennya tetap utuh. */
   diarsipkan_by: uuid('diarsipkan_by').references(() => users.id, { onDelete: 'set null' }),
   diarsipkan_at: timestamp('diarsipkan_at', { withTimezone: true }),
+  // ── Poin rapat berisi butir (0139) ──
+  /** Judul poin rapat; butir berurutan dengan judul sama = satu poin. */
+  poin: text('poin'),
+  /** Penanggung jawab, teks bebas — boleh orang di luar sistem. */
+  pic: text('pic'),
+  tenggat: date('tenggat'),
+  catatan_tl: text('catatan_tl'),
   created_at: timestamp('created_at', { withTimezone: true }).defaultNow(),
 })
 

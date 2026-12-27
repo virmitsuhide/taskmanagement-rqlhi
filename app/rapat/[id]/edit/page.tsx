@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth/session'
 import { canEditMeeting, getCreatableMeetingTypes } from '@/lib/auth/permissions'
 import { createServerClient } from '@/lib/supabase/server'
 import { updateMeetingAction } from '@/app/actions/meetings'
+import { getNamaPengguna } from '@/lib/data/rapat-extra'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { MeetingForm } from '@/components/rapat/MeetingForm'
 import { Button } from '@/components/ui/button'
@@ -16,9 +17,10 @@ export default async function EditRapatPage({ params }: { params: Promise<{ id: 
   if (!session) redirect('/login')
 
   const supabase = createServerClient()
-  const [meetingRes, agendaRes] = await Promise.all([
+  const [meetingRes, agendaRes, saranPic] = await Promise.all([
     supabase.from('meetings').select('*').eq('id', id).is('deleted_at', null).maybeSingle(),
     supabase.from('agenda_items').select('*').eq('meeting_id', id).order('order_num'),
+    getNamaPengguna(),
   ])
 
   if (!meetingRes.data) notFound()
@@ -66,6 +68,7 @@ export default async function EditRapatPage({ params }: { params: Promise<{ id: 
             action={updateMeetingAction}
             defaultValues={meetingWithAgenda}
             submitLabel="Simpan Perubahan"
+            saranPic={saranPic}
           />
         </div>
       </div>

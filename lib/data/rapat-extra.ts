@@ -1,6 +1,7 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getTugasPerPoin } from '@/lib/data/papan-rapat'
-import type { MeetingType, TaskStatus } from '@/types'
+import { perluTindakan, sudahTuntas, TAG_BERTUGAS } from '@/lib/rapat/papan'
+import type { AgendaItem, MeetingType, TaskStatus } from '@/types'
 
 /**
  * Ringkasan notulen & tindak lanjut per rapat untuk daftar /rapat.
@@ -10,8 +11,8 @@ import type { MeetingType, TaskStatus } from '@/types'
  * - Status Draf/Terbit = kolom `meetings.notulen_status` (migrasi 0108). Sebelum
  *   migrasi kolomnya tidak ada → `notulenStatus` null dan daftar memakai
  *   perilaku lama.
- * - Tindak lanjut = poin dengan `follow_up` terisi. Selesai bila `selesai_at`
- *   terisi (Papan Rapat) ATAU semua tugas turunannya berstatus 'done'.
+ * - Tindak lanjut = butir yang menuntut tindakan (perluTindakan), termasuk
+ *   approval, diskusi lanjut, dan bahan BPH. Selesai menurut sudahTuntas.
  */
 export interface MeetingRowStats {
   poin: number
@@ -44,26 +45,30 @@ export async function getMeetingRowStats(
   const supabase = createServerClient()
   const { data, error } = await supabase
     .from('agenda_items')
-    .select('id, meeting_id, follow_up, selesai_at')
+    .select('*')
     .in('meeting_id', meetingIds)
   if (error) {
     console.error('[rapat-extra] gagal memuat ringkasan poin:', error)
     return out
   }
-  const rows = (data ?? []) as { id: string; meeting_id: string; follow_up: string | null; selesai_at: string | null }[]
-  const tl = rows.filter(r => r.follow_up)
-  const tugasPer = await getTugasPerPoin(tl.filter(r => !r.selesai_at).map(r => r.id))
+  const rows = (data ?? []) as AgendaItem[]
+  const tugasPer = await getTugasPerPoin(rows.filter(r => TAG_BERTUGAS.includes(r.tag) && !r.selesai_at).map(r => r.id))
 
   for (const r of rows) {
     const s = out[r.meeting_id]
     if (!s) continue
     s.poin++
-    if (!r.follow_up) continue
+    if (!perluTindakan(r)) continue
     s.tindakLanjut++
-    const tugas = tugasPer.get(r.id) ?? []
-    if (r.selesai_at || (tugas.length > 0 && tugas.every(t => t.status === 'done'))) s.tindakLanjutSelesai++
+    if (sudahTuntas(r, tugasPer.get(r.id))) s.tindakLanjutSelesai++
   }
   return out
+}
+
+/** Nama pengguna sistem — saran isian PIC. PIC sendiri tetap teks bebas. */
+export async function getNamaPengguna(): Promise<string[]> {
+  const { data } = await createServerClient().from('users').select('display_name').order('display_name')
+  return [...new Set((data ?? []).map(u => (u.display_name as string).trim()).filter(Boolean))]
 }
 
 export interface OpenFollowUp {
