@@ -12,12 +12,14 @@ import { today } from '@/lib/tasks/gantt'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { NewTaskMenu } from '@/components/tasks/NewTaskMenu'
 import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
+import { SaringanJenis } from '@/components/tasks/JenisTugas'
+import { bacaSaringJenis, cocokJenis, hitungJenis, type SaringJenis } from '@/lib/tasks/jenis'
 import { KanbanBoard } from './KanbanBoard'
 import { LayoutGrid, List, Target } from 'lucide-react'
 import type { UserRole } from '@/types'
 
 interface PageProps {
-  searchParams: Promise<{ scope?: string; divisi?: string; sprint?: string }>
+  searchParams: Promise<{ scope?: string; divisi?: string; sprint?: string; jenis?: string }>
 }
 
 export default async function TaskBoardPage({ searchParams }: PageProps) {
@@ -39,6 +41,7 @@ export default async function TaskBoardPage({ searchParams }: PageProps) {
   // Papan dan Gantt memakai izin yang sama (getBoardDivisions), jadi daftar
   // orang untuk navigasi garis waktu bisa diambil berbarengan di sini.
   const hanyaSprint = params.sprint === '1'
+  const jenis = bacaSaringJenis(params.jenis)
   const periodeSprint = periodeDari(today())
   const [semuaKolom, ganttPeople, tugasSprint] = await Promise.all([
     getBoardTasks({ session, scope, divisi: divisiFilter }),
@@ -47,9 +50,13 @@ export default async function TaskBoardPage({ searchParams }: PageProps) {
   ])
   // Saringan sprint hanya menyempitkan kartu yang sudah boleh dilihat — tidak
   // pernah menambah kartu dari luar cakupan papan ini.
-  const columns = hanyaSprint
+  const kolomSprint = hanyaSprint
     ? semuaKolom.map(c => ({ ...c, tasks: c.tasks.filter(t => tugasSprint.has(t.id)) }))
     : semuaKolom
+  const jumlahJenis = hitungJenis(kolomSprint.flatMap(c => c.tasks))
+  const columns = jenis
+    ? kolomSprint.map(c => ({ ...c, tasks: c.tasks.filter(t => cocokJenis(t, jenis)) }))
+    : kolomSprint
   const idKartu = columns.flatMap(c => c.tasks.map(t => t.id))
   const [petaDependensi, ringkasKartu] = await Promise.all([
     getPetaDependensi(idKartu, session),
@@ -60,6 +67,7 @@ export default async function TaskBoardPage({ searchParams }: PageProps) {
   function scopeHref(s: BoardScope): string {
     const p = new URLSearchParams()
     if (s === 'divisi') p.set('scope', 'divisi')
+    if (jenis) p.set('jenis', jenis)
     if (hanyaSprint) p.set('sprint', '1')
     const qs = p.toString()
     return qs ? `/tasks/board?${qs}` : '/tasks/board'
@@ -68,14 +76,25 @@ export default async function TaskBoardPage({ searchParams }: PageProps) {
     const p = new URLSearchParams()
     p.set('scope', 'divisi')
     if (d) p.set('divisi', d)
+    if (jenis) p.set('jenis', jenis)
     if (hanyaSprint) p.set('sprint', '1')
     return `/tasks/board?${p.toString()}`
+  }
+  function jenisHref(j: SaringJenis | null): string {
+    const p = new URLSearchParams()
+    if (scope === 'divisi') p.set('scope', 'divisi')
+    if (divisiFilter) p.set('divisi', divisiFilter)
+    if (hanyaSprint) p.set('sprint', '1')
+    if (j) p.set('jenis', j)
+    const qs = p.toString()
+    return qs ? `/tasks/board?${qs}` : '/tasks/board'
   }
   function sprintHref(): string {
     const p = new URLSearchParams()
     if (scope === 'divisi') p.set('scope', 'divisi')
     if (divisiFilter) p.set('divisi', divisiFilter)
     if (!hanyaSprint) p.set('sprint', '1')
+    if (jenis) p.set('jenis', jenis)
     const qs = p.toString()
     return qs ? `/tasks/board?${qs}` : '/tasks/board'
   }
@@ -155,6 +174,8 @@ export default async function TaskBoardPage({ searchParams }: PageProps) {
             ))}
           </div>
         )}
+
+        <div className="mb-4"><SaringanJenis aktif={jenis} jumlah={jumlahJenis} href={jenisHref} /></div>
 
         <KanbanBoard columns={columns} currentUserId={session.userId} currentRole={session.role} dependensi={dependensi} ringkas={ringkasKartu} />
 

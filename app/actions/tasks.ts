@@ -13,6 +13,7 @@ import {
   sendTaskReturned,
   sendTaskSubmittedForReview,
 } from '@/lib/email/reminders'
+import { bacaJenis, labelJenis } from '@/lib/tasks/jenis'
 import type {
   TaskPriority, TaskWeight, TaskHorizon, TaskProblemType, TaskSource, PublicTarget,
 } from '@/types'
@@ -49,9 +50,10 @@ export async function createTaskAction(_: unknown, formData: FormData) {
   const dueDate = formData.get('due_date') as string | null
   const publicTarget = formData.get('public_target') as PublicTarget | null
 
-  const { data: task, error } = await supabase
-    .from('tasks')
-    .insert({
+  const jenis = bacaJenis(formData.get('jenis'))
+  if (!jenis) return { error: 'Pilih dulu jenisnya: Task, Assignment, atau Project.' }
+
+  const baris = {
       title,
       description: description || null,
       source_type: sourceType,
@@ -65,10 +67,14 @@ export async function createTaskAction(_: unknown, formData: FormData) {
       horizon,
       start_date: startDate || null,
       due_date: dueDate || null,
-      status: 'todo',
-    })
-    .select('id')
-    .single()
+      status: 'todo' as const,
+  }
+  let { data: task, error } = await supabase.from('tasks').insert({ ...baris, jenis }).select('id').single()
+  // Kolom jenis belum ada (0140 belum dijalankan): tugasnya tetap dibuat,
+  // jenisnya tampil "Belum dipilih" dan bisa diisi kemudian.
+  if (error?.code === 'PGRST204') {
+    ({ data: task, error } = await supabase.from('tasks').insert(baris).select('id').single())
+  }
 
   if (error || !task) return { error: 'Gagal membuat task.' }
 
@@ -319,6 +325,44 @@ export async function updateTaskAction(_: unknown, formData: FormData) {
   revalidatePath('/tasks/board')
   revalidatePath(`/tasks/${taskId}`)
   redirect(`/tasks/${taskId}`)
+}
+
+/**
+ * Pilih atau ganti jenis pekerjaan. Boleh juga bagi pemberi tugas, tidak hanya
+ * yang boleh menyunting isinya: dialah yang tahu maksud penugasannya.
+ */
+export async function ubahJenisTugasAction(taskId: string, nilai: string): Promise<{ error?: string }> {
+  const session = await getSession()
+  if (!session) return { error: 'Sesi Anda sudah berakhir. Silakan masuk lagi.' }
+  const jenis = bacaJenis(nilai)
+  if (!jenis) return { error: 'Jenis tidak dikenali.' }
+
+  const supabase = createServerClient()
+  const { data: task } = await supabase
+    .from('tasks').select('*').eq('id', taskId).maybeSingle()
+  if (!task || task.deleted_at) return { error: 'Tugas tidak ditemukan.' }
+  const isAssigner = task.assigned_by === session.userId
+  if (!isAssigner && !canEditTask(session.role, task.assigned_to === session.userId, isAssigner)) {
+    return { error: 'Hanya pemberi tugas atau Kepala RQ yang bisa mengganti jenisnya.' }
+  }
+  if (task.jenis === jenis) return {}
+
+  const { error } = await supabase
+    .from('tasks').update({ jenis, updated_at: new Date().toISOString() }).eq('id', taskId)
+  if (error?.code === 'PGRST204') return { error: 'Jenis belum bisa disimpan: migrasi 0140 belum dijalankan.' }
+  if (error) return { error: 'Gagal menyimpan jenis.' }
+
+  await supabase.from('task_history').insert({
+    task_id: taskId,
+    changed_by: session.userId,
+    old_status: task.status,
+    new_status: task.status,
+    action: 'edited',
+    notes: `Jenis: ${labelJenis(task.jenis)} → ${labelJenis(jenis)}`,
+  })
+
+  revalidatePath('/tasks', 'layout')
+  return {}
 }
 
 /**

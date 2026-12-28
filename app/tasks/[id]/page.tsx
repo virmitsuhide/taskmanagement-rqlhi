@@ -9,6 +9,8 @@ import { createServerClient } from '@/lib/supabase/server'
 import { updateTaskStatusFromFormAction } from '@/app/actions/tasks'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { TaskStatusBadge, TaskPriorityBadge, TaskWeightBadge } from '@/components/tasks/TaskStatusBadge'
+import { JenisBadge } from '@/components/tasks/JenisTugas'
+import { UbahJenis } from '@/components/tasks/UbahJenis'
 import { TaskComments } from '@/components/tasks/TaskComments'
 import { SubtaskPanel } from '@/components/tasks/SubtaskPanel'
 import { GanttChart, GanttLegend } from '@/components/tasks/GanttChart'
@@ -166,6 +168,9 @@ export default async function TaskDetailPage({
         {/* Task header */}
         <div className="rounded-2xl border bg-card p-5 shadow-sm">
           <div className="flex flex-wrap gap-2 mb-2">
+            {mayEdit || (isAssigner && !isDeleted)
+              ? <UbahJenis taskId={id} jenis={task.jenis ?? null} />
+              : <JenisBadge jenis={task.jenis} />}
             <TaskStatusBadge status={task.status} />
             <TaskPriorityBadge priority={task.priority} />
             <TaskWeightBadge weight={task.weight} />
@@ -276,11 +281,13 @@ export default async function TaskDetailPage({
               rows={[{ task, subtasks, range, progress }]}
               scale={ganttScale}
               linkTasks={false}
+              warna="status"
               emptyLabel="Tugas ini belum punya tanggal apa pun."
               dependensi={ganttDependensi}
             />
             <div className="mt-3">
               <GanttLegend
+                warna="status"
                 hasOverdue={!!task.due_date && task.status !== 'done'}
                 hasDependensi={ganttDependensi.sisi.length > 0}
                 hasBentrok={ganttDependensi.sisi.some(s => s.bentrok)}

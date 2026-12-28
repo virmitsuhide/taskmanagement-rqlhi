@@ -7,6 +7,7 @@ import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { TaskForm } from '@/components/tasks/TaskForm'
 import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
+import { bacaJenis } from '@/lib/tasks/jenis'
 import { stripMarkdown } from '@/lib/markdown'
 import type { AgendaItem, MeetingType, User, TaskHorizon } from '@/types'
 
@@ -16,6 +17,7 @@ interface SearchParams {
   title?: string
   personal?: string
   horizon?: string  // 'pendek' | 'panjang'
+  jenis?: string    // 'task' | 'assignment' | 'project'
 }
 
 export default async function BuatTaskPage({
@@ -95,6 +97,7 @@ export default async function BuatTaskPage({
             description: teksButir.length > 120 ? teksButir : undefined,
             assignedTo: pic ? assignableUsers.find(u => u.display_name.trim().toLowerCase() === pic)?.id : undefined,
             dueDate: butir?.tenggat ?? undefined,
+            jenis: bacaJenis(sp.jenis) ?? undefined,
             meetingId: sp.meeting_id,
             agendaId: sp.agenda_id,
           }}

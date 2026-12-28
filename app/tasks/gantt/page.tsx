@@ -8,14 +8,16 @@ import { getTugasSprint } from '@/lib/data/sprint'
 import { akhirPeriode, labelPeriode, periodeDari } from '@/lib/tasks/sprint'
 import { parseScale, GANTT_SCALES, today, daysBetween } from '@/lib/tasks/gantt'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
-import { GanttChart, GanttLegend } from '@/components/tasks/GanttChart'
+import { SaringanJenis } from '@/components/tasks/JenisTugas'
+import { bacaSaringJenis, cocokJenis, hitungJenis, type SaringJenis } from '@/lib/tasks/jenis'
+import { GanttChart, GanttLegend, type WarnaGantt } from '@/components/tasks/GanttChart'
 import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
 import { NewTaskMenu } from '@/components/tasks/NewTaskMenu'
 import { Button } from '@/components/ui/button'
 import { LayoutGrid, List, Eye, CalendarClock, AlertTriangle, ListChecks, Target } from 'lucide-react'
 
 interface PageProps {
-  searchParams: Promise<{ user?: string; scale?: string; done?: string }>
+  searchParams: Promise<{ user?: string; scale?: string; done?: string; jenis?: string; warna?: string }>
 }
 
 /**
@@ -36,6 +38,8 @@ export default async function GanttPage({ searchParams }: PageProps) {
   const params = await searchParams
   const scale = parseScale(params.scale)
   const includeDone = params.done === '1'
+  const jenis = bacaSaringJenis(params.jenis)
+  const warna: WarnaGantt = params.warna === 'status' ? 'status' : 'jenis'
 
   // Izin ditegakkan di sini, bukan di pengambil baris: `user` datang dari query
   // string dan tidak boleh dipercaya sebelum dicocokkan dengan izin papan.
@@ -43,10 +47,13 @@ export default async function GanttPage({ searchParams }: PageProps) {
   if (!target) redirect('/tasks/gantt')
 
   const isSelf = target.id === session.userId
-  const [rows, people] = await Promise.all([
+  const [semuaBaris, people] = await Promise.all([
     getGanttRows({ userId: target.id, includeDone }),
     getGanttPeople(session),
   ])
+
+  const jumlahJenis = hitungJenis(semuaBaris.map(r => r.task))
+  const rows = semuaBaris.filter(r => cocokJenis(r.task, jenis))
 
   const idBaris = new Set(rows.map(r => r.task.id))
   const periodeSprint = periodeDari(today())
@@ -74,13 +81,16 @@ export default async function GanttPage({ searchParams }: PageProps) {
     (n, r) => n + r.subtasks.filter(s => !s.start_date && !s.due_date).length, 0,
   )
 
-  function href(next: { scale?: string; done?: string }): string {
+  function href(next: { scale?: string; done?: string; jenis?: SaringJenis | null; warna?: WarnaGantt }): string {
     const p = new URLSearchParams()
     if (!isSelf) p.set('user', target!.id)
     const s = next.scale ?? scale
     if (s !== 'hari') p.set('scale', s)
     const d = next.done ?? (includeDone ? '1' : '0')
     if (d === '1') p.set('done', '1')
+    const j = next.jenis === undefined ? jenis : next.jenis
+    if (j) p.set('jenis', j)
+    if ((next.warna ?? warna) === 'status') p.set('warna', 'status')
     const qs = p.toString()
     return qs ? `/tasks/gantt?${qs}` : '/tasks/gantt'
   }
@@ -183,7 +193,23 @@ export default async function GanttPage({ searchParams }: PageProps) {
             >
               {includeDone ? '✓ Termasuk yang selesai' : 'Sertakan yang selesai'}
             </Link>
+            <div className="inline-flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="Warna batang">
+              <span className="px-2 text-xs text-muted-foreground">Warna</span>
+              {(['jenis', 'status'] as const).map(w => (
+                <Link
+                  key={w}
+                  href={href({ warna: w })}
+                  aria-current={warna === w ? 'true' : undefined}
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                    warna === w ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {w}
+                </Link>
+              ))}
+            </div>
           </div>
+          <div className="mb-3"><SaringanJenis aktif={jenis} jumlah={jumlahJenis} href={j => href({ jenis: j })} /></div>
 
           {bentrok > 0 && (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
@@ -198,17 +224,20 @@ export default async function GanttPage({ searchParams }: PageProps) {
           <GanttChart
             rows={rows}
             scale={scale}
+            warna={warna}
             dependensi={dependensi}
             sprint={sprint}
             emptyLabel={
-              isSelf
+              jenis && semuaBaris.length > 0
+                ? 'Tidak ada tugas dengan jenis ini. Pilih "Semua jenis" untuk melihat yang lain.'
+                : isSelf
                 ? 'Buat tugas lalu beri tanggal mulai & tenggat — atau rinci tugas yang ada — supaya batangnya muncul di sini.'
                 : `${target.label} belum punya tugas aktif untuk digambar.`
             }
           />
 
           <div className="mt-3 space-y-2">
-            <GanttLegend hasOverdue={overdue.length > 0} hasDependensi={dependensi.sisi.length > 0} hasBentrok={bentrok > 0} sprintLabel={sprint.label} />
+            <GanttLegend warna={warna} adaBelum={rows.some(r => !r.task.jenis)} hasOverdue={overdue.length > 0} hasDependensi={dependensi.sisi.length > 0} hasBentrok={bentrok > 0} sprintLabel={sprint.label} />
             {tanpaTanggal > 0 && (
               <p className="text-[11px] text-muted-foreground">
                 {tanpaTanggal} rincian belum bertanggal, jadi belum punya batang di sini.

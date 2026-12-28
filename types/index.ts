@@ -80,6 +80,9 @@ export type TaskWeight = 'easy' | 'medium' | 'hard'
  */
 export type TaskHorizon = 'pendek' | 'panjang'
 
+/** Jenis pekerjaan di luar tugas rutin — migrasi 0140. */
+export type JenisTugas = 'task' | 'assignment' | 'project'
+
 export type TaskStatus = 'todo' | 'in_progress' | 'problem' | 'submitted' | 'done' | 'returned'
 
 /** Jenis hambatan saat task berstatus 'problem' — menentukan warna kartu di papan. */
@@ -306,6 +309,8 @@ export interface Task {
   priority: TaskPriority
   weight: TaskWeight
   horizon: TaskHorizon
+  /** Kosong = belum dipilih (tugas sebelum 0140, atau kolomnya belum ada). */
+  jenis?: JenisTugas | null
   status: TaskStatus
   problem_type: TaskProblemType | null
   problem_notes: string | null

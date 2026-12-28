@@ -1,4 +1,4 @@
-import type { AgendaTag, ApprovalStatus, TaskStatus } from '@/types'
+import type { AgendaTag, ApprovalStatus, JenisTugas, TaskStatus } from '@/types'
 
 /**
  * Aturan status butir rapat — fungsi murni, dipakai Papan Rapat (kartu &
@@ -40,6 +40,7 @@ export interface TugasTautan {
   status: TaskStatus
   pic: string | null
   due_date: string | null
+  jenis?: JenisTugas | null
 }
 
 /** Opsional semua selain tag: baris lama dan basis data pra-migrasi tetap terbaca. */

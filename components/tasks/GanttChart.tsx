@@ -5,10 +5,12 @@ import {
   SUBTASK_STATUS_LABELS,
   type GanttScale, type DayRange,
 } from '@/lib/tasks/gantt'
+import { INFO_JENIS, JENIS_TUGAS, LABEL_BELUM, WARNA_BELUM, labelJenis, warnaJenis } from '@/lib/tasks/jenis'
+import { LABEL_STATUS_TUGAS } from '@/lib/rapat/papan'
 import { TASK_PRIORITY_LABELS } from '@/lib/auth/permissions'
 import type { GanttRow } from '@/lib/data/gantt'
 import type { DependensiGantt } from '@/lib/data/dependensi'
-import type { TaskStatus, SubtaskStatus } from '@/types'
+import type { JenisTugas, TaskStatus, SubtaskStatus } from '@/types'
 
 /**
  * Batang waktu tugas & rinciannya.
@@ -47,6 +49,14 @@ const SUB_TONE: Record<SubtaskStatus, { bar: string; track: string }> = {
 }
 
 /** Satu baris terpasang: nama di kiri, batang di kanan, tinggi terkunci. */
+/** Batang menurut jenis pekerjaan: isian penuh warna, sisanya versi pudarnya. */
+function toneJenis(jenis: JenisTugas | null | undefined): { bar: string; track: string } {
+  const bar = warnaJenis(jenis)
+  return { bar, track: `color-mix(in srgb, ${bar} 22%, var(--card))` }
+}
+
+export type WarnaGantt = 'jenis' | 'status'
+
 interface Line {
   key: string
   height: number
@@ -55,7 +65,7 @@ interface Line {
   label: React.ReactNode
   range: DayRange | null
   tone: { bar: string; track: string }
-  /** Bagian batang yang terisi (0–100). Hanya untuk tugas induk. */
+  /** Bagian batang yang terisi (0–100). Kosong = batang penuh. */
   fillPercent?: number
   dashed?: boolean
   overdue: boolean
@@ -70,6 +80,8 @@ interface Props {
   /** Sembunyikan tautan ke halaman tugas (dipakai di halaman tugas itu sendiri). */
   linkTasks?: boolean
   emptyLabel?: string
+  /** Arti warna batang: jenis pekerjaan (bawaan) atau status. */
+  warna?: WarnaGantt
   /** Relasi "menunggu" — digambar sebagai panah antarbatang. */
   dependensi?: DependensiGantt
   /** Sprint bulan berjalan: pita di kanvas + tanda pada tugas yang disanggupi. */
@@ -84,9 +96,11 @@ export function GanttChart({
   showSubtasks = true,
   linkTasks = true,
   emptyLabel = 'Belum ada tugas untuk digambar di Gantt Chart.',
+  warna = 'jenis',
   dependensi,
   sprint,
 }: Props) {
+  const perJenis = warna === 'jenis'
   const now = today()
   const disanggupi = new Set(sprint?.taskIds ?? [])
 
@@ -114,7 +128,8 @@ export function GanttChart({
           </div>
         ),
         range: h.range,
-        tone: TASK_TONE[h.status],
+        // Jenis tugas orang lain tidak dibawa ke sini, jadi netral — bukan warna status.
+        tone: perJenis ? toneJenis(null) : TASK_TONE[h.status],
         dashed: true,
         overdue: h.status !== 'done' && h.range.end < now,
         tooltip: `Ditunggu: ${h.title}\n${h.jabatan}\n${rangeLabel(h.range)}`,
@@ -174,7 +189,7 @@ export function GanttChart({
             )}
           </div>
           <p className="truncate text-[11px] text-muted-foreground">
-            {TASK_PRIORITY_LABELS[task.priority]}
+            {perJenis ? `${labelJenis(task.jenis)} · ${LABEL_STATUS_TUGAS[task.status]}` : TASK_PRIORITY_LABELS[task.priority]}
             {progress.fromStatus
               ? ' · tanpa rincian'
               : ` · ${progress.done}/${progress.total} rincian`}
@@ -182,11 +197,11 @@ export function GanttChart({
         </div>
       ),
       range,
-      tone: TASK_TONE[task.status],
+      tone: perJenis ? toneJenis(task.jenis) : TASK_TONE[task.status],
       fillPercent: progress.percent,
       dashed: range.inferred,
       overdue: task.status !== 'done' && !!task.due_date && task.due_date < now,
-      tooltip: `${task.title}\n${rangeLabel(range)}\nKemajuan ${progress.percent}%`,
+      tooltip: `${task.title}\n${labelJenis(task.jenis)} · ${LABEL_STATUS_TUGAS[task.status]} · ${TASK_PRIORITY_LABELS[task.priority]}\n${rangeLabel(range)}\nKemajuan ${progress.percent}%`,
     })
 
     if (!showSubtasks) continue
@@ -213,7 +228,9 @@ export function GanttChart({
           </div>
         ),
         range: subRange,
-        tone: SUB_TONE[sub.status],
+        // Mode jenis: rincian mewarisi warna induknya, terisi penuh bila selesai.
+        tone: perJenis ? toneJenis(task.jenis) : SUB_TONE[sub.status],
+        fillPercent: perJenis ? (sub.status === 'done' ? 100 : 0) : undefined,
         overdue: sub.status !== 'done' && !!sub.due_date && sub.due_date < now,
         tooltip: `${sub.title}\n${rangeLabel(subRange)}\n${SUBTASK_STATUS_LABELS[sub.status]}`,
       })
@@ -384,7 +401,7 @@ export function GanttChart({
                       background: l.tone.track,
                       border: `1px ${l.dashed ? 'dashed' : 'solid'} ${l.tone.bar}`,
                       // Batang yang lewat tenggat diberi cincin merah tipis —
-                      // warna isian sudah dipakai untuk status, jadi keterlambatan
+                      // warna isian sudah dipakai untuk jenis/status, jadi keterlambatan
                       // butuh sumbu visual sendiri agar keduanya bisa dibaca sekaligus.
                       boxShadow: l.overdue ? '0 0 0 2px var(--destructive)' : undefined,
                     }}
@@ -424,14 +441,24 @@ function grupLine(key: string, judul: string): Line {
 }
 
 /** Keterangan warna & tanda — dipakai di bawah setiap Gantt. */
-export function GanttLegend({ hasOverdue, hasDependensi, hasBentrok, sprintLabel }: { hasOverdue?: boolean; hasDependensi?: boolean; hasBentrok?: boolean; sprintLabel?: string }) {
+export function GanttLegend({ warna = 'jenis', adaBelum, hasOverdue, hasDependensi, hasBentrok, sprintLabel }: { warna?: WarnaGantt; adaBelum?: boolean; hasOverdue?: boolean; hasDependensi?: boolean; hasBentrok?: boolean; sprintLabel?: string }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
-      <Swatch color="var(--muted-foreground)" label="Belum mulai" />
-      <Swatch color="var(--info)" label="Dikerjakan" />
-      <Swatch color="var(--warning)" label="Menunggu review" />
-      <Swatch color="var(--destructive)" label="Bermasalah / dikembalikan" />
-      <Swatch color="var(--success)" label="Selesai" />
+      {warna === 'jenis' ? (
+        <>
+          {JENIS_TUGAS.map(j => <Swatch key={j} color={INFO_JENIS[j].warna} label={INFO_JENIS[j].label} />)}
+          {adaBelum && <Swatch color={WARNA_BELUM} label={`Jenis ${LABEL_BELUM.toLowerCase()}`} />}
+          <span>Bagian pekat = kemajuan</span>
+        </>
+      ) : (
+        <>
+          <Swatch color="var(--muted-foreground)" label="Belum mulai" />
+          <Swatch color="var(--info)" label="Dikerjakan" />
+          <Swatch color="var(--warning)" label="Menunggu review" />
+          <Swatch color="var(--destructive)" label="Bermasalah / dikembalikan" />
+          <Swatch color="var(--success)" label="Selesai" />
+        </>
+      )}
       <span className="flex items-center gap-1.5">
         <span className="h-2.5 w-4 rounded-sm border border-dashed border-muted-foreground" aria-hidden />
         Tanpa tanggal (perkiraan)

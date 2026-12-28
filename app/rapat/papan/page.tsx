@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { JadikanTugas, JenisBadge } from '@/components/tasks/JenisTugas'
 import {
-  CheckCircle2, ClipboardCheck, Gavel, ListTodo, MessagesSquare, Landmark, Wallet, UserX, ExternalLink, Check,
+  CheckCircle2, ClipboardCheck, Gavel, ListTodo, MessagesSquare, Landmark, Wallet, UserX, Check,
 } from 'lucide-react'
 import { getSession } from '@/lib/auth/session'
 import {
@@ -331,15 +332,12 @@ function KartuApproval({ p, role, arsip }: { p: PoinPapan; role: UserRole; arsip
 function KartuTindakLanjut({ p, role, arsip }: { p: PoinPapan; role: UserRole; arsip: boolean }) {
   const tuntas = sudahTuntas(p, p.tugas)
   const bolehArsip = canKelolaPapanRapat(role, p.rapat.type)
-  const buatTask = `/tasks/baru?meeting_id=${p.rapat.id}&agenda_id=${p.id}`
   return (
     <Kartu p={p} tuntas={tuntas} aksi={
       !arsip || bolehArsip ? (
         <>
           {!arsip && (
-            <Link href={buatTask} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-              <ExternalLink className="h-3 w-3" />{p.tugas.length === 0 ? 'Jadikan tugas' : 'Tambah tugas'}
-            </Link>
+            <JadikanTugas meetingId={p.rapat.id} agendaId={p.id} tambah={p.tugas.length > 0} />
           )}
           {!arsip && bolehArsip && (p.tugas.length === 0 || p.selesai_at) && <AksiSelesai id={p.id} selesai={p.selesai_at !== null} label={LABEL_CENTANG[p.tag as 'tugas']} />}
           {bolehArsip && (arsip || tuntas) && <span className="ml-auto"><AksiArsip id={p.id} arsip={!arsip} /></span>}
@@ -363,6 +361,7 @@ function KartuTindakLanjut({ p, role, arsip }: { p: PoinPapan; role: UserRole; a
                   <span className="block truncate text-xs font-medium">{t.pic ?? 'Tanpa PIC'}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">{t.title}</span>
                 </span>
+                <JenisBadge jenis={t.jenis} />
                 <span className="shrink-0 text-[11px] font-medium" style={{ color: WARNA_STATUS_TUGAS[t.status] }}>
                   {LABEL_STATUS_TUGAS[t.status]}
                 </span>

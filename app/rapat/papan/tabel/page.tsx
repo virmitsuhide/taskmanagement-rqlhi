@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { CalendarClock, ExternalLink, Landmark, ListChecks, UserX } from 'lucide-react'
+import { JadikanTugas, JenisBadge } from '@/components/tasks/JenisTugas'
+import { CalendarClock, Landmark, ListChecks, UserX } from 'lucide-react'
 import { getSession } from '@/lib/auth/session'
 import {
   AGENDA_TAG_LABELS, canAssignAnyTask, canDecideRapatApproval, canIsiBiayaRapat, canKelolaPapanRapat, canViewPapanRapat,
@@ -247,6 +248,7 @@ function Baris({ p, role, hariIni, denganRapat }: { p: PoinPapan; role: UserRole
           <Link key={t.id} href={`/tasks/${t.id}`} className="flex flex-wrap items-center gap-x-1.5 text-[13px] hover:underline">
             <span className="font-medium">{t.pic ?? 'Tanpa PIC'}</span>
             <span className="text-xs" style={{ color: WARNA_STATUS_TUGAS[t.status] }}>{LABEL_STATUS_TUGAS[t.status]}</span>
+            <JenisBadge jenis={t.jenis} />
           </Link>
         ))}
         {p.tenggat && (
@@ -255,10 +257,7 @@ function Baris({ p, role, hariIni, denganRapat }: { p: PoinPapan; role: UserRole
           </p>
         )}
         {!tuntas && TAG_BERTUGAS.includes(p.tag) && p.tugas.length === 0 && canAssignAnyTask(role) && (
-          <Link href={`/tasks/baru?meeting_id=${p.rapat.id}&agenda_id=${p.id}`}
-            className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline print:hidden">
-            <ExternalLink className="h-3 w-3" />Jadikan tugas
-          </Link>
+          <div className="mt-1"><JadikanTugas meetingId={p.rapat.id} agendaId={p.id} /></div>
         )}
       </td>
       <td className={sel}>

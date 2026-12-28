@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Markdown } from '@/components/ui/markdown'
 import { PrintButton } from '@/components/rapat/PrintButton'
 import { NotulenStatusButton } from '@/components/rapat/NotulenStatusButton'
-import { ArrowLeft, Calendar, CheckCircle2, CheckSquare, Circle, Edit, MapPin, Trash2, Users, ExternalLink, FileText } from 'lucide-react'
+import { JadikanTugas, JenisBadge } from '@/components/tasks/JenisTugas'
+import { ArrowLeft, Calendar, CheckCircle2, CheckSquare, Circle, Edit, MapPin, Trash2, Users, FileText } from 'lucide-react'
 import { agendaTagStyle } from '@/lib/rapat/agenda-tags'
 import {
   kelompokkanPoin, LABEL_CENTANG, LABEL_STATUS_TUGAS, perluTindakan, sudahTuntas, TAG_BERTUGAS, WARNA_STATUS_TUGAS,
@@ -256,6 +257,7 @@ export default async function RapatDetailPage({ params }: { params: Promise<{ id
                                   >
                                     {LABEL_STATUS_TUGAS[t.status]}
                                   </span>
+                                  <JenisBadge jenis={t.jenis} />
                                   <span className="text-muted-foreground group-hover:text-foreground group-hover:underline">
                                     {t.pic ?? 'Tanpa PIC'}
                                   </span>
@@ -276,12 +278,7 @@ export default async function RapatDetailPage({ params }: { params: Promise<{ id
                               alasan={!bolehSunting ? 'Hanya penyunting notulen rapat ini yang bisa mencentang' : item.diarsipkan_at ? 'Sudah diarsipkan dari papan' : undefined}
                             />
                             {!selesai && TAG_BERTUGAS.includes(item.tag) && canAssignAnyTask(session.role) && (
-                              <Link
-                                href={`/tasks/baru?meeting_id=${id}&agenda_id=${item.id}`}
-                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-primary hover:underline"
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" />Jadikan tugas
-                              </Link>
+                              <JadikanTugas meetingId={id} agendaId={item.id} />
                             )}
                           </div>
                         )}

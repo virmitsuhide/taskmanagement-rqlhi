@@ -9,7 +9,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ROLE_LABELS, TASK_PRIORITY_LABELS, TASK_WEIGHT_LABELS } from '@/lib/auth/permissions'
-import type { User, TaskPriority, TaskWeight, TaskHorizon } from '@/types'
+import { INFO_JENIS, JENIS_TUGAS } from '@/lib/tasks/jenis'
+import { TitikJenis } from './JenisTugas'
+import type { JenisTugas, User, TaskPriority, TaskWeight, TaskHorizon } from '@/types'
 
 interface Props {
   assignableUsers: User[]
@@ -18,6 +20,7 @@ interface Props {
     description?: string
     assignedTo?: string
     dueDate?: string
+    jenis?: JenisTugas
     meetingId?: string
     agendaId?: string
   }
@@ -58,6 +61,21 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
           <CardDescription>Apa yang harus dikerjakan dan oleh siapa.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 py-5">
+
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">Jenis</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {JENIS_TUGAS.map(j => (
+            <label key={j} className="flex cursor-pointer items-start gap-2 rounded-lg border p-3 transition-colors hover:bg-muted/40 has-[:checked]:border-primary has-[:checked]:bg-primary-wash/50">
+              <input type="radio" name="jenis" value={j} required defaultChecked={defaults?.jenis === j} className="mt-0.5 accent-[var(--primary)]" />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-sm font-semibold"><TitikJenis jenis={j} />{INFO_JENIS[j].label}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">{INFO_JENIS[j].ket}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <div className="space-y-1.5">
         <Label htmlFor="title">Judul Task</Label>

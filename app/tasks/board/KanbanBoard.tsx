@@ -9,6 +9,8 @@ import {
   ROLE_LABELS, TASK_PRIORITY_LABELS, TASK_WEIGHT_LABELS, TASK_PROBLEM_LABELS,
   canMoveTaskOnBoard, canDeleteTask,
 } from '@/lib/auth/permissions'
+import { labelJenis } from '@/lib/tasks/jenis'
+import { TitikJenis } from '@/components/tasks/JenisTugas'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import type { Task, TaskStatus, TaskProblemType, UserRole } from '@/types'
@@ -278,6 +280,11 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
                   }}
                 >
                   <div className="flex flex-wrap gap-1 mb-1.5">
+                    {task.jenis && (
+                      <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold">
+                        <TitikJenis jenis={task.jenis} />{labelJenis(task.jenis)}
+                      </span>
+                    )}
                     {task.assignee?.role && (
                       <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'var(--accent-warm-wash)', color: 'var(--warning)' }}>
                         {ROLE_LABELS[task.assignee.role]}

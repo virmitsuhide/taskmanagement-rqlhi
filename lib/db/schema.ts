@@ -189,6 +189,8 @@ export const tasks = pgTable('tasks', {
   priority: taskPriorityEnum('priority').default('middle'),
   weight: taskWeightEnum('weight').default('medium'),
   horizon: taskHorizonEnum('horizon').default('pendek'),
+  /** 'task' | 'assignment' | 'project' (0140). NULL = belum dipilih. */
+  jenis: text('jenis'),
   status: taskStatusEnum('status').default('todo'),
   problem_type: taskProblemTypeEnum('problem_type'),
   problem_notes: text('problem_notes'),

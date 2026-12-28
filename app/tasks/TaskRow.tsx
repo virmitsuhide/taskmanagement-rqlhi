@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Check } from 'lucide-react'
 import { TaskStatusBadge, TaskPriorityBadge, TaskWeightBadge } from '@/components/tasks/TaskStatusBadge'
+import { JenisBadge } from '@/components/tasks/JenisTugas'
 import { cn } from '@/lib/utils'
 import type { Task } from '@/types'
 
@@ -65,6 +66,7 @@ export function TaskRow({ task, sourceLine }: Props) {
         )}
       </span>
       <span className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">
+        <JenisBadge jenis={task.jenis} />
         <TaskStatusBadge status={task.status} />
         {task.priority === 'high' && <TaskPriorityBadge priority={task.priority} />}
         {task.weight !== 'medium' && <TaskWeightBadge weight={task.weight} />}

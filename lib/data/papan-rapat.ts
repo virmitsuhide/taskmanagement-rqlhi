@@ -1,7 +1,7 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { getViewableMeetingTypes } from '@/lib/auth/permissions'
 import { TAG_BERTUGAS, TAG_PAPAN, type TugasTautan } from '@/lib/rapat/papan'
-import type { AgendaTag, ApprovalStatus, MeetingType, UserRole } from '@/types'
+import type { AgendaTag, ApprovalStatus, JenisTugas, MeetingType, UserRole } from '@/types'
 
 export interface PoinPapan {
   id: string
@@ -38,15 +38,15 @@ export async function getTugasPerPoin(agendaIds: string[]): Promise<Map<string, 
   const supabase = createServerClient()
   const { data } = await supabase
     .from('tasks')
-    .select('id, title, status, due_date, source_agenda_id, assignee:users!assigned_to(display_name)')
+    .select('*, assignee:users!assigned_to(display_name)')
     .in('source_agenda_id', agendaIds)
     .is('deleted_at', null)
   for (const t of (data ?? []) as unknown as {
-    id: string; title: string; status: TugasTautan['status']; due_date: string | null
+    id: string; title: string; status: TugasTautan['status']; due_date: string | null; jenis?: JenisTugas | null
     source_agenda_id: string; assignee: { display_name: string } | null
   }[]) {
     const daftar = tugasPer.get(t.source_agenda_id) ?? []
-    daftar.push({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, pic: t.assignee?.display_name ?? null })
+    daftar.push({ id: t.id, title: t.title, status: t.status, due_date: t.due_date, pic: t.assignee?.display_name ?? null, jenis: t.jenis ?? null })
     tugasPer.set(t.source_agenda_id, daftar)
   }
   return tugasPer
