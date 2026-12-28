@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { AlertTriangle } from 'lucide-react'
+import { GulirHariIni } from '@/components/tasks/GulirHariIni'
 import {
   buildTimeline, barMetrics, subtaskRange, rangeLabel, today,
   SUBTASK_STATUS_LABELS,
@@ -28,7 +28,8 @@ import type { JenisTugas, TaskStatus, SubtaskStatus } from '@/types'
  * ditulis eksplisit dalam piksel (ROW_H / SUB_H), bukan dibiarkan mengikuti isi.
  */
 
-const LABEL_W = 248
+/** Lebar kolom nama lewat variabel CSS: di HP menyempit supaya kanvasnya kebagian layar. */
+const LEBAR_NAMA = '[--nama:136px] sm:[--nama:264px]'
 const ROW_H = 44
 const SUB_H = 30
 
@@ -48,7 +49,6 @@ const SUB_TONE: Record<SubtaskStatus, { bar: string; track: string }> = {
   done:        { bar: 'var(--success)',          track: 'var(--success-wash)' },
 }
 
-/** Satu baris terpasang: nama di kiri, batang di kanan, tinggi terkunci. */
 /** Batang menurut jenis pekerjaan: isian penuh warna, sisanya versi pudarnya. */
 function toneJenis(jenis: JenisTugas | null | undefined): { bar: string; track: string } {
   const bar = warnaJenis(jenis)
@@ -57,6 +57,7 @@ function toneJenis(jenis: JenisTugas | null | undefined): { bar: string; track: 
 
 export type WarnaGantt = 'jenis' | 'status'
 
+/** Satu baris terpasang: nama di kiri, batang di kanan, tinggi terkunci. */
 interface Line {
   key: string
   height: number
@@ -95,7 +96,7 @@ export function GanttChart({
   scale,
   showSubtasks = true,
   linkTasks = true,
-  emptyLabel = 'Belum ada tugas untuk digambar di Gantt Chart.',
+  emptyLabel = 'Belum ada tugas untuk digambar di sini.',
   warna = 'jenis',
   dependensi,
   sprint,
@@ -124,7 +125,7 @@ export function GanttChart({
             ) : (
               <span className="block truncate text-xs font-medium" title={h.title}>{h.title}</span>
             )}
-            <p className="truncate text-[10px] text-muted-foreground">{h.jabatan}</p>
+            <p className="truncate text-[11px] leading-tight text-muted-foreground">{h.jabatan}</p>
           </div>
         ),
         range: h.range,
@@ -147,52 +148,29 @@ export function GanttChart({
       kind: 'task',
       label: (
         <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            {linkTasks ? (
-              <Link
-                href={`/tasks/${task.id}`}
-                className="truncate text-sm font-medium hover:underline"
-                title={task.title}
-              >
-                {task.title}
-              </Link>
-            ) : (
-              <span className="truncate text-sm font-medium" title={task.title}>{task.title}</span>
-            )}
+          {linkTasks ? (
+            <Link
+              href={`/tasks/${task.id}`}
+              className="block text-[13px] font-semibold leading-tight hover:underline max-sm:line-clamp-2 sm:truncate"
+              title={task.title}
+            >
+              {task.title}
+            </Link>
+          ) : (
+            <span className="block text-[13px] font-semibold leading-tight max-sm:line-clamp-2 sm:truncate" title={task.title}>{task.title}</span>
+          )}
+          {/* Di HP dua baris itu dipakai judulnya; keterangan ini ada di halaman tugas. */}
+          <p className="truncate text-xs text-muted-foreground max-sm:hidden">
+            {perJenis ? LABEL_STATUS_TUGAS[task.status] : labelJenis(task.jenis)}
+            {!progress.fromStatus && ` · ${progress.done}/${progress.total} rincian`}
             {sprint && disanggupi.has(task.id) && (
-              task.status !== 'done' && task.due_date && task.due_date > sprint.akhir ? (
-                <span
-                  className="shrink-0 rounded-full px-1.5 text-[10px] font-medium"
-                  style={{ background: 'var(--destructive-wash)', color: 'var(--destructive)' }}
-                  title={`Disanggupi di sprint ${sprint.label}, tapi tenggatnya lewat akhir bulan`}
-                >
-                  sprint · lewat
-                </span>
-              ) : (
-                <span
-                  className="shrink-0 rounded-full px-1.5 text-[10px] font-medium"
-                  style={{ background: 'var(--primary-wash)', color: 'var(--primary)' }}
-                  title={`Disanggupi di sprint ${sprint.label}`}
-                >
-                  sprint
-                </span>
-              )
+              task.status !== 'done' && task.due_date && task.due_date > sprint.akhir
+                ? <span className="font-medium text-destructive" title={`Disanggupi di sprint ${sprint.label}, tapi tenggatnya lewat akhir bulan`}> · Melewati sprint</span>
+                : <span className="font-medium text-primary" title={`Disanggupi di sprint ${sprint.label}`}> · Sprint</span>
             )}
             {penunggu.length > 0 && (
-              <span
-                className="shrink-0 rounded-full px-1.5 text-[10px] font-medium"
-                style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}
-                title={`Ditunggu oleh:\n${penunggu.join('\n')}`}
-              >
-                ditunggu {penunggu.length}
-              </span>
+              <span className="font-medium text-warning" title={`Ditunggu oleh:\n${penunggu.join('\n')}`}> · Ditunggu {penunggu.length}</span>
             )}
-          </div>
-          <p className="truncate text-[11px] text-muted-foreground">
-            {perJenis ? `${labelJenis(task.jenis)} · ${LABEL_STATUS_TUGAS[task.status]}` : TASK_PRIORITY_LABELS[task.priority]}
-            {progress.fromStatus
-              ? ' · tanpa rincian'
-              : ` · ${progress.done}/${progress.total} rincian`}
           </p>
         </div>
       ),
@@ -213,14 +191,14 @@ export function GanttChart({
         height: SUB_H,
         kind: 'subtask',
         label: (
-          <div className="flex min-w-0 items-center gap-1.5 pl-4">
+          <div className="flex min-w-0 items-center gap-1.5 sm:pl-3">
             <span
               className="h-1.5 w-1.5 shrink-0 rounded-full"
               style={{ background: SUB_TONE[sub.status].bar }}
               aria-hidden
             />
             <span
-              className={`truncate text-xs ${sub.status === 'done' ? 'text-muted-foreground line-through decoration-1' : 'text-muted-foreground'}`}
+              className="truncate text-xs text-muted-foreground"
               title={sub.title}
             >
               {sub.title}
@@ -239,9 +217,9 @@ export function GanttChart({
 
   if (lines.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed bg-muted/30 py-12 text-center">
-        <p className="text-sm font-medium">Gantt Chart masih kosong</p>
-        <p className="mt-1 text-xs text-muted-foreground">{emptyLabel}</p>
+      <div className="rounded-2xl border border-dashed bg-card px-4 py-12 text-center">
+        <p className="text-sm font-medium">Belum ada yang bisa digambar</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">{emptyLabel}</p>
       </div>
     )
   }
@@ -273,27 +251,27 @@ export function GanttChart({
   })
 
   return (
-    <div className="overflow-x-auto rounded-2xl border bg-card shadow-sm">
-      <div style={{ minWidth: LABEL_W + timeline.widthPx }}>
+    <GulirHariIni hariIniPx={timeline.todayPx} className={`overflow-x-auto rounded-2xl border bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${LEBAR_NAMA}`}>
+      <div style={{ minWidth: `calc(var(--nama) + ${timeline.widthPx}px)` }}>
         {/* ── Sumbu waktu ─────────────────────────────────────────── */}
-        <div className="flex border-b bg-muted/40">
+        <div className="flex border-b">
           <div
-            className="sticky left-0 z-20 shrink-0 border-r bg-muted/40 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
-            style={{ width: LABEL_W }}
+            className="sticky left-0 z-20 shrink-0 flex items-end border-r bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground"
+            style={{ width: 'var(--nama)' }}
           >
-            Tugas &amp; Rincian
+            Tugas
           </div>
-          <div className="flex" style={{ width: timeline.widthPx }}>
+          <div className="flex flex-1" style={{ minWidth: timeline.widthPx }}>
             {timeline.ticks.map(t => (
               <div
                 key={t.key}
                 className={`shrink-0 border-r border-border/50 px-0.5 py-1 text-center last:border-r-0 ${
-                  t.isToday ? 'bg-primary/10 font-semibold text-primary' : t.weekend ? 'bg-muted/60' : ''
+                  t.isToday ? 'bg-primary-wash font-semibold text-primary' : 'text-muted-foreground'
                 }`}
                 style={{ width: t.widthPx }}
               >
                 {t.sub && (
-                  <div className="text-[9px] leading-tight text-muted-foreground/70">{t.sub}</div>
+                  <div className="text-[10px] leading-tight">{t.sub}</div>
                 )}
                 <div className="truncate text-[11px] leading-tight tabular-nums">{t.label}</div>
               </div>
@@ -304,12 +282,12 @@ export function GanttChart({
         {/* ── Baris ───────────────────────────────────────────────── */}
         <div className="flex">
           {/* Kolom nama — melekat di kiri saat kanvas digulung mendatar */}
-          <div className="sticky left-0 z-20 shrink-0 border-r bg-card" style={{ width: LABEL_W }}>
+          <div className="sticky left-0 z-20 shrink-0 border-r bg-card" style={{ width: 'var(--nama)' }}>
             {lines.map(l => (
               <div
                 key={l.key}
                 className={`flex items-center border-b px-3 last:border-b-0 ${
-                  l.kind === 'subtask' ? 'bg-muted/20' : l.kind === 'grup' ? 'bg-muted/50' : l.kind === 'hantu' ? 'bg-warning-wash/40' : ''
+                  l.kind === 'grup' ? 'bg-muted' : ''
                 }`}
                 style={{ height: l.height }}
               >
@@ -319,7 +297,7 @@ export function GanttChart({
           </div>
 
           {/* Kanvas batang */}
-          <div className="relative" style={{ width: timeline.widthPx }}>
+          <div className="relative flex-1" style={{ minWidth: timeline.widthPx }}>
             {/* Garis bantu kolom — satu lapisan untuk semua baris, bukan
                 digambar ulang di tiap baris. */}
             <div className="pointer-events-none absolute inset-0 flex" aria-hidden>
@@ -383,13 +361,13 @@ export function GanttChart({
 
             {lines.map(l => {
               if (!l.range) {
-                return <div key={l.key} className="relative border-b bg-muted/30" style={{ height: l.height }} />
+                return <div key={l.key} className="relative border-b bg-muted" style={{ height: l.height }} />
               }
               const m = barMetrics(l.range, timeline)
               return (
                 <div
                   key={l.key}
-                  className={`relative border-b last:border-b-0 ${l.kind === 'subtask' ? 'bg-muted/10' : ''}`}
+                  className={`relative border-b last:border-b-0 `}
                   style={{ height: l.height }}
                 >
                   <div
@@ -423,7 +401,7 @@ export function GanttChart({
           </div>
         </div>
       </div>
-    </div>
+    </GulirHariIni>
   )
 }
 
@@ -432,7 +410,7 @@ function grupLine(key: string, judul: string): Line {
     key,
     height: GRUP_H,
     kind: 'grup',
-    label: <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{judul}</span>,
+    label: <span className="truncate text-xs font-medium text-muted-foreground">{judul}</span>,
     range: null,
     tone: TASK_TONE.todo,
     overdue: false,
@@ -440,57 +418,67 @@ function grupLine(key: string, judul: string): Line {
   }
 }
 
-/** Keterangan warna & tanda — dipakai di bawah setiap Gantt. */
+/** Keterangan di bawah setiap Gantt: warna selalu terlihat, arti garisnya dibuka bila perlu. */
 export function GanttLegend({ warna = 'jenis', adaBelum, hasOverdue, hasDependensi, hasBentrok, sprintLabel }: { warna?: WarnaGantt; adaBelum?: boolean; hasOverdue?: boolean; hasDependensi?: boolean; hasBentrok?: boolean; sprintLabel?: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
-      {warna === 'jenis' ? (
-        <>
-          {JENIS_TUGAS.map(j => <Swatch key={j} color={INFO_JENIS[j].warna} label={INFO_JENIS[j].label} />)}
-          {adaBelum && <Swatch color={WARNA_BELUM} label={`Jenis ${LABEL_BELUM.toLowerCase()}`} />}
-          <span>Bagian pekat = kemajuan</span>
-        </>
-      ) : (
-        <>
-          <Swatch color="var(--muted-foreground)" label="Belum mulai" />
-          <Swatch color="var(--info)" label="Dikerjakan" />
-          <Swatch color="var(--warning)" label="Diserahkan" />
-          <Swatch color="var(--destructive)" label="Terhambat / dikembalikan" />
-          <Swatch color="var(--success)" label="Selesai" />
-        </>
-      )}
-      <span className="flex items-center gap-1.5">
-        <span className="h-2.5 w-4 rounded-sm border border-dashed border-muted-foreground" aria-hidden />
-        Tanpa tanggal (perkiraan)
-      </span>
-      <span className="flex items-center gap-1.5">
-        <span className="h-px w-4 bg-primary" aria-hidden />
-        Hari ini
-      </span>
-      {hasOverdue && (
-        <span className="flex items-center gap-1.5 text-destructive">
-          <AlertTriangle className="h-3 w-3" />
-          Cincin merah = lewat tenggat
-        </span>
-      )}
-      {sprintLabel && (
-        <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-4 rounded-sm border border-dashed" style={{ borderColor: 'var(--primary)', background: 'color-mix(in srgb, var(--primary) 8%, transparent)' }} aria-hidden />
-          Pita = sprint {sprintLabel}
-        </span>
-      )}
-      {hasDependensi && (
-        <span className="flex items-center gap-1.5">
-          <svg width="18" height="8" aria-hidden><path d="M0,4 H13" stroke="var(--muted-foreground)" strokeDasharray="3 2" /><path d="M18,4 l-5,-3.5 v7 z" fill="var(--muted-foreground)" /></svg>
-          Panah = menunggu tugas itu selesai
-        </span>
-      )}
-      {hasBentrok && (
-        <span className="flex items-center gap-1.5 text-destructive">
-          <svg width="18" height="8" aria-hidden><path d="M0,4 H13" stroke="var(--destructive)" strokeWidth="1.75" /><path d="M18,4 l-5,-3.5 v7 z" fill="var(--destructive)" /></svg>
-          Panah merah = jadwal bentrok
-        </span>
-      )}
+    <div className="space-y-2 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        {warna === 'jenis' ? (
+          <>
+            {JENIS_TUGAS.map(j => <Swatch key={j} color={INFO_JENIS[j].warna} label={INFO_JENIS[j].label} />)}
+            {adaBelum && <Swatch color={WARNA_BELUM} label={`Jenis ${LABEL_BELUM.toLowerCase()}`} />}
+          </>
+        ) : (
+          <>
+            <Swatch color="var(--muted-foreground)" label="Belum mulai" />
+            <Swatch color="var(--info)" label="Dikerjakan" />
+            <Swatch color="var(--warning)" label="Diserahkan" />
+            <Swatch color="var(--destructive)" label="Terhambat / dikembalikan" />
+            <Swatch color="var(--success)" label="Selesai" />
+          </>
+        )}
+        {hasOverdue && (
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-4 rounded-sm" style={{ boxShadow: '0 0 0 2px var(--destructive)' }} aria-hidden />
+            Lewat tenggat
+          </span>
+        )}
+      </div>
+      <details>
+        <summary className="inline-block cursor-pointer rounded-sm font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:py-2">Arti garis dan tanda lain</summary>
+        <ul className="mt-2 space-y-1.5">
+          <li className="flex items-center gap-2">
+            <span className="flex h-2.5 w-5 shrink-0 overflow-hidden rounded-sm bg-muted" aria-hidden><span className="w-1/2 bg-muted-foreground" /></span>
+            Bagian pekat pada batang adalah kemajuannya
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="h-2.5 w-5 shrink-0 rounded-sm border border-dashed border-muted-foreground" aria-hidden />
+            Batang bergaris putus adalah perkiraan karena tanggalnya belum lengkap
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="flex w-5 shrink-0 justify-center" aria-hidden><span className="h-3 w-px bg-primary" /></span>
+            Garis tegak menandai hari ini
+          </li>
+          {sprintLabel && (
+            <li className="flex items-center gap-2">
+              <span className="h-2.5 w-5 shrink-0 border-x border-dashed border-primary" style={{ background: 'color-mix(in srgb, var(--primary) 8%, transparent)' }} aria-hidden />
+              Bidang bertint adalah sprint {sprintLabel}
+            </li>
+          )}
+          {hasDependensi && (
+            <li className="flex items-center gap-2">
+              <svg className="shrink-0" width="20" height="8" aria-hidden><path d="M0,4 H15" stroke="var(--muted-foreground)" strokeDasharray="3 2" /><path d="M20,4 l-5,-3.5 v7 z" fill="var(--muted-foreground)" /></svg>
+              Panah menuju tugas yang menunggu
+            </li>
+          )}
+          {hasBentrok && (
+            <li className="flex items-center gap-2">
+              <svg className="shrink-0" width="20" height="8" aria-hidden><path d="M0,4 H15" stroke="var(--destructive)" strokeWidth="1.75" /><path d="M20,4 l-5,-3.5 v7 z" fill="var(--destructive)" /></svg>
+              Panah merah berarti jadwalnya bentrok
+            </li>
+          )}
+        </ul>
+      </details>
     </div>
   )
 }

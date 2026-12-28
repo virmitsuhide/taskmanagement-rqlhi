@@ -1,10 +1,10 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { BadgeCheck, CalendarClock, Flag, Hourglass, Lock, Plus, Repeat, Target, X } from 'lucide-react'
+import { Lock, X } from 'lucide-react'
 import {
   lepasTugasSprintAction, sahkanSprintGoalAction, sanggupiTugasAction, simpanReviewSprintAction,
   simpanSprintGoalAction, tutupSprintAction, type IsiReview,
@@ -38,7 +38,7 @@ function useJalankan() {
   return { pending, jalankan }
 }
 
-// ─── Sprint Goal ──────────────────────────────────────────────────────────────
+// ─── Goal ──────────────────────────────────────────────────────────────
 
 export function KartuGoal({ periode, jabatan, labelJabatan, goal, bisaUbah, productOwner, terkunci }: {
   periode: string
@@ -56,17 +56,13 @@ export function KartuGoal({ periode, jabatan, labelJabatan, goal, bisaUbah, prod
 
   return (
     <section className="rounded-2xl border bg-card p-5">
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h2 className="font-heading text-lg font-medium flex items-center gap-2"><Target className="h-4 w-4" /> Sprint Goal · {labelJabatan}</h2>
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="font-heading text-xl font-medium">Goal {labelJabatan}</h2>
         {goal?.goal && (
           disahkan ? (
-            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--success-wash)', color: 'var(--success)' }}>
-              <BadgeCheck className="h-3 w-3" /> Disahkan Kepala RQ
-            </span>
+            <span className="rounded-md bg-success-wash px-2 py-0.5 text-xs font-semibold text-success">Disahkan Kepala RQ</span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium" style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}>
-              <Hourglass className="h-3 w-3" /> Menunggu pengesahan
-            </span>
+            <span className="rounded-md bg-warning-wash px-2 py-0.5 text-xs font-semibold text-warning">Menunggu pengesahan</span>
           )
         )}
       </div>
@@ -75,22 +71,22 @@ export function KartuGoal({ periode, jabatan, labelJabatan, goal, bisaUbah, prod
         <div className="space-y-2">
           <Textarea
             value={teks} onChange={e => setTeks(e.target.value)} rows={3} maxLength={1000}
-            placeholder="1–3 kalimat: apa yang ingin dicapai jabatan ini bulan ini, bukan daftar tugasnya. Mis. &quot;Seluruh halaqoh SD punya rekap capaian Agustus sebelum rapat BPH.&quot;"
+            placeholder="Apa yang ingin dicapai bulan ini, dalam 1 sampai 3 kalimat. Misalnya: &quot;Seluruh halaqoh SD punya rekap capaian Agustus sebelum rapat BPH.&quot;"
           />
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-muted-foreground">{disahkan ? 'Mengubah goal yang sudah disahkan akan melepas pengesahannya.' : 'Setelah disimpan, Kepala RQ mengesahkannya.'}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">{disahkan ? 'Mengubah goal yang sudah disahkan akan melepas pengesahannya.' : 'Setelah disimpan, Kepala RQ mengesahkannya.'}</p>
             <div className="flex gap-2">
               {goal?.goal && <Button size="sm" variant="ghost" onClick={() => { setTeks(goal.goal); setMenyunting(false) }}>Batal</Button>}
-              <Button size="sm" disabled={pending} onClick={() => jalankan(() => simpanSprintGoalAction(periode, jabatan, teks), 'Sprint Goal disimpan', () => setMenyunting(false))}>
+              <Button size="sm" disabled={pending} onClick={() => jalankan(() => simpanSprintGoalAction(periode, jabatan, teks), 'Goal disimpan', () => setMenyunting(false))}>
                 Simpan goal
               </Button>
             </div>
           </div>
         </div>
       ) : goal?.goal ? (
-        <p className="whitespace-pre-line text-sm">{goal.goal}</p>
+        <p className="max-w-[68ch] whitespace-pre-line text-[15px] leading-relaxed">{goal.goal}</p>
       ) : (
-        <p className="text-sm text-muted-foreground">Belum ada Sprint Goal untuk bulan ini.</p>
+        <p className="text-sm text-muted-foreground">Belum ada Goal untuk bulan ini.</p>
       )}
 
       {!menyunting && !terkunci && (
@@ -99,7 +95,7 @@ export function KartuGoal({ periode, jabatan, labelJabatan, goal, bisaUbah, prod
           {productOwner && goal?.goal && (
             <Button
               size="sm" variant={disahkan ? 'ghost' : 'default'} disabled={pending}
-              onClick={() => jalankan(() => sahkanSprintGoalAction(periode, jabatan, !disahkan), disahkan ? 'Pengesahan dicabut' : 'Sprint Goal disahkan')}
+              onClick={() => jalankan(() => sahkanSprintGoalAction(periode, jabatan, !disahkan), disahkan ? 'Pengesahan dicabut' : 'Goal disahkan')}
             >
               {disahkan ? 'Cabut pengesahan' : 'Sahkan goal'}
             </Button>
@@ -112,21 +108,16 @@ export function KartuGoal({ periode, jabatan, labelJabatan, goal, bisaUbah, prod
 
 // ─── Komitmen ─────────────────────────────────────────────────────────────────
 
-function ChipDependensi({ d }: { d?: RingkasDependensi }) {
-  if (!d || (d.menunggu === 0 && d.ditunggu === 0)) return null
+function KetDependensi({ d }: { d?: RingkasDependensi }) {
+  if (!d) return null
   return (
     <>
       {d.menunggu > 0 && (
-        <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium"
-          style={d.bentrok ? { background: 'var(--destructive-wash)', color: 'var(--destructive)' } : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}>
-          ⏳ menunggu {d.menunggu}{d.bentrok ? ' · bentrok' : ''}
+        <span className={d.bentrok ? 'font-medium text-destructive' : 'font-medium text-warning'}>
+          Menunggu {d.menunggu} tugas lain{d.bentrok && ', jadwalnya bentrok'}
         </span>
       )}
-      {d.ditunggu > 0 && (
-        <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}>
-          ditunggu {d.ditunggu}
-        </span>
-      )}
+      {d.ditunggu > 0 && <span>Ditunggu {d.ditunggu} tugas lain</span>}
     </>
   )
 }
@@ -144,39 +135,32 @@ export function DaftarKomitmen({ items, dependensi, bisaUbah, terkunci }: {
     return <p className="text-sm text-muted-foreground">Belum ada tugas yang disanggupi.{bisaUbah && !terkunci ? ' Pilih dari saran di bawah.' : ''}</p>
   }
   return (
-    <ul className="divide-y rounded-lg border">
+    <ul className="divide-y border-t">
       {items.map(i => (
-        <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5">
-          <div className="min-w-0 flex-1">
-            <Link href={`/tasks/${i.task.id}`} className={`text-sm font-medium hover:underline ${i.status === 'done' ? 'text-muted-foreground line-through decoration-1' : ''}`}>
+        <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+          <div className="min-w-0 flex-1 max-sm:basis-full">
+            <Link href={`/tasks/${i.task.id}`} className={`text-sm font-semibold leading-snug hover:underline ${i.status === 'done' ? 'text-muted-foreground' : ''}`}>
               {i.task.title}
             </Link>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-              <span>{i.task.due_date ? `tenggat ${shortDate(i.task.due_date)}` : 'tanpa tenggat'}</span>
-              <span>· {i.poin} poin</span>
-              {i.tengahSprint && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">masuk tengah sprint</span>}
-              {i.terbawa > 0 && (
-                <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}>
-                  <Repeat className="mr-0.5 inline h-2.5 w-2.5" />terbawa {i.terbawa} bulan
-                </span>
-              )}
-              {i.lewatSprint && i.status !== 'done' && (
-                <span className="rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ background: 'var(--destructive-wash)', color: 'var(--destructive)' }}>
-                  tenggat lewat akhir bulan
-                </span>
-              )}
-              <ChipDependensi d={dependensi[i.task.id]} />
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+              <span className={i.lewatSprint && i.status !== 'done' ? 'font-medium text-destructive' : undefined}>
+                {i.task.due_date ? `Tenggat ${shortDate(i.task.due_date)}` : 'Tanpa tenggat'}{i.lewatSprint && i.status !== 'done' && ', lewat akhir bulan'}
+              </span>
+              <span>{i.poin} poin</span>
+              {i.terbawa > 0 && <span className="font-medium text-warning">Terbawa {i.terbawa} bulan</span>}
+              {i.tengahSprint && <span>Disanggupi di tengah bulan</span>}
+              <KetDependensi d={dependensi[i.task.id]} />
             </div>
           </div>
           <TaskStatusBadge status={i.status} />
           {bisaUbah && !terkunci && (
             <button
               type="button" disabled={pending} aria-label={`Lepas ${i.task.title} dari sprint`}
-              className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-destructive"
+              className="-mr-1.5 grid h-8 max-sm:ml-auto w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11 max-md:w-11"
               onClick={async () => {
                 const ok = await confirm({
                   title: 'Lepas dari sprint?',
-                  description: `"${i.task.title}" kembali ke backlog. Tugasnya sendiri tidak berubah.`,
+                  description: `"${i.task.title}" dilepas dari bulan ini. Tugasnya sendiri tidak berubah.`,
                   confirmText: 'Lepas',
                 })
                 if (ok) jalankan(() => lepasTugasSprintAction(i.id), 'Tugas dilepas dari sprint')
@@ -193,11 +177,11 @@ export function DaftarKomitmen({ items, dependensi, bisaUbah, terkunci }: {
 
 // ─── Saran dari Gantt ─────────────────────────────────────────────────────────
 
-const LABEL_ALASAN: Record<AlasanSaran, { judul: string; keterangan: string; ikon: React.ComponentType<{ className?: string }> }> = {
-  terbawa:         { judul: 'Terbawa dari sprint lalu', keterangan: 'Disanggupi bulan lalu tapi belum selesai — putuskan lagi dengan sadar.', ikon: Repeat },
-  lewat_tenggat:   { judul: 'Sudah lewat tenggat', keterangan: 'Tenggatnya jatuh sebelum bulan ini.', ikon: Flag },
-  jatuh_bulan_ini: { judul: 'Jatuh di bulan ini menurut Gantt', keterangan: 'Batangnya menyentuh bulan sprint.', ikon: CalendarClock },
-  lainnya:         { judul: 'Tugas terbuka lainnya', keterangan: 'Di luar bulan ini atau belum bertanggal.', ikon: Plus },
+const LABEL_ALASAN: Record<AlasanSaran, { judul: string; keterangan: string }> = {
+  terbawa:         { judul: 'Terbawa dari bulan lalu', keterangan: 'Sudah disanggupi bulan lalu tetapi belum selesai.' },
+  lewat_tenggat:   { judul: 'Sudah lewat tenggat', keterangan: 'Tenggatnya jatuh sebelum bulan ini.' },
+  jatuh_bulan_ini: { judul: 'Dijadwalkan bulan ini', keterangan: 'Tanggalnya di Gantt masuk bulan ini.' },
+  lainnya:         { judul: 'Tugas terbuka lainnya', keterangan: 'Di luar bulan ini atau belum bertanggal.' },
 }
 
 export function DaftarSaran({ periode, saran, dependensi, komitmenPoin, rataSelesai }: {
@@ -216,39 +200,38 @@ export function DaftarSaran({ periode, saran, dependensi, komitmenPoin, rataSele
   const jumlahLainnya = saran.filter(s => s.alasan === 'lainnya').length
 
   return (
-    <div className="space-y-4">
-      <p className="text-xs text-muted-foreground">
-        Disanggupi sekarang: <strong className="text-foreground tabular-nums">{komitmenPoin} poin</strong>
+    <div className="mt-1 space-y-5">
+      <p className="text-[13px] text-muted-foreground">
+        Sudah disanggupi <strong className="font-semibold tabular-nums text-foreground">{komitmenPoin} poin</strong>.{' '}
         {rataSelesai !== null
-          ? <> · rata-rata selesai 3 sprint terakhir: <strong className="text-foreground tabular-nums">{rataSelesai.toLocaleString('id-ID', { maximumFractionDigits: 1 })} poin</strong>{komitmenPoin > rataSelesai * 1.3 && <span style={{ color: 'var(--warning)' }}> — komitmen jauh di atas kebiasaan</span>}</>
-          : ' · patokan kapasitas muncul setelah ada sprint yang ditutup'}
-        {' · '}bobot mudah = 1, sedang = 2, sulit = 3 poin
+          ? <>Rata-rata yang selesai di 3 sprint terakhir <strong className="font-semibold tabular-nums text-foreground">{rataSelesai.toLocaleString('id-ID', { maximumFractionDigits: 1 })} poin</strong>.{komitmenPoin > rataSelesai * 1.3 && <span className="font-medium text-warning"> Yang disanggupi jauh di atas kebiasaan.</span>}</>
+          : 'Patokan kemampuan muncul setelah ada sprint yang ditutup.'}
+        {' '}Bobot ringan 1 poin, sedang 2, berat 3.
       </p>
 
       {saran.length === 0 && <p className="text-sm text-muted-foreground">Tidak ada tugas terbuka lain untuk jabatan ini.</p>}
 
       {kelompok.map(k => {
         const meta = LABEL_ALASAN[k.alasan]
-        const Ikon = meta.ikon
         return (
           <div key={k.alasan}>
-            <h4 className="flex items-center gap-1.5 text-xs font-semibold"><Ikon className="h-3.5 w-3.5" />{meta.judul} <span className="font-normal text-muted-foreground">· {k.isi.length}</span></h4>
-            <p className="mb-1.5 text-[11px] text-muted-foreground">{meta.keterangan}</p>
-            <ul className="divide-y rounded-lg border">
+            <h3 className="font-sans text-sm font-semibold">{meta.judul} <span className="font-normal tabular-nums text-muted-foreground">{k.isi.length}</span></h3>
+            <p className="mb-2 text-[13px] text-muted-foreground">{meta.keterangan}</p>
+            <ul className="divide-y border-t">
               {k.isi.map(s => (
-                <li key={s.task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
-                  <div className="min-w-0 flex-1">
-                    <Link href={`/tasks/${s.task.id}`} className="text-sm hover:underline">{s.task.title}</Link>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
-                      <span>{s.task.due_date ? `tenggat ${shortDate(s.task.due_date)}` : 'tanpa tenggat'}</span>
-                      <span>· {s.poin} poin</span>
-                      {s.task.horizon === 'panjang' && <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px]">jangka panjang</span>}
-                      {s.terbawa > 0 && <span className="text-[10px] font-medium" style={{ color: 'var(--warning)' }}>terbawa {s.terbawa} bulan</span>}
-                      <ChipDependensi d={dependensi[s.task.id]} />
+                <li key={s.task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+                  <div className="min-w-0 flex-1 max-sm:basis-full">
+                    <Link href={`/tasks/${s.task.id}`} className="text-sm font-semibold leading-snug hover:underline">{s.task.title}</Link>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      <span>{s.task.due_date ? `Tenggat ${shortDate(s.task.due_date)}` : 'Tanpa tenggat'}</span>
+                      <span>{s.poin} poin</span>
+                      {s.task.horizon === 'panjang' && <span>Jangka panjang</span>}
+                      {s.terbawa > 0 && <span className="font-medium text-warning">Terbawa {s.terbawa} bulan</span>}
+                      <KetDependensi d={dependensi[s.task.id]} />
                     </div>
                   </div>
-                  <TaskStatusBadge status={s.task.status} />
-                  <Button size="sm" variant="outline" className="h-7" disabled={pending}
+                  {s.task.status !== 'todo' && <TaskStatusBadge status={s.task.status} />}
+                  <Button size="sm" variant="outline" className="max-md:h-11 max-md:px-4 max-sm:ml-auto" disabled={pending}
                     onClick={() => jalankan(() => sanggupiTugasAction(periode, s.task.id), `"${s.task.title}" disanggupi`)}>
                     Sanggupi
                   </Button>
@@ -286,13 +269,13 @@ export function FormReview({ periode, jabatan, goal, bisaUbah, terkunci }: {
   return (
     <div className="space-y-4">
       <div>
-        <Label className="text-xs">Apakah Sprint Goal tercapai?</Label>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <p className="text-sm font-medium" id="label-hasil-goal">Apakah goal bulan ini tercapai?</p>
+        <div role="group" aria-labelledby="label-hasil-goal" className="mt-2 flex flex-wrap gap-2">
           {([['tercapai', 'Tercapai', 'var(--success)'], ['sebagian', 'Sebagian', 'var(--warning)'], ['tidak', 'Tidak tercapai', 'var(--destructive)']] as const).map(([k, label, warna]) => (
             <button
               key={k} type="button" disabled={!boleh} aria-pressed={isi.hasil === k}
               onClick={() => setIsi(v => ({ ...v, hasil: v.hasil === k ? '' : k }))}
-              className="rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:cursor-default"
+              className="h-9 rounded-[10px] border border-input px-3.5 text-[13px] font-semibold transition-colors disabled:cursor-default max-md:h-11"
               style={isi.hasil === k ? { background: warna, borderColor: warna, color: 'var(--background)' } : undefined}
             >
               {label}
@@ -300,11 +283,11 @@ export function FormReview({ periode, jabatan, goal, bisaUbah, terkunci }: {
           ))}
         </div>
       </div>
-      <Isian label="Catatan review — apa yang dihasilkan bulan ini" value={isi.catatanReview} onChange={ubah('catatanReview')} disabled={!boleh} />
+      <Isian label="Apa yang dihasilkan bulan ini" value={isi.catatanReview} onChange={ubah('catatanReview')} disabled={!boleh} />
       <div className="grid gap-3 md:grid-cols-3">
-        <Isian label="Retro: yang berjalan baik" value={isi.retroBaik} onChange={ubah('retroBaik')} disabled={!boleh} />
-        <Isian label="Retro: yang menghambat" value={isi.retroHambatan} onChange={ubah('retroHambatan')} disabled={!boleh} />
-        <Isian label="Retro: yang diubah bulan depan" value={isi.retroUbah} onChange={ubah('retroUbah')} disabled={!boleh} />
+        <Isian label="Yang berjalan baik" value={isi.retroBaik} onChange={ubah('retroBaik')} disabled={!boleh} />
+        <Isian label="Yang menghambat" value={isi.retroHambatan} onChange={ubah('retroHambatan')} disabled={!boleh} />
+        <Isian label="Yang diubah bulan depan" value={isi.retroUbah} onChange={ubah('retroUbah')} disabled={!boleh} />
       </div>
       {boleh && (
         <div className="flex justify-end">
@@ -318,10 +301,11 @@ export function FormReview({ periode, jabatan, goal, bisaUbah, terkunci }: {
 }
 
 function Isian({ label, value, onChange, disabled }: { label: string; value: string; onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void; disabled: boolean }) {
+  const id = useId()
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
-      <Textarea value={value} onChange={onChange} disabled={disabled} rows={3} maxLength={2000} />
+      <Label htmlFor={id}>{label}</Label>
+      <Textarea id={id} value={value} onChange={onChange} disabled={disabled} rows={3} maxLength={2000} />
     </div>
   )
 }

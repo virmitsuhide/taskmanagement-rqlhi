@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import Link from 'next/link'
 import { getSession } from '@/lib/auth/session'
 import { ROLE_LABELS, canAssignAnyTask, canViewTasks } from '@/lib/auth/permissions'
 import { getGanttRows, getGanttPeople, resolveGanttTarget } from '@/lib/data/gantt'
@@ -8,13 +7,13 @@ import { getTugasSprint } from '@/lib/data/sprint'
 import { akhirPeriode, labelPeriode, periodeDari } from '@/lib/tasks/sprint'
 import { parseScale, GANTT_SCALES, today, daysBetween } from '@/lib/tasks/gantt'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
-import { SaringanJenis } from '@/components/tasks/JenisTugas'
-import { bacaSaringJenis, cocokJenis, hitungJenis, type SaringJenis } from '@/lib/tasks/jenis'
+import { hrefDengan } from '@/components/dashboard/kit'
+import { BarisSaringan, SaringanPilih } from '@/components/ui/saringan'
+import { bacaSaringJenis, cocokJenis, hitungJenis, pilihanJenis } from '@/lib/tasks/jenis'
 import { GanttChart, GanttLegend, type WarnaGantt } from '@/components/tasks/GanttChart'
-import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
 import { NewTaskMenu } from '@/components/tasks/NewTaskMenu'
 import { NavTugas } from '@/components/tasks/NavTugas'
-import { Eye, CalendarClock, AlertTriangle, ListChecks } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 
 interface PageProps {
   searchParams: Promise<{ user?: string; scale?: string; done?: string; jenis?: string; warna?: string }>
@@ -81,191 +80,94 @@ export default async function GanttPage({ searchParams }: PageProps) {
     (n, r) => n + r.subtasks.filter(s => !s.start_date && !s.due_date).length, 0,
   )
 
-  function href(next: { scale?: string; done?: string; jenis?: SaringJenis | null; warna?: WarnaGantt }): string {
-    const p = new URLSearchParams()
-    if (!isSelf) p.set('user', target!.id)
-    const s = next.scale ?? scale
-    if (s !== 'hari') p.set('scale', s)
-    const d = next.done ?? (includeDone ? '1' : '0')
-    if (d === '1') p.set('done', '1')
-    const j = next.jenis === undefined ? jenis : next.jenis
-    if (j) p.set('jenis', j)
-    if ((next.warna ?? warna) === 'status') p.set('warna', 'status')
-    const qs = p.toString()
-    return qs ? `/tasks/gantt?${qs}` : '/tasks/gantt'
+  const saringan = {
+    user: isSelf ? undefined : target.id, scale: scale === 'hari' ? undefined : scale, done: includeDone ? '1' : undefined,
+    jenis: jenis ?? undefined, warna: warna === 'status' ? 'status' : undefined,
   }
+  const href = (ganti: Record<string, string | undefined>) => hrefDengan('/tasks/gantt', saringan, ganti)
+  const ringkasan = rows.length === 0 ? 'Tidak ada tugas untuk ditampilkan' : [
+    `${rows.length} tugas`,
+    overdue.length > 0 && `${overdue.length} lewat tenggat`,
+    pekanIni.length > 0 && `${pekanIni.length} jatuh tempo dalam 7 hari`,
+    totalSubtasks > 0 && `${doneSubtasks} dari ${totalSubtasks} rincian selesai`,
+  ].filter(Boolean).join(', ')
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div>
       <DashboardHeader
         displayName={session.displayName}
         role={session.role}
-        title="Gantt Chart"
+        title="Gantt"
         showBack
         ownH1
-        breadcrumbs={[{ label: 'Tugas', href: '/tasks' }, { label: 'Gantt Chart' }]}
+        breadcrumbs={[{ label: 'Tugas', href: '/tasks' }, { label: 'Gantt' }]}
       />
 
-      <div className="flex-1 bg-muted/50 p-4 dark:bg-background md:p-6">
-        <div className="mx-auto max-w-[1400px]">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="font-heading text-3xl leading-tight">
-                {isSelf ? 'Gantt saya' : `Gantt ${target.label}`}
-              </h1>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {isSelf
-                  ? 'Semua tugas Anda beserta rinciannya, tersusun menurut tanggal.'
-                  : 'Tugas yang diemban jabatan ini — hanya bisa dibaca.'}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <GanttNavMenu
-                people={people}
-                selfLabel={ROLE_LABELS[session.role]}
-                activeUserId={isSelf ? undefined : target.id}
-                scale={scale}
-              />
-              {isSelf && <NewTaskMenu canDelegate={canAssignAnyTask(session.role)} />}
-            </div>
-          </div>
-
-          <NavTugas aktif="gantt" role={session.role} className="mb-4" />
-
-          {!isSelf && (
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-info/30 bg-info-wash px-4 py-2.5 text-sm text-info">
-              <Eye className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                Anda melihat Gantt Chart <strong>{target.label}</strong> lewat izin papan
-                kanban. Tampilan ini hanya baca — rincian tugas hanya bisa diubah oleh
-                pelaksana dan pemberi tugasnya.
-              </p>
-            </div>
-          )}
-
-          {/* Ringkasan */}
-          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat icon={<ListChecks className="h-4 w-4" />} label="Tugas ditampilkan" value={rows.length} />
-            <Stat
-              icon={<AlertTriangle className="h-4 w-4 text-destructive" />}
-              label="Lewat tenggat"
-              value={overdue.length}
-              tone={overdue.length > 0 ? 'danger' : undefined}
-            />
-            <Stat icon={<CalendarClock className="h-4 w-4 text-warning" />} label="Jatuh tempo ≤7 hari" value={pekanIni.length} />
-            <Stat
-              icon={<ListChecks className="h-4 w-4 text-success" />}
-              label="Rincian selesai"
-              value={totalSubtasks === 0 ? 0 : doneSubtasks}
-              suffix={totalSubtasks === 0 ? undefined : `/${totalSubtasks}`}
-            />
-          </div>
-
-          {/* Kendali tampilan */}
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg bg-muted p-0.5">
-              {GANTT_SCALES.map(s => (
-                <Link
-                  key={s.key}
-                  href={href({ scale: s.key })}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                    scale === s.key ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {s.label}
-                </Link>
-              ))}
-            </div>
-            <Link
-              href={href({ done: includeDone ? '0' : '1' })}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                includeDone
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border bg-card text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {includeDone ? 'Termasuk yang selesai' : 'Sertakan yang selesai'}
-            </Link>
-            <div className="inline-flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="Warna batang">
-              <span className="px-2 text-xs text-muted-foreground">Warna</span>
-              {(['jenis', 'status'] as const).map(w => (
-                <Link
-                  key={w}
-                  href={href({ warna: w })}
-                  aria-current={warna === w ? 'true' : undefined}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
-                    warna === w ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {w}
-                </Link>
-              ))}
-            </div>
-          </div>
-          <div className="mb-3"><SaringanJenis aktif={jenis} jumlah={jumlahJenis} href={j => href({ jenis: j })} /></div>
-
-          {bentrok > 0 && (
-            <div className="mb-3 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                {bentrok} tugas dijadwalkan mulai sebelum tugas yang ditunggunya selesai (panah merah).
-                Buka tugasnya untuk menggeser jadwal atau membicarakannya dengan pemegang tugas itu.
-              </p>
-            </div>
-          )}
-
-          <GanttChart
-            rows={rows}
-            scale={scale}
-            warna={warna}
-            dependensi={dependensi}
-            sprint={sprint}
-            emptyLabel={
-              jenis && semuaBaris.length > 0
-                ? 'Tidak ada tugas dengan jenis ini. Pilih "Semua jenis" untuk melihat yang lain.'
-                : isSelf
-                ? 'Buat tugas lalu beri tanggal mulai & tenggat — atau rinci tugas yang ada — supaya batangnya muncul di sini.'
-                : `${target.label} belum punya tugas aktif untuk digambar.`
-            }
-          />
-
-          <div className="mt-3 space-y-2">
-            <GanttLegend warna={warna} adaBelum={rows.some(r => !r.task.jenis)} hasOverdue={overdue.length > 0} hasDependensi={dependensi.sisi.length > 0} hasBentrok={bentrok > 0} sprintLabel={sprint.label} />
-            {tanpaTanggal > 0 && (
-              <p className="text-[11px] text-muted-foreground">
-                {tanpaTanggal} rincian belum bertanggal, jadi belum punya batang di sini.
-                Buka tugasnya lalu isi tenggat rincian tersebut.
-              </p>
-            )}
-            <p className="text-[11px] text-muted-foreground">
-              Geser kanvas ke samping untuk menelusuri tanggal. Ketuk nama tugas untuk membuka detailnya.
+      <div className="mx-auto max-w-[1400px] space-y-4 p-4 md:space-y-5 md:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-heading text-3xl leading-tight">{isSelf ? 'Gantt saya' : `Gantt ${target.label}`}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {ringkasan}{!isSelf && '. Anda hanya bisa membacanya; yang mengubah adalah pelaksana dan pemberi tugasnya'}
             </p>
           </div>
+          {isSelf && <NewTaskMenu canDelegate={canAssignAnyTask(session.role)} />}
         </div>
-      </div>
-    </div>
-  )
-}
 
-function Stat({
-  icon, label, value, suffix, tone,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: number
-  suffix?: string
-  tone?: 'danger'
-}) {
-  return (
-    <div className={`rounded-lg border bg-card p-3 ${tone === 'danger' ? 'border-destructive/30 bg-destructive/5' : ''}`}>
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        {icon}
-        <span className="truncate">{label}</span>
+        <NavTugas aktif="gantt" role={session.role} />
+
+        <BarisSaringan aktif={[!isSelf, scale !== 'hari', jenis, warna === 'status', includeDone].filter(Boolean).length}>
+          {/* Yang tampil jabatan, bukan nama orang: amanah berpindah tangan. */}
+          {people.length > 0 && (
+            <SaringanPilih label="Jabatan" options={[
+              { label: 'Saya', href: href({ user: undefined }), active: isSelf },
+              ...people.map(p => ({ label: p.label, href: href({ user: p.id }), active: p.id === target.id, count: p.activeTasks })),
+            ]} />
+          )}
+          <SaringanPilih label="Jenis" options={pilihanJenis(jenis, jumlahJenis, j => href({ jenis: j ?? undefined }))} />
+          <SaringanPilih label="Skala" options={GANTT_SCALES.map(s => ({ label: s.label, href: href({ scale: s.key === 'hari' ? undefined : s.key }), active: scale === s.key }))} />
+          <SaringanPilih label="Warna menurut" options={[
+            { label: 'Jenis', href: href({ warna: undefined }), active: warna === 'jenis' },
+            { label: 'Status', href: href({ warna: 'status' }), active: warna === 'status' },
+          ]} />
+          <SaringanPilih label="Tugas selesai" options={[
+            { label: 'Disembunyikan', href: href({ done: undefined }), active: !includeDone },
+            { label: 'Ditampilkan', href: href({ done: '1' }), active: includeDone },
+          ]} />
+        </BarisSaringan>
+
+        {bentrok > 0 && (
+          <p className="flex items-start gap-2 rounded-xl bg-destructive-wash px-4 py-3 text-sm text-destructive">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>
+              {bentrok} tugas dijadwalkan mulai sebelum tugas yang ditunggunya selesai (panah merah).
+              Buka tugasnya untuk menggeser jadwal atau membicarakannya dengan pemegang tugas itu.
+            </span>
+          </p>
+        )}
+
+        <GanttChart
+          rows={rows}
+          scale={scale}
+          warna={warna}
+          dependensi={dependensi}
+          sprint={sprint}
+          emptyLabel={
+            jenis && semuaBaris.length > 0
+              ? 'Tidak ada tugas dengan jenis ini. Pilih jenis "Semua" untuk melihat yang lain.'
+              : isSelf
+              ? 'Buat tugas lalu beri tanggal mulai dan tenggat supaya batangnya muncul di sini.'
+              : `${target.label} belum punya tugas aktif untuk digambar.`
+          }
+        />
+
+        <GanttLegend warna={warna} adaBelum={rows.some(r => !r.task.jenis)} hasOverdue={overdue.length > 0} hasDependensi={dependensi.sisi.length > 0} hasBentrok={bentrok > 0} sprintLabel={sprint.label} />
+        {tanpaTanggal > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {tanpaTanggal} rincian belum bertanggal, jadi belum punya batang di sini. Buka tugasnya lalu isi tenggat rincian itu.
+          </p>
+        )}
       </div>
-      <p className="mt-1 text-xl font-semibold leading-none tabular-nums">
-        {value}
-        {suffix && <span className="text-sm font-normal text-muted-foreground">{suffix}</span>}
-      </p>
     </div>
   )
 }

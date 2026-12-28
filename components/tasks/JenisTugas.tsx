@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
-import { INFO_JENIS, JENIS_TUGAS, LABEL_BELUM, labelJenis, warnaJenis, type SaringJenis } from '@/lib/tasks/jenis'
+import { INFO_JENIS, JENIS_TUGAS, labelJenis, warnaJenis } from '@/lib/tasks/jenis'
 import { cn } from '@/lib/utils'
 import type { JenisTugas } from '@/types'
 
@@ -31,37 +31,5 @@ export function JadikanTugas({ meetingId, agendaId, tambah }: { meetingId: strin
         </Link>
       ))}
     </span>
-  )
-}
-
-/** Saringan jenis berikut jumlahnya. "Belum dipilih" hanya muncul bila memang ada. */
-export function SaringanJenis({ aktif, jumlah, href }: {
-  aktif: SaringJenis | null
-  jumlah: Record<SaringJenis, number>
-  href: (s: SaringJenis | null) => string
-}) {
-  const total = Object.values(jumlah).reduce((a, b) => a + b, 0)
-  const pilihan: { kunci: SaringJenis | null; label: string; n: number }[] = [
-    { kunci: null, label: 'Semua jenis', n: total },
-    ...JENIS_TUGAS.map(j => ({ kunci: j, label: INFO_JENIS[j].label, n: jumlah[j] })),
-    ...(jumlah.belum > 0 || aktif === 'belum' ? [{ kunci: 'belum' as const, label: LABEL_BELUM, n: jumlah.belum }] : []),
-  ]
-  return (
-    <nav aria-label="Jenis pekerjaan" className="flex flex-wrap items-center gap-1.5">
-      {pilihan.map(p => (
-        <Link
-          key={p.label}
-          href={href(p.kunci)}
-          aria-current={aktif === p.kunci ? 'page' : undefined}
-          className={cn(
-            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-            aktif === p.kunci ? 'border-foreground bg-muted text-foreground' : 'bg-card text-muted-foreground hover:text-foreground',
-          )}
-        >
-          {p.kunci && <TitikJenis jenis={p.kunci === 'belum' ? null : p.kunci} />}
-          {p.label}<span className="tabular-nums opacity-70">{p.n}</span>
-        </Link>
-      ))}
-    </nav>
   )
 }
