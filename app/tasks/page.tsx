@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth/session'
-import { canAssignAnyTask, canViewTasks, ROLE_LABELS } from '@/lib/auth/permissions'
+import { canAssignAnyTask, canViewAnalytics, canViewTasks, ROLE_LABELS } from '@/lib/auth/permissions'
 import { createServerClient } from '@/lib/supabase/server'
 import { getGanttPeople } from '@/lib/data/gantt'
 import { getCompletedTasksByWeek, type CompletedWeek } from '@/lib/data/tasks-extra'
@@ -9,7 +9,7 @@ import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { NewTaskMenu } from '@/components/tasks/NewTaskMenu'
 import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
 import { Button } from '@/components/ui/button'
-import { CheckSquare, CheckCircle2, LayoutGrid } from 'lucide-react'
+import { CheckSquare, CheckCircle2, BarChart3, LayoutGrid } from 'lucide-react'
 import { SearchInput } from '@/components/ui/search-input'
 import { Pagination } from '@/components/ui/pagination'
 import { cn } from '@/lib/utils'
@@ -199,6 +199,11 @@ export default async function TasksPage({ searchParams }: PageProps) {
             <Button asChild size="sm" variant="outline">
               <Link href="/tasks/board"><LayoutGrid className="mr-1 h-4 w-4" />Papan</Link>
             </Button>
+            {canViewAnalytics(session.role) && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/tasks/analitik"><BarChart3 className="mr-1 h-4 w-4" />Analitik</Link>
+              </Button>
+            )}
             <GanttNavMenu people={ganttPeople} selfLabel={ROLE_LABELS[session.role]} />
             <NewTaskMenu canDelegate={canAssignAnyTask(session.role)} />
           </div>

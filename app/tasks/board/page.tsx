@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth/session'
-import { canViewDivisiBoard, getBoardDivisions, canAssignAnyTask, canViewTasks, ROLE_LABELS } from '@/lib/auth/permissions'
+import { canViewDivisiBoard, getBoardDivisions, canAssignAnyTask, canViewAnalytics, canViewTasks, ROLE_LABELS } from '@/lib/auth/permissions'
 import { getBoardTasks, type BoardScope } from '@/lib/data/board'
 import { getGanttPeople } from '@/lib/data/gantt'
 import { getPetaDependensi, ringkasDependensi } from '@/lib/data/dependensi'
@@ -15,7 +15,7 @@ import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
 import { SaringanJenis } from '@/components/tasks/JenisTugas'
 import { bacaSaringJenis, cocokJenis, hitungJenis, type SaringJenis } from '@/lib/tasks/jenis'
 import { KanbanBoard } from './KanbanBoard'
-import { LayoutGrid, List, Target } from 'lucide-react'
+import { BarChart3, LayoutGrid, List, Target } from 'lucide-react'
 import type { UserRole } from '@/types'
 
 interface PageProps {
@@ -127,6 +127,11 @@ export default async function TaskBoardPage({ searchParams }: PageProps) {
               <Link href="/tasks/sprint" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground">
                 <Target className="h-3.5 w-3.5" />Sprint
               </Link>
+              {canViewAnalytics(session.role) && (
+                <Link href="/tasks/analitik" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground">
+                  <BarChart3 className="h-3.5 w-3.5" />Analitik
+                </Link>
+              )}
             </div>
             <GanttNavMenu people={ganttPeople} selfLabel={ROLE_LABELS[session.role]} />
             {/*

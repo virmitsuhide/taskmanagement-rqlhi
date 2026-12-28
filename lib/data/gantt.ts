@@ -47,7 +47,7 @@ export interface GanttPerson {
  * sama persis tidak bisa dibedakan sama sekali, jadi inisial ditambahkan
  * seperlunya. Pembeda ini hanya muncul saat benar-benar ada duplikat.
  */
-function ganttLabel(
+export function labelPemegang(
   orang: { display_name: string; role: UserRole },
   jumlahPemegang: number,
 ): string {
@@ -173,7 +173,7 @@ export async function getGanttPeople(session: SessionData): Promise<GanttPerson[
   return people.map(p => ({
     id: p.id,
     role: p.role,
-    label: ganttLabel(p, pemegangPerJabatan.get(p.role) ?? 1),
+    label: labelPemegang(p, pemegangPerJabatan.get(p.role) ?? 1),
     activeTasks: counts.get(p.id) ?? 0,
   }))
 }
@@ -212,5 +212,5 @@ export async function resolveGanttTarget(
     .select('id', { count: 'exact', head: true })
     .eq('role', target.role)
 
-  return { id: target.id, role: target.role, label: ganttLabel(target, count ?? 1) }
+  return { id: target.id, role: target.role, label: labelPemegang(target, count ?? 1) }
 }
