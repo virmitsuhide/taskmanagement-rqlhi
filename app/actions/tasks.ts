@@ -14,6 +14,7 @@ import {
   sendTaskSubmittedForReview,
 } from '@/lib/email/reminders'
 import { bacaJenis, labelJenis } from '@/lib/tasks/jenis'
+import { adaHasil, bacaHasil, catatanHasil, wajibHasil, type IsianHasil } from '@/lib/tasks/hasil'
 import type {
   TaskPriority, TaskWeight, TaskHorizon, TaskProblemType, TaskSource, PublicTarget,
 } from '@/types'
@@ -105,7 +106,9 @@ export async function createTaskAction(_: unknown, formData: FormData) {
 export async function updateTaskStatusAction(
   taskId: string,
   newStatus: string,
-  notes?: string
+  notes?: string,
+  /** Hanya dipakai saat menyerahkan (submitted); disimpan bersama statusnya. */
+  isian?: IsianHasil,
 ) {
   const session = await getSession()
   if (!session) return { error: 'Sesi Anda sudah berakhir. Silakan masuk lagi.' }
@@ -113,7 +116,7 @@ export async function updateTaskStatusAction(
   const supabase = createServerClient()
   const { data: task } = await supabase
     .from('tasks')
-    .select('status, problem_type, assigned_by, assigned_to, title, deleted_at, users!assigned_by(email, display_name), assignee:users!assigned_to(email, display_name)')
+    .select('*, users!assigned_by(email, display_name), assignee:users!assigned_to(email, display_name)')
     .eq('id', taskId)
     .single()
 
@@ -127,6 +130,21 @@ export async function updateTaskStatusAction(
   }
 
   const updateData: Record<string, unknown> = { status: newStatus }
+  if (newStatus === 'submitted') {
+    // Kolom hasil belum ada (0141 belum dijalankan) → penyerahan tetap jalan
+    // seperti dulu selama tidak ada yang diisi.
+    let hasil: { hasil?: string | null; hasil_tautan?: string[] | null } = task
+    if (isian) {
+      const baca = bacaHasil(isian)
+      if ('error' in baca) return { error: baca.error }
+      hasil = baca
+      if ('hasil' in task || adaHasil(baca)) Object.assign(updateData, baca)
+    }
+    if ('hasil' in task && wajibHasil(task) && !adaHasil(hasil)) {
+      return { error: 'Assignment perlu diisi hasil atau tautan buktinya sebelum diserahkan.' }
+    }
+    notes = catatanHasil(hasil) ?? notes
+  }
   if (newStatus === 'returned') updateData.return_notes = notes ?? ''
   if (newStatus === 'done') {
     updateData.verified_by = session.userId
@@ -141,6 +159,7 @@ export async function updateTaskStatusAction(
   }
 
   const { error } = await supabase.from('tasks').update(updateData).eq('id', taskId)
+  if (error?.code === 'PGRST204') return { error: 'Hasil belum bisa disimpan: migrasi 0141 belum dijalankan.' }
   if (error) return { error: 'Gagal memperbarui status.' }
 
   await supabase.from('task_history').insert({
@@ -325,6 +344,44 @@ export async function updateTaskAction(_: unknown, formData: FormData) {
   revalidatePath('/tasks/board')
   revalidatePath(`/tasks/${taskId}`)
   redirect(`/tasks/${taskId}`)
+}
+
+/** Isi atau perbaiki hasil tanpa memindahkan status: pelaksana atau Kepala RQ, selama belum selesai. */
+export async function simpanHasilAction(taskId: string, isian: IsianHasil): Promise<{ error?: string }> {
+  const session = await getSession()
+  if (!session) return { error: 'Sesi Anda sudah berakhir. Silakan masuk lagi.' }
+  const baca = bacaHasil(isian)
+  if ('error' in baca) return { error: baca.error }
+
+  const supabase = createServerClient()
+  const { data: task } = await supabase.from('tasks').select('*').eq('id', taskId).maybeSingle()
+  if (!task || task.deleted_at) return { error: 'Tugas tidak ditemukan.' }
+  if (task.assigned_to !== session.userId && session.role !== 'kepala_rq') {
+    return { error: 'Hanya pelaksana tugas yang bisa mengisi hasilnya.' }
+  }
+  if (task.status === 'done') return { error: 'Tugas sudah selesai diperiksa, hasilnya tidak bisa diubah.' }
+  if (task.status === 'submitted' && wajibHasil(task) && !adaHasil(baca)) {
+    return { error: 'Assignment yang sudah diserahkan tidak boleh kosong hasilnya.' }
+  }
+
+  // Syarat status ikut di update: bisa saja disahkan selesai sesudah dibaca di atas.
+  const { data: berubah, error } = await supabase.from('tasks')
+    .update({ ...baca, updated_at: new Date().toISOString() })
+    .eq('id', taskId).neq('status', 'done').select('id')
+  if (error?.code === 'PGRST204') return { error: 'Hasil belum bisa disimpan: migrasi 0141 belum dijalankan.' }
+  if (error) return { error: 'Gagal menyimpan hasil.' }
+  if (!berubah?.length) return { error: 'Tugas sudah selesai diperiksa, hasilnya tidak bisa diubah.' }
+
+  await supabase.from('task_history').insert({
+    task_id: taskId,
+    changed_by: session.userId,
+    old_status: task.status,
+    new_status: task.status,
+    action: 'edited',
+    notes: catatanHasil(baca) ?? 'Mengosongkan hasil',
+  })
+  revalidatePath('/tasks', 'layout')
+  return {}
 }
 
 /**

@@ -318,6 +318,9 @@ export interface Task {
   start_date: string | null
   due_date: string | null
   return_notes: string | null
+  /** Hasil kerja & tautan bukti dari pelaksana — migrasi 0141. */
+  hasil?: string | null
+  hasil_tautan?: string[] | null
   verified_by: string | null
   verified_at: string | null
   /** Terisi = tugas sudah dihapus (disembunyikan, masih bisa dipulihkan). */

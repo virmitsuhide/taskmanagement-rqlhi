@@ -198,6 +198,9 @@ export const tasks = pgTable('tasks', {
   start_date: date('start_date'),
   due_date: date('due_date'),
   return_notes: text('return_notes'),
+  /** Hasil kerja & tautan bukti (0141); tautannya disaring lib/tasks/hasil.ts. */
+  hasil: text('hasil'),
+  hasil_tautan: text('hasil_tautan').array(),
   verified_by: uuid('verified_by').references(() => users.id),
   verified_at: timestamp('verified_at', { withTimezone: true }),
   /**

@@ -9,6 +9,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ROLE_LABELS } from '@/lib/auth/permissions'
 import { deleteCompletedTaskAction } from '@/app/actions/tasks'
+import { IsiHasil } from '@/components/tasks/HasilTugas'
+import { adaHasil } from '@/lib/tasks/hasil'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import type { MemberCompletion, CompletedTaskEntry } from '@/types'
@@ -165,6 +167,8 @@ function HistoryCard({ entry }: { entry: CompletedTaskEntry }) {
           <span className="font-medium">{formatDateTime(completedAt)}</span>
         </div>
       </div>
+
+      {adaHasil(task) && <div className="mt-3 rounded-lg bg-muted/40 p-3"><IsiHasil task={task} /></div>}
 
       {/* History diskusi */}
       <button

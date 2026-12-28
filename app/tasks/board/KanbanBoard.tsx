@@ -3,13 +3,16 @@
 import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ListChecks, MessageSquare, Trash2 } from 'lucide-react'
+import { FileCheck2, ListChecks, MessageSquare, Trash2 } from 'lucide-react'
 import { updateTaskStatusAction, updateTaskProblemAction, deleteTaskFromBoardAction } from '@/app/actions/tasks'
 import {
   ROLE_LABELS, TASK_PRIORITY_LABELS, TASK_WEIGHT_LABELS, TASK_PROBLEM_LABELS,
   canMoveTaskOnBoard, canDeleteTask,
 } from '@/lib/auth/permissions'
 import { labelJenis } from '@/lib/tasks/jenis'
+import { FormHasil } from '@/components/tasks/HasilTugas'
+import { adaHasil } from '@/lib/tasks/hasil'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TitikJenis } from '@/components/tasks/JenisTugas'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -88,6 +91,8 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
   const confirm = useConfirm()
   const [dragId, setDragId] = useState<string | null>(null)
   const [overCol, setOverCol] = useState<BoardColumnKey | null>(null)
+  /** Kartu yang dijatuhkan ke Diserahkan: hasilnya diisi dulu, baru berpindah. */
+  const [diserahkan, setDiserahkan] = useState<Task | null>(null)
   const didDragRef = useRef(false)
 
   // Kolom dari server berubah (ganti tab divisi / router.refresh) → buang state
@@ -167,6 +172,11 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
 
     const newStatus = columnToStatus(targetCol, found.task.status)
 
+    if (newStatus === 'submitted') {
+      setDiserahkan(found.task)
+      return
+    }
+
     // Optimistic move — kartu yang masuk Problem tanpa jenis diberi 'others'.
     const prev = columns
     setColumns(cols => {
@@ -192,7 +202,6 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
     const label =
       newStatus === 'returned' ? 'dikembalikan'
       : newStatus === 'done' ? 'ditandai selesai'
-      : newStatus === 'submitted' ? 'dikirim untuk review'
       : newStatus === 'problem' ? 'ditandai bermasalah'
       : newStatus === 'in_progress' ? 'mulai dikerjakan'
       : 'dipindahkan'
@@ -221,6 +230,7 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
   }
 
   return (
+    <>
     <div className="grid gap-3 items-start md:grid-cols-2 xl:grid-cols-5">
       {columns.map(col => (
         <div
@@ -388,6 +398,11 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
                           <ListChecks className="h-3 w-3" aria-hidden />{rk.subSelesai}/{rk.subTotal}
                         </span>
                       )}
+                      {adaHasil(task) && (
+                        <span className="inline-flex items-center gap-1" title="Hasil sudah diisi">
+                          <FileCheck2 className="h-3 w-3" aria-hidden />Hasil
+                        </span>
+                      )}
                       {rk && rk.komentar > 0 && (
                         <span className="inline-flex items-center gap-1 tabular-nums" title={`${rk.komentar} komentar`}>
                           <MessageSquare className="h-3 w-3" aria-hidden />{rk.komentar}
@@ -441,5 +456,24 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
         </div>
       ))}
     </div>
+
+    <Dialog open={diserahkan !== null} onOpenChange={buka => { if (!buka) setDiserahkan(null) }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Serahkan tugas</DialogTitle>
+          <DialogDescription>{diserahkan?.title}</DialogDescription>
+        </DialogHeader>
+        {diserahkan && (
+          <FormHasil
+            key={diserahkan.id}
+            task={diserahkan}
+            serahkan
+            onSelesai={() => setDiserahkan(null)}
+            onBatal={() => setDiserahkan(null)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+    </>
   )
 }

@@ -10,6 +10,7 @@ import { updateTaskStatusFromFormAction } from '@/app/actions/tasks'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { TaskStatusBadge, TaskPriorityBadge, TaskWeightBadge } from '@/components/tasks/TaskStatusBadge'
 import { JenisBadge } from '@/components/tasks/JenisTugas'
+import { FormHasil, PanelHasil } from '@/components/tasks/HasilTugas'
 import { UbahJenis } from '@/components/tasks/UbahJenis'
 import { TaskComments } from '@/components/tasks/TaskComments'
 import { SubtaskPanel } from '@/components/tasks/SubtaskPanel'
@@ -236,6 +237,11 @@ export default async function TaskDetailPage({
           )}
         </div>
 
+        <PanelHasil
+          task={task}
+          bolehUbah={!isDeleted && task.status !== 'done' && (isAssignee || session.role === 'kepala_rq')}
+        />
+
         <SubtaskPanel taskId={id} subtasks={subtasks} canManage={mayManageSubtasks} />
 
         {!isDeleted && (
@@ -301,7 +307,11 @@ export default async function TaskDetailPage({
           <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
             <h2 className="font-heading text-lg font-medium border-b bg-muted/40 px-5 py-3">Ubah Status</h2>
             <div className="p-5 pb-2">
-              {allowedNextStatuses.map(nextStatus => (
+              {allowedNextStatuses.map(nextStatus => nextStatus === 'submitted' ? (
+                <div key={nextStatus} className="mb-4 rounded-xl border p-4">
+                  <FormHasil task={task} serahkan />
+                </div>
+              ) : (
                 <StatusChangeForm
                   key={nextStatus}
                   taskId={id}
@@ -325,7 +335,7 @@ export default async function TaskDetailPage({
                     <strong>{h.changer?.display_name}</strong>{' '}
                     <HistoryVerb entry={h} />
                   </p>
-                  {h.notes && <p className="text-xs text-muted-foreground mt-0.5">{h.notes}</p>}
+                  {h.notes && <p className="mt-0.5 whitespace-pre-line break-words text-xs text-muted-foreground">{h.notes}</p>}
                   <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
                     <Clock className="h-3 w-3" />{formatDateTime(h.created_at)}
                   </p>
