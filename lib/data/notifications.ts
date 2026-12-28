@@ -1,6 +1,9 @@
 import { createServerClient } from '@/lib/supabase/server'
 import { isManagement } from '@/lib/auth/permissions'
-import type { TaskStatus, TaskHistoryAction, UserRole } from '@/types'
+import { tanggalWIB } from '@/lib/rq/ujian'
+import { addDays } from '@/lib/tasks/gantt'
+import { HARI_SEBELUM, STATUS_DITAGIH, susunPengingat, type PengingatTenggat } from '@/lib/tasks/pengingat'
+import type { Task, TaskStatus, TaskHistoryAction, UserRole } from '@/types'
 
 /**
  * Notifikasi diturunkan dari task_history, bukan tabel tersendiri.
@@ -48,6 +51,8 @@ export interface NotificationFeed {
   items: NotificationItem[]
   /** Jumlah yang lebih baru dari notifications_seen_at — angka di lonceng. */
   unseenCount: number
+  /** Tugas saya yang tenggatnya dekat atau lewat — tampil sampai diserahkan. */
+  tenggat: PengingatTenggat[]
 }
 
 /** Ambil lebih banyak dari yang ditampilkan, karena disaring lagi di aplikasi. */
@@ -78,8 +83,9 @@ const AUDIT_ACTIONS: TaskHistoryAction[] = ['edited', 'deleted', 'restored']
 
 export async function getNotifications(userId: string, role: UserRole): Promise<NotificationFeed> {
   const supabase = createServerClient()
+  const hariIni = tanggalWIB(new Date())
 
-  const [historyRes, seenRes, readsRes] = await Promise.all([
+  const [historyRes, seenRes, readsRes, tenggatRes] = await Promise.all([
     supabase
       .from('task_history')
       .select(
@@ -91,6 +97,13 @@ export async function getNotifications(userId: string, role: UserRole): Promise<
       .limit(SCAN_LIMIT),
     supabase.from('users').select('notifications_seen_at').eq('id', userId).maybeSingle(),
     supabase.from('notification_reads').select('history_id').eq('user_id', userId),
+    supabase
+      .from('tasks')
+      .select('id, title, status, due_date')
+      .eq('assigned_to', userId)
+      .is('deleted_at', null)
+      .in('status', STATUS_DITAGIH)
+      .lte('due_date', addDays(hariIni, HARI_SEBELUM)),
   ])
 
   // Kolom/tabel belum ada (migrasi belum dijalankan) → jangan sampai header
@@ -185,11 +198,14 @@ export async function getNotifications(userId: string, role: UserRole): Promise<
     if (items.length >= SHOW_LIMIT) break
   }
 
-  const unseenCount = seenAt
+  const pengingat = susunPengingat(
+    (tenggatRes.data ?? []) as Pick<Task, 'id' | 'title' | 'status' | 'due_date'>[], hariIni, seenAt,
+  )
+  const riwayatBaru = seenAt
     ? items.filter(i => i.createdAt > seenAt).length
     : items.length
 
-  return { items, unseenCount }
+  return { items, unseenCount: riwayatBaru + pengingat.baru, tenggat: pengingat.daftar }
 }
 
 /**

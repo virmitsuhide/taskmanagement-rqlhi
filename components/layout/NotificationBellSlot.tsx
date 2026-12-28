@@ -3,7 +3,7 @@ import { getNotifications, type NotificationFeed } from '@/lib/data/notification
 import { getNotifUjianKoor } from '@/lib/data/ujian-notifikasi'
 import { NotificationBell } from './NotificationBell'
 
-const EMPTY: NotificationFeed = { items: [], unseenCount: 0 }
+const EMPTY: NotificationFeed = { items: [], unseenCount: 0, tenggat: [] }
 
 /**
  * Pembungkus server: mengambil data notifikasi lalu menyerahkannya ke komponen
@@ -26,6 +26,7 @@ export async function NotificationBellSlot() {
     <NotificationBell
       items={feed.items}
       unseenCount={feed.unseenCount}
+      tenggat={feed.tenggat}
       ujian={ujian.items}
       ujianBaru={ujian.baruCount}
     />

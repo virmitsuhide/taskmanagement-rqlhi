@@ -1,8 +1,9 @@
 'use client'
 
 import { useState, useRef, useEffect, useTransition } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Bell, CheckCheck } from 'lucide-react'
+import { AlertCircle, Bell, CalendarClock, CheckCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   markNotificationsSeenAction,
@@ -10,6 +11,7 @@ import {
   markAllNotificationsReadAction,
 } from '@/app/actions/notifications'
 import type { NotificationItem } from '@/lib/data/notifications'
+import { teksSisa, type PengingatTenggat } from '@/lib/tasks/pengingat'
 import type { NotifUjian } from '@/lib/data/ujian-notifikasi'
 import { BarisNotifUjian } from '@/components/ujian/BarisNotifUjian'
 import type { TaskStatus } from '@/types'
@@ -58,12 +60,14 @@ function timeAgo(iso: string): string {
 interface Props {
   items: NotificationItem[]
   unseenCount: number
+  /** Tugas saya yang tenggatnya dekat atau sudah lewat. */
+  tenggat?: PengingatTenggat[]
   /** Pengajuan ujian baru di unit koordinator ini (kosong untuk role lain). */
   ujian?: NotifUjian[]
   ujianBaru?: number
 }
 
-export function NotificationBell({ items, unseenCount, ujian = [], ujianBaru = 0 }: Props) {
+export function NotificationBell({ items, unseenCount, tenggat = [], ujian = [], ujianBaru = 0 }: Props) {
   const [open, setOpen] = useState(false)
   // State lokal hanya menyimpan SELISIH terhadap data server, bukan salinannya:
   // sekali dibuka badge padam, dan id yang diklik ditumpuk di atas item.read.
@@ -164,6 +168,35 @@ export function NotificationBell({ items, unseenCount, ujian = [], ujianBaru = 0
             )}
           </div>
 
+          {tenggat.length > 0 && (
+            <div className="border-b">
+              <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                Tenggat tugas Anda
+              </p>
+              <ul className="max-h-[200px] divide-y overflow-y-auto">
+                {tenggat.map(t => {
+                  const Ikon = t.sisa < 0 ? AlertCircle : CalendarClock
+                  return (
+                    <li key={t.taskId}>
+                      <Link
+                        href={`/tasks/${t.taskId}`}
+                        role="menuitem"
+                        onClick={() => setOpen(false)}
+                        className="flex gap-2.5 px-3 py-2 transition-colors hover:bg-accent"
+                      >
+                        <Ikon className={cn('mt-0.5 h-3.5 w-3.5 shrink-0', t.sisa < 0 ? 'text-destructive' : 'text-warning')} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium leading-snug">{t.title}</span>
+                          <span className={cn('block text-[11px] font-medium', t.sisa < 0 ? 'text-destructive' : 'text-warning')}>{teksSisa(t.sisa)}</span>
+                        </span>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
           {ujian.length > 0 && (
             <div className="border-b">
               <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -179,7 +212,7 @@ export function NotificationBell({ items, unseenCount, ujian = [], ujianBaru = 0
             </div>
           )}
 
-          {items.length === 0 && ujian.length > 0 ? null : items.length === 0 ? (
+          {items.length === 0 && ujian.length + tenggat.length > 0 ? null : items.length === 0 ? (
             <p className="px-3 py-10 text-center text-sm text-muted-foreground">
               Belum ada notifikasi.
             </p>
