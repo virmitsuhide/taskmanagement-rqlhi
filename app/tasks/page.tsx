@@ -24,7 +24,7 @@ interface PageProps {
   searchParams: Promise<{ q?: string; tab?: string; page?: string }>
 }
 
-const ACTIVE_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'submitted', 'returned']
+const ACTIVE_STATUSES: TaskStatus[] = ['todo', 'in_progress', 'problem', 'submitted', 'returned']
 
 type Origin = 'pribadi_pendek' | 'pribadi_panjang' | 'follow_up' | 'penugasan'
 
