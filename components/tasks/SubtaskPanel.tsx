@@ -4,13 +4,14 @@ import { useActionState, useEffect, useRef, useState, useTransition } from 'reac
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import {
-  Plus, Trash2, Pencil, Check, X, ChevronUp, ChevronDown, Circle, CircleDot, CheckCircle2,
+  Plus, Trash2, Pencil, Check, X, ChevronUp, ChevronDown, Circle, CircleDot, CheckCircle2, MoreHorizontal,
 } from 'lucide-react'
 import {
   createSubtaskAction, updateSubtaskAction, setSubtaskStatusAction,
   deleteSubtaskAction, moveSubtaskAction,
 } from '@/app/actions/subtasks'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useConfirm } from '@/components/ui/confirm-dialog'
@@ -72,19 +73,19 @@ export function SubtaskPanel({ taskId, subtasks, canManage }: Props) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <div className="flex items-center gap-2 border-b bg-muted/40 px-5 py-3">
-        <h2 className="font-heading text-lg font-medium">Rincian Tugas</h2>
+    <div className="overflow-hidden rounded-2xl border bg-card">
+      <div className="flex min-h-[52px] items-center gap-3 px-5 pt-3">
+        <h2 className="font-heading text-xl font-medium">Rincian</h2>
         {subtasks.length > 0 && (
-          <span className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-            {doneCount}/{subtasks.length} selesai
+          <span className="ml-auto text-[13px] tabular-nums text-muted-foreground">
+            {doneCount} dari {subtasks.length} selesai
           </span>
         )}
         {canManage && !adding && (
           <Button
             size="sm"
             variant="ghost"
-            className="ml-auto h-7"
+            className={subtasks.length > 0 ? 'max-md:h-11' : 'ml-auto max-md:h-11'}
             onClick={() => { setAdding(true); setEditingId(null) }}
           >
             <Plus className="mr-1 h-3.5 w-3.5" />Tambah
@@ -92,11 +93,17 @@ export function SubtaskPanel({ taskId, subtasks, canManage }: Props) {
         )}
       </div>
 
+      {subtasks.length > 0 && (
+        <div className="mx-5 mb-2 mt-2 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Kemajuan rincian" aria-valuemin={0} aria-valuemax={subtasks.length} aria-valuenow={doneCount}>
+          <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round((doneCount / subtasks.length) * 100)}%` }} />
+        </div>
+      )}
+
       <div className="divide-y">
         {subtasks.length === 0 && !adding && (
-          <p className="px-5 py-8 text-center text-xs italic text-muted-foreground">
+          <p className="px-5 pb-5 pt-1 text-sm text-muted-foreground">
             {canManage
-              ? 'Belum dirinci. Pecah tugas ini jadi langkah-langkah kecil, masing-masing dengan tenggatnya sendiri — semuanya langsung muncul di Gantt Chart.'
+              ? 'Belum dirinci. Pecah tugas ini jadi langkah kecil dengan tenggat masing-masing. Semuanya langsung muncul di Gantt.'
               : 'Tugas ini belum dirinci menjadi langkah-langkah kecil.'}
           </p>
         )}
@@ -165,23 +172,23 @@ function SubtaskRow({
   const telat = sisa !== null && sisa < 0
 
   return (
-    <div className="group flex items-start gap-2.5 px-5 py-2.5">
+    <div className="flex items-start gap-3 px-5 py-2.5">
       <button
         type="button"
         onClick={onToggle}
         disabled={!canManage || pending}
-        title={canManage ? `${SUBTASK_STATUS_LABELS[sub.status]} — ketuk untuk ubah` : SUBTASK_STATUS_LABELS[sub.status]}
-        className={`mt-0.5 shrink-0 rounded-full transition disabled:cursor-default ${STATUS_COLOR[sub.status]} ${canManage ? 'hover:scale-110' : ''}`}
+        title={canManage ? `${SUBTASK_STATUS_LABELS[sub.status]}, ketuk untuk ubah` : SUBTASK_STATUS_LABELS[sub.status]}
+        className={`relative mt-0.5 shrink-0 rounded-full transition after:absolute after:-inset-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${STATUS_COLOR[sub.status]}`}
       >
-        <Icon className="h-4.5 w-4.5" />
+        <Icon className="h-5 w-5" />
         <span className="sr-only">{SUBTASK_STATUS_LABELS[sub.status]}</span>
       </button>
 
       <div className="min-w-0 flex-1">
-        <p className={`text-sm leading-snug ${sub.status === 'done' ? 'text-muted-foreground line-through decoration-1' : ''}`}>
+        <p className={`text-sm leading-snug ${sub.status === 'done' ? 'text-muted-foreground' : ''}`}>
           {sub.title}
         </p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] text-muted-foreground">
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
           {sub.start_date && <span>Mulai {shortDate(sub.start_date)}</span>}
           {sub.due_date && (
             <span className={telat ? 'font-medium text-destructive' : ''}>
@@ -191,51 +198,30 @@ function SubtaskRow({
             </span>
           )}
           {!sub.start_date && !sub.due_date && (
-            <span className="italic">Tanpa tanggal — belum tampil di Gantt Chart</span>
+            <span>Tanpa tanggal, belum tampil di Gantt</span>
           )}
         </div>
       </div>
 
       {canManage && (
-        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
-          <IconBtn label="Naikkan" onClick={() => onMove('up')} disabled={isFirst || pending}>
-            <ChevronUp className="h-3.5 w-3.5" />
-          </IconBtn>
-          <IconBtn label="Turunkan" onClick={() => onMove('down')} disabled={isLast || pending}>
-            <ChevronDown className="h-3.5 w-3.5" />
-          </IconBtn>
-          <IconBtn label="Sunting" onClick={onEdit} disabled={pending}>
-            <Pencil className="h-3.5 w-3.5" />
-          </IconBtn>
-          <IconBtn label="Hapus" onClick={onDelete} disabled={pending} danger>
-            <Trash2 className="h-3.5 w-3.5" />
-          </IconBtn>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`Pilihan untuk rincian ${sub.title}`}
+            disabled={pending}
+            className="-mr-2 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:-my-1.5 max-md:h-11 max-md:w-11"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44 [&_[data-slot=dropdown-menu-item]]:gap-2 [&_[data-slot=dropdown-menu-item]]:py-1.5 max-md:[&_[data-slot=dropdown-menu-item]]:min-h-11">
+            <DropdownMenuItem onSelect={onEdit}><Pencil />Sunting</DropdownMenuItem>
+            <DropdownMenuItem disabled={isFirst} onSelect={() => onMove('up')}><ChevronUp />Naikkan</DropdownMenuItem>
+            <DropdownMenuItem disabled={isLast} onSelect={() => onMove('down')}><ChevronDown />Turunkan</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={onDelete}><Trash2 />Hapus</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </div>
-  )
-}
-
-function IconBtn({
-  label, onClick, disabled, danger, children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  danger?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      className={`rounded p-1.5 transition hover:bg-accent disabled:opacity-30 ${danger ? 'text-destructive hover:bg-destructive/10' : 'text-muted-foreground'}`}
-    >
-      {children}
-      <span className="sr-only">{label}</span>
-    </button>
   )
 }
 
@@ -329,7 +315,7 @@ function SubtaskForm({
         </Button>
         {!subtask && (
           <span className="text-[11px] text-muted-foreground">
-            Form tetap terbuka — ketik langkah berikutnya lalu Enter.
+            Form tetap terbuka. Ketik langkah berikutnya lalu Enter.
           </span>
         )}
       </div>

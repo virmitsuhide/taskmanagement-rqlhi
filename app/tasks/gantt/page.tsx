@@ -13,8 +13,8 @@ import { bacaSaringJenis, cocokJenis, hitungJenis, type SaringJenis } from '@/li
 import { GanttChart, GanttLegend, type WarnaGantt } from '@/components/tasks/GanttChart'
 import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
 import { NewTaskMenu } from '@/components/tasks/NewTaskMenu'
-import { Button } from '@/components/ui/button'
-import { LayoutGrid, List, Eye, CalendarClock, AlertTriangle, ListChecks, Target } from 'lucide-react'
+import { NavTugas } from '@/components/tasks/NavTugas'
+import { Eye, CalendarClock, AlertTriangle, ListChecks } from 'lucide-react'
 
 interface PageProps {
   searchParams: Promise<{ user?: string; scale?: string; done?: string; jenis?: string; warna?: string }>
@@ -110,8 +110,8 @@ export default async function GanttPage({ searchParams }: PageProps) {
         <div className="mx-auto max-w-[1400px]">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-3xl leading-tight">
-                {isSelf ? 'Gantt Chart Saya' : `Gantt Chart · ${target.label}`}
+              <h1 className="font-heading text-3xl leading-tight">
+                {isSelf ? 'Gantt saya' : `Gantt ${target.label}`}
               </h1>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {isSelf
@@ -120,15 +120,6 @@ export default async function GanttPage({ searchParams }: PageProps) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button asChild size="sm" variant="outline">
-                <Link href="/tasks/board"><LayoutGrid className="mr-1 h-4 w-4" />Papan</Link>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link href="/tasks"><List className="mr-1 h-4 w-4" />List</Link>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <Link href="/tasks/sprint"><Target className="mr-1 h-4 w-4" />Sprint</Link>
-              </Button>
               <GanttNavMenu
                 people={people}
                 selfLabel={ROLE_LABELS[session.role]}
@@ -138,6 +129,8 @@ export default async function GanttPage({ searchParams }: PageProps) {
               {isSelf && <NewTaskMenu canDelegate={canAssignAnyTask(session.role)} />}
             </div>
           </div>
+
+          <NavTugas aktif="gantt" role={session.role} className="mb-4" />
 
           {!isSelf && (
             <div className="mb-4 flex items-start gap-2 rounded-lg border border-info/30 bg-info-wash px-4 py-2.5 text-sm text-info">
@@ -191,7 +184,7 @@ export default async function GanttPage({ searchParams }: PageProps) {
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'
               }`}
             >
-              {includeDone ? '✓ Termasuk yang selesai' : 'Sertakan yang selesai'}
+              {includeDone ? 'Termasuk yang selesai' : 'Sertakan yang selesai'}
             </Link>
             <div className="inline-flex items-center rounded-lg bg-muted p-0.5" role="group" aria-label="Warna batang">
               <span className="px-2 text-xs text-muted-foreground">Warna</span>

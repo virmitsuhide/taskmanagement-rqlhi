@@ -16,7 +16,7 @@ export interface BoardColumn {
 export const BOARD_COLUMNS: { key: BoardColumnKey; label: string; statuses: TaskStatus[] }[] = [
   { key: 'todo',        label: 'Belum mulai', statuses: ['todo', 'returned'] },
   { key: 'in_progress', label: 'Dikerjakan',  statuses: ['in_progress'] },
-  { key: 'problem',     label: 'Ada kendala', statuses: ['problem'] },
+  { key: 'problem',     label: 'Terhambat', statuses: ['problem'] },
   { key: 'submitted',   label: 'Diserahkan',  statuses: ['submitted'] },
   { key: 'done',        label: 'Selesai',     statuses: ['done'] },
 ]

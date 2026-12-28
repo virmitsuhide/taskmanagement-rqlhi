@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { FileCheck2, ListChecks, MessageSquare, Trash2 } from 'lucide-react'
+import { Calendar, Clock, FileCheck2, Link2, ListChecks, MessageSquare, MoreHorizontal, Trash2 } from 'lucide-react'
 import { updateTaskStatusAction, updateTaskProblemAction, deleteTaskFromBoardAction } from '@/app/actions/tasks'
 import {
-  ROLE_LABELS, TASK_PRIORITY_LABELS, TASK_WEIGHT_LABELS, TASK_PROBLEM_LABELS,
+  ROLE_LABELS, TASK_PRIORITY_LABELS, TASK_PROBLEM_LABELS,
   canMoveTaskOnBoard, canDeleteTask,
 } from '@/lib/auth/permissions'
 import { labelJenis } from '@/lib/tasks/jenis'
@@ -14,6 +15,10 @@ import { FormHasil } from '@/components/tasks/HasilTugas'
 import { adaHasil } from '@/lib/tasks/hasil'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { TitikJenis } from '@/components/tasks/JenisTugas'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { KELAS_TENGGAT, teksTenggat } from '@/lib/tasks/tenggat'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/components/ui/confirm-dialog'
 import type { Task, TaskStatus, TaskProblemType, UserRole } from '@/types'
@@ -29,36 +34,6 @@ const COLUMN_ACCENT: Record<BoardColumnKey, string> = {
   done: 'var(--success)',
 }
 
-const PRIORITY_STYLE: Record<string, { bg: string; color: string }> = {
-  high:   { bg: 'var(--destructive-wash)', color: 'var(--destructive)' },
-  middle: { bg: 'var(--info-wash)',        color: 'var(--info)' },
-  low:    { bg: 'var(--muted)',            color: 'var(--muted-foreground)' },
-}
-
-// Bobot sengaja tidak memakai warna yang sama dengan prioritas: keduanya
-// sumbu berbeda dan tidak boleh tertukar. Ungu 'hard' belum punya token brand
-// (palet RQ cuma menyediakan teal & oranye), jadi masih hex — lihat
-// references/palet-chart.md, bagian "Kalau butuh seri ketiga".
-const WEIGHT_STYLE: Record<string, { bg: string; color: string }> = {
-  hard:   { bg: '#ede9fe', color: '#6d28d9' },
-  medium: { bg: 'var(--muted)',        color: 'var(--muted-foreground)' },
-  easy:   { bg: 'var(--success-wash)', color: 'var(--success)' },
-}
-
-/**
- * Warna kartu di kolom Problem dibedakan per jenis hambatan, supaya Kepala RQ
- * bisa memindai jenis masalah tanpa membuka satu per satu.
- */
-// Dicampur dengan var(--card), bukan transparent, supaya kartu tetap solid di
-// atas kolom yang bertint — dan tetap ikut tema terang/gelap.
-const PROBLEM_STYLE: Record<TaskProblemType, { border: string; bg: string; dot: string }> = {
-  bottleneck: { border: 'var(--warning)',          bg: 'color-mix(in srgb, var(--warning) 12%, var(--card))',          dot: 'var(--warning)' },
-  blocked:    { border: 'var(--destructive)',      bg: 'color-mix(in srgb, var(--destructive) 12%, var(--card))',      dot: 'var(--destructive)' },
-  // Ungu belum punya token brand; lihat catatan pada WEIGHT_STYLE di atas.
-  wip_limit:  { border: '#7c3aed',                 bg: 'color-mix(in srgb, #7c3aed 12%, var(--card))',                 dot: '#7c3aed' },
-  others:     { border: 'var(--muted-foreground)', bg: 'color-mix(in srgb, var(--muted-foreground) 12%, var(--card))', dot: 'var(--muted-foreground)' },
-}
-
 const PROBLEM_ORDER: TaskProblemType[] = ['bottleneck', 'blocked', 'wip_limit', 'others']
 
 /** Status target ketika kartu dijatuhkan di sebuah kolom. */
@@ -68,11 +43,6 @@ function columnToStatus(target: BoardColumnKey, current: TaskStatus): TaskStatus
   if (target === 'problem') return 'problem'
   if (target === 'submitted') return 'submitted'
   return 'done'
-}
-
-function initials(name?: string) {
-  if (!name) return '?'
-  return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
 }
 
 interface Props {
@@ -94,6 +64,7 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
   /** Kartu yang dijatuhkan ke Diserahkan: hasilnya diisi dulu, baru berpindah. */
   const [diserahkan, setDiserahkan] = useState<Task | null>(null)
   const didDragRef = useRef(false)
+  const [kolomHp, setKolomHp] = useState<BoardColumnKey>('todo')
 
   // Kolom dari server berubah (ganti tab divisi / router.refresh) → buang state
   // optimistis dan ikut data terbaru. Disesuaikan saat render, bukan di effect:
@@ -155,12 +126,15 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
     return null
   }
 
-  async function handleDrop(targetCol: BoardColumnKey) {
+  function handleDrop(targetCol: BoardColumnKey) {
     setOverCol(null)
     const id = dragId
     setDragId(null)
-    if (!id) return
+    if (id) pindahkan(id, targetCol)
+  }
 
+  /** Dipakai seretan maupun menu kartu; aturan izinnya satu. */
+  async function pindahkan(id: string, targetCol: BoardColumnKey) {
     const found = findTask(id)
     if (!found) return
     if (found.col === targetCol) return
@@ -177,7 +151,7 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
       return
     }
 
-    // Optimistic move — kartu yang masuk Problem tanpa jenis diberi 'others'.
+    // Optimistic move — kartu yang masuk Terhambat tanpa jenis diberi 'others'.
     const prev = columns
     setColumns(cols => {
       const moved: Task = {
@@ -202,10 +176,10 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
     const label =
       newStatus === 'returned' ? 'dikembalikan'
       : newStatus === 'done' ? 'ditandai selesai'
-      : newStatus === 'problem' ? 'ditandai bermasalah'
+      : newStatus === 'problem' ? 'ditandai terhambat'
       : newStatus === 'in_progress' ? 'mulai dikerjakan'
       : 'dipindahkan'
-    toast.success(`Task ${label}`)
+    toast.success(`Tugas ${label}`)
     router.refresh()
   }
 
@@ -231,229 +205,70 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
 
   return (
     <>
-    <div className="grid gap-3 items-start md:grid-cols-2 xl:grid-cols-5">
+    {/* HP: satu status sekali lihat. Lima kolom bertumpuk memaksa menggulir jauh. */}
+    <div role="group" aria-label="Pilih status" className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
       {columns.map(col => (
-        <div
+        <button
           key={col.key}
+          type="button"
+          aria-pressed={kolomHp === col.key}
+          onClick={() => setKolomHp(col.key)}
+          className={cn(
+            'inline-flex h-11 shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-[13px] font-semibold',
+            kolomHp === col.key ? 'border-primary bg-primary text-primary-foreground' : 'border-input bg-card',
+          )}
+        >
+          {col.label}<span className="tabular-nums">{col.tasks.length}</span>
+        </button>
+      ))}
+    </div>
+
+    <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {columns.map(col => (
+        <section
+          key={col.key}
+          aria-label={col.label}
           onDragOver={e => { e.preventDefault(); setOverCol(col.key) }}
           onDragLeave={() => setOverCol(c => (c === col.key ? null : c))}
           onDrop={() => handleDrop(col.key)}
-          // Kolom = baki bertint; kartu di dalamnya bg-card (putih) agar terlihat
-          // terpisah. Tanpa ini kolom dan kartu sama-sama putih di mode terang.
-          className="rounded-2xl bg-muted/70 dark:bg-muted/20 p-3 min-h-[300px] transition-colors"
-          style={overCol === col.key ? { borderColor: COLUMN_ACCENT[col.key], background: 'color-mix(in srgb, ' + COLUMN_ACCENT[col.key] + ' 6%, transparent)' } : undefined}
+          // Kolom = baki bertint; kartu di dalamnya bg-card supaya terlihat terpisah.
+          className={cn('min-w-0 rounded-2xl transition-colors md:min-h-40 md:bg-muted md:p-3 md:dark:bg-muted/30', kolomHp !== col.key && 'max-md:hidden')}
+          style={overCol === col.key ? { background: `color-mix(in srgb, ${COLUMN_ACCENT[col.key]} 10%, var(--muted))` } : undefined}
         >
-          <div className="flex items-center justify-between px-1 pb-2.5 mb-1">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <span className="w-2 h-2 rounded-full" style={{ background: COLUMN_ACCENT[col.key] }} />
-              {col.label}
-            </div>
-            <span className="text-xs font-semibold text-muted-foreground bg-card px-2 py-0.5 rounded-md tabular-nums">{col.tasks.length}</span>
+          <div className="mb-2.5 flex items-center gap-2 px-1 py-0.5 text-sm max-md:hidden">
+            <span className="h-2 w-2 rounded-full" style={{ background: COLUMN_ACCENT[col.key] }} aria-hidden />
+            <h2 className="font-sans text-sm font-semibold">{col.label}</h2>
+            <span className="ml-auto text-[13px] tabular-nums text-muted-foreground">{col.tasks.length}</span>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {col.tasks.length === 0 && (
-              <p className="text-xs text-muted-foreground/60 text-center py-6">Kosong</p>
+              <p className="py-6 text-center text-[13px] text-muted-foreground max-md:rounded-xl max-md:border max-md:border-dashed">Tidak ada tugas</p>
             )}
             {col.tasks.map(task => {
               const movable = canMove(task)
-              const pr = PRIORITY_STYLE[task.priority] ?? PRIORITY_STYLE.middle
-              const wt = WEIGHT_STYLE[task.weight] ?? WEIGHT_STYLE.medium
-              const problem = col.key === 'problem'
-                ? PROBLEM_STYLE[task.problem_type ?? 'others']
-                : null
-              // Kartu di kolom Review yang menunggu review orang ini.
-              const needsMyReview =
-                col.key === 'submitted' &&
-                (task.assigned_by === currentUserId || currentRole === 'kepala_rq')
-              const overdue = task.due_date && task.status !== 'done' && new Date(task.due_date) < new Date(new Date().toDateString())
-              const rk = ringkas[task.id]
-
               return (
-                <div
+                <Kartu
                   key={task.id}
-                  draggable={movable}
-                  onDragStart={() => { if (!movable) return; setDragId(task.id); didDragRef.current = false }}
+                  task={task}
+                  movable={movable}
+                  diseret={dragId === task.id}
+                  perluPeriksa={col.key === 'submitted' && (task.assigned_by === currentUserId || currentRole === 'kepala_rq')}
+                  relasi={dependensi[task.id]}
+                  ringkas={ringkas[task.id]}
+                  onDragStart={() => { setDragId(task.id); didDragRef.current = false }}
                   onDrag={() => { didDragRef.current = true }}
                   onDragEnd={() => { setDragId(null); setOverCol(null); setTimeout(() => { didDragRef.current = false }, 50) }}
-                  onClick={() => openTask(task.id)}
-                  title={movable ? undefined : 'Hanya pelaksana, pemberi tugas, atau Kepala RQ yang bisa memindahkan kartu ini'}
-                  className={cn(
-                    'rounded-xl border p-3.5 shadow-[0_1px_2px_rgb(23_33_31/0.05)] transition hover:shadow-md',
-                    movable ? 'cursor-grab active:cursor-grabbing hover:border-foreground/30' : 'cursor-pointer',
-                    !problem && 'bg-card',
-                  )}
-                  style={{
-                    ...(problem ? { borderColor: problem.border, background: problem.bg } : {}),
-                    ...(dragId === task.id ? { opacity: 0.5 } : {}),
-                    ...(needsMyReview ? { boxShadow: `inset 3px 0 0 ${COLUMN_ACCENT.submitted}` } : {}),
-                  }}
-                >
-                  <div className="flex flex-wrap gap-1 mb-1.5">
-                    {task.jenis && (
-                      <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold">
-                        <TitikJenis jenis={task.jenis} />{labelJenis(task.jenis)}
-                      </span>
-                    )}
-                    {task.assignee?.role && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'var(--accent-warm-wash)', color: 'var(--warning)' }}>
-                        {ROLE_LABELS[task.assignee.role]}
-                      </span>
-                    )}
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: pr.bg, color: pr.color }}>
-                      {TASK_PRIORITY_LABELS[task.priority] ?? task.priority}
-                    </span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: wt.bg, color: wt.color }}>
-                      {TASK_WEIGHT_LABELS[task.weight] ?? task.weight}
-                    </span>
-                    {task.status === 'returned' && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full" style={{ background: 'var(--destructive-wash)', color: 'var(--destructive)' }}>Dikembalikan</span>
-                    )}
-                    {needsMyReview && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}>
-                        Perlu kamu review
-                      </span>
-                    )}
-                  </div>
-
-                  <p className={`text-sm font-semibold leading-snug ${task.status === 'done' ? 'line-through text-muted-foreground' : ''}`}>
-                    {task.title}
-                  </p>
-
-                  {/* Relasi menunggu — ditampilkan hanya selama tugasnya belum
-                      selesai; kartu Done yang "menunggu" hanya menambah bising. */}
-                  {task.status !== 'done' && dependensi[task.id] && (dependensi[task.id].menunggu > 0 || dependensi[task.id].ditunggu > 0) && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      {dependensi[task.id].menunggu > 0 && (
-                        <span
-                          className="text-[10px] px-1.5 py-0.5 rounded-full font-medium"
-                          style={dependensi[task.id].bentrok
-                            ? { background: 'var(--destructive-wash)', color: 'var(--destructive)' }
-                            : { background: 'var(--muted)', color: 'var(--muted-foreground)' }}
-                        >
-                          ⏳ Menunggu {dependensi[task.id].menunggu} tugas{dependensi[task.id].bentrok ? ' · bentrok' : ''}
-                        </span>
-                      )}
-                      {dependensi[task.id].ditunggu > 0 && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-medium" style={{ background: 'var(--warning-wash)', color: 'var(--warning)' }}>
-                          Ditunggu {dependensi[task.id].ditunggu} tugas
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Jenis hambatan — hanya di kolom Problem, bisa diubah langsung */}
-                  {problem && (
-                    <div className="mt-2" onClick={e => e.stopPropagation()}>
-                      {movable ? (
-                        <select
-                          value={task.problem_type ?? 'others'}
-                          onChange={e => handleProblemType(task.id, e.target.value as TaskProblemType)}
-                          aria-label={`Jenis hambatan untuk ${task.title}`}
-                          className="w-full rounded-md border bg-background px-2 py-1 text-[11px] font-medium"
-                          style={{ borderColor: problem.border, color: problem.dot }}
-                        >
-                          {PROBLEM_ORDER.map(p => (
-                            <option key={p} value={p}>{TASK_PROBLEM_LABELS[p]}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-medium" style={{ color: problem.dot }}>
-                          <span className="h-2 w-2 rounded-full" style={{ background: problem.dot }} aria-hidden />
-                          {TASK_PROBLEM_LABELS[task.problem_type ?? 'others']}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Progres rincian — batang tipis, hanya bila tugasnya punya rincian. */}
-                  {rk && rk.subTotal > 0 && (
-                    <div
-                      className="mt-2.5 h-1 overflow-hidden rounded-full bg-muted"
-                      role="progressbar"
-                      aria-label="Progres rincian"
-                      aria-valuemin={0}
-                      aria-valuemax={rk.subTotal}
-                      aria-valuenow={rk.subSelesai}
-                    >
-                      <div
-                        className="h-full rounded-full transition-[width]"
-                        style={{
-                          width: `${Math.round((rk.subSelesai / rk.subTotal) * 100)}%`,
-                          background: rk.subSelesai === rk.subTotal ? 'var(--success)' : 'var(--primary)',
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-muted-foreground">
-                    <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                      {task.due_date && (
-                        <span className={overdue ? 'text-destructive font-medium' : ''}>
-                          {(overdue ? '⚠ ' : '') + new Date(task.due_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}
-                        </span>
-                      )}
-                      {rk && rk.subTotal > 0 && (
-                        <span className="inline-flex items-center gap-1 tabular-nums" title={`${rk.subSelesai} dari ${rk.subTotal} rincian selesai`}>
-                          <ListChecks className="h-3 w-3" aria-hidden />{rk.subSelesai}/{rk.subTotal}
-                        </span>
-                      )}
-                      {adaHasil(task) && (
-                        <span className="inline-flex items-center gap-1" title="Hasil sudah diisi">
-                          <FileCheck2 className="h-3 w-3" aria-hidden />Hasil
-                        </span>
-                      )}
-                      {rk && rk.komentar > 0 && (
-                        <span className="inline-flex items-center gap-1 tabular-nums" title={`${rk.komentar} komentar`}>
-                          <MessageSquare className="h-3 w-3" aria-hidden />{rk.komentar}
-                        </span>
-                      )}
-                    </span>
-                    {task.assignee && (
-                      canRemove(task) ? (
-                        /*
-                          Avatar merangkap tombol hapus: inisial berganti jadi
-                          ikon sampah saat ditunjuk. Bertukar di tempat, bukan
-                          memunculkan tombol baru di sebelahnya — kartu papan
-                          sudah padat, dan tombol yang menyembul akan menggeser
-                          isi kartu tepat saat kursor mendekat.
-
-                          onClick menghentikan rambatan supaya kartu di
-                          belakangnya tidak ikut terbuka, dan draggable={false}
-                          supaya menekan tombolnya tidak malah memulai seretan.
-
-                          Di peranti sentuh tidak ada "menunjuk", jadi ikonnya
-                          ditampilkan sejak awal — tanpa itu tombolnya tidak akan
-                          pernah bisa ditemukan di HP.
-                        */
-                        <button
-                          type="button"
-                          draggable={false}
-                          onClick={e => { e.stopPropagation(); handleDelete(task) }}
-                          title={`Hapus tugas — ditugaskan ke ${task.assignee.display_name}`}
-                          aria-label={`Hapus tugas ${task.title}`}
-                          className="group/av relative w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-medium transition-colors hover:bg-destructive/15 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/50"
-                        >
-                          <span className="group-hover/av:opacity-0 group-focus-visible/av:opacity-0 [@media(hover:none)]:opacity-0">
-                            {initials(task.assignee.display_name)}
-                          </span>
-                          <Trash2 className="absolute h-3.5 w-3.5 opacity-0 group-hover/av:opacity-100 group-focus-visible/av:opacity-100 [@media(hover:none)]:opacity-100" />
-                        </button>
-                      ) : (
-                        <span
-                          className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-medium"
-                          title={task.assignee.display_name}
-                        >
-                          {initials(task.assignee.display_name)}
-                        </span>
-                      )
-                    )}
-                  </div>
-                </div>
+                  onBuka={() => openTask(task.id)}
+                  onHambatan={type => handleProblemType(task.id, type)}
+                  tujuan={movable ? columns.filter(c => c.key !== col.key).map(c => ({ key: c.key, label: c.label })) : []}
+                  onPindah={target => pindahkan(task.id, target)}
+                  onHapus={canRemove(task) ? () => handleDelete(task) : undefined}
+                />
               )
             })}
           </div>
-        </div>
+        </section>
       ))}
     </div>
 
@@ -475,5 +290,137 @@ export function KanbanBoard({ columns: initialColumns, currentUserId, currentRol
       </DialogContent>
     </Dialog>
     </>
+  )
+}
+
+/**
+ * Satu kartu. Urutannya: jenis dan SATU tanda penting, judul, hal yang
+ * menahan, lalu tenggat dan pemegang. Nilai biasa (prioritas & bobot sedang)
+ * tidak ditulis di sini; lengkapnya ada di halaman rincian.
+ */
+function Kartu({
+  task, movable, diseret, perluPeriksa, relasi, ringkas: rk, tujuan,
+  onDragStart, onDrag, onDragEnd, onBuka, onHambatan, onPindah, onHapus,
+}: {
+  task: Task
+  movable: boolean
+  diseret: boolean
+  perluPeriksa: boolean
+  relasi?: RingkasDependensi
+  ringkas?: RingkasKartu
+  tujuan: { key: BoardColumnKey; label: string }[]
+  onDragStart: () => void
+  onDrag: () => void
+  onDragEnd: () => void
+  onBuka: () => void
+  onHambatan: (type: TaskProblemType) => void
+  onPindah: (target: BoardColumnKey) => void
+  onHapus?: () => void
+}) {
+  const selesai = task.status === 'done'
+  const tenggat = teksTenggat(task)
+  const tanda = perluPeriksa ? { teks: 'Periksa', kelas: 'bg-warning-wash text-warning' }
+    : task.status === 'returned' ? { teks: 'Dikembalikan', kelas: 'bg-warning-wash text-warning' }
+    : task.priority === 'high' && !selesai ? { teks: TASK_PRIORITY_LABELS.high, kelas: 'bg-destructive-wash text-destructive' }
+    : null
+  const pemegang = task.assignee ? ROLE_LABELS[task.assignee.role] ?? task.assignee.display_name : 'Belum ada pemegang'
+  const hambatan = task.problem_type ?? 'others'
+
+  return (
+    <article
+      draggable={movable}
+      onDragStart={() => { if (movable) onDragStart() }}
+      onDrag={onDrag}
+      onDragEnd={onDragEnd}
+      onClick={onBuka}
+      title={movable ? undefined : 'Hanya pelaksana, pemberi tugas, atau Kepala RQ yang bisa memindahkan kartu ini'}
+      className={cn(
+        'flex flex-col gap-2 rounded-xl border bg-card px-3.5 pb-1.5 pt-3 transition-[border-color,box-shadow] hover:border-foreground/25 hover:shadow-sm',
+        movable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
+        diseret && 'opacity-50',
+      )}
+    >
+      {(task.jenis || tanda) && (
+        <div className="flex min-h-[22px] items-center gap-2">
+          {task.jenis && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+              <TitikJenis jenis={task.jenis} />{labelJenis(task.jenis)}
+            </span>
+          )}
+          {tanda && <span className={cn('ml-auto whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold', tanda.kelas)}>{tanda.teks}</span>}
+        </div>
+      )}
+
+      <h3 className="text-pretty break-words font-sans text-sm font-semibold leading-snug">
+        <Link href={`/tasks/${task.id}`} draggable={false} onClick={e => e.stopPropagation()} className={cn('rounded-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', selesai && 'text-muted-foreground')}>
+          {task.title}
+        </Link>
+      </h3>
+
+      {!selesai && relasi && relasi.menunggu > 0 && (
+        <p className={cn('flex items-center gap-1.5 text-xs font-medium', relasi.bentrok ? 'text-destructive' : 'text-warning')}>
+          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden />Menunggu {relasi.menunggu} tugas lain{relasi.bentrok && ', jadwalnya bentrok'}
+        </p>
+      )}
+      {!selesai && relasi && relasi.ditunggu > 0 && (
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden />Ditunggu {relasi.ditunggu} tugas lain
+        </p>
+      )}
+
+      {task.status === 'problem' && (movable ? (
+        <select
+          value={hambatan}
+          onClick={e => e.stopPropagation()}
+          onChange={e => onHambatan(e.target.value as TaskProblemType)}
+          aria-label={`Jenis hambatan untuk ${task.title}`}
+          className="h-8 w-full rounded-lg border border-input bg-card px-2 text-xs font-medium text-destructive max-md:h-11 max-md:text-base [&>option]:text-foreground"
+        >
+          {PROBLEM_ORDER.map(p => <option key={p} value={p}>{TASK_PROBLEM_LABELS[p]}</option>)}
+        </select>
+      ) : <p className="text-xs font-medium text-destructive">{TASK_PROBLEM_LABELS[hambatan]}</p>)}
+
+      {rk && rk.subTotal > 0 && (
+        <div className="h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label="Progres rincian" aria-valuemin={0} aria-valuemax={rk.subTotal} aria-valuenow={rk.subSelesai}>
+          <div className="h-full rounded-full" style={{ width: `${Math.round((rk.subSelesai / rk.subTotal) * 100)}%`, background: rk.subSelesai === rk.subTotal ? 'var(--success)' : 'var(--primary)' }} />
+        </div>
+      )}
+
+      {(tenggat || adaHasil(task) || (rk && (rk.subTotal > 0 || rk.komentar > 0))) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {tenggat && <span className={cn('inline-flex items-center gap-1', KELAS_TENGGAT[tenggat.tone])}><Calendar className="h-3.5 w-3.5" aria-hidden />{tenggat.text}</span>}
+          {rk && rk.subTotal > 0 && <span className="inline-flex items-center gap-1 tabular-nums" title={`${rk.subSelesai} dari ${rk.subTotal} rincian selesai`}><ListChecks className="h-3.5 w-3.5" aria-hidden />{rk.subSelesai}/{rk.subTotal}</span>}
+          {adaHasil(task) && <span className="inline-flex items-center gap-1" title="Hasil sudah diisi"><FileCheck2 className="h-3.5 w-3.5" aria-hidden />Hasil</span>}
+          {rk && rk.komentar > 0 && <span className="inline-flex items-center gap-1 tabular-nums" title={`${rk.komentar} komentar`}><MessageSquare className="h-3.5 w-3.5" aria-hidden />{rk.komentar}</span>}
+        </div>
+      )}
+
+      <div className="flex min-h-8 items-center gap-2 border-t pt-1 text-[13px] font-medium">
+        <span className="min-w-0 flex-1 truncate" title={task.assignee?.display_name}>{pemegang}</span>
+        {(tujuan.length > 0 || onHapus) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={`Pilihan untuk ${task.title}`}
+              draggable={false}
+              onClick={e => e.stopPropagation()}
+              className="-mr-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11 max-md:w-11"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            {/* Peristiwa React merambat lewat portal; tanpa ini memilih menu ikut membuka kartunya. */}
+            <DropdownMenuContent align="end" className="w-52" onClick={e => e.stopPropagation()}>
+              {tujuan.length > 0 && <DropdownMenuLabel>Pindahkan ke</DropdownMenuLabel>}
+              {tujuan.map(t => (
+                <DropdownMenuItem key={t.key} className="gap-2 py-1.5 max-md:min-h-11" onSelect={() => onPindah(t.key)}>
+                  <span className="h-2 w-2 rounded-full" style={{ background: COLUMN_ACCENT[t.key] }} aria-hidden />{t.label}
+                </DropdownMenuItem>
+              ))}
+              {tujuan.length > 0 && onHapus && <DropdownMenuSeparator />}
+              {onHapus && <DropdownMenuItem variant="destructive" className="gap-2 py-1.5 max-md:min-h-11" onSelect={onHapus}><Trash2 />Hapus tugas</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    </article>
   )
 }

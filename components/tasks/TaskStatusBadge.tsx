@@ -7,7 +7,7 @@ type BadgeVariant = React.ComponentProps<typeof Badge>['variant']
 const STATUS_CONFIG: Record<TaskStatus, { label: string; variant: BadgeVariant; className?: string }> = {
   todo: { label: 'Belum mulai', variant: 'outline', className: 'text-muted-foreground' },
   in_progress: { label: 'Dikerjakan', variant: 'info' },
-  problem: { label: 'Ada kendala', variant: 'destructive' },
+  problem: { label: 'Terhambat', variant: 'destructive' },
   submitted: { label: 'Diserahkan', variant: 'warning' },
   done: { label: 'Selesai', variant: 'success' },
   returned: { label: 'Dikembalikan', variant: 'destructive' },

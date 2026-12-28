@@ -1,33 +1,10 @@
 import Link from 'next/link'
-import { Check } from 'lucide-react'
-import { TaskStatusBadge, TaskPriorityBadge, TaskWeightBadge } from '@/components/tasks/TaskStatusBadge'
-import { JenisBadge } from '@/components/tasks/JenisTugas'
+import { TaskStatusBadge, TaskPriorityBadge } from '@/components/tasks/TaskStatusBadge'
+import { TitikJenis } from '@/components/tasks/JenisTugas'
+import { labelJenis } from '@/lib/tasks/jenis'
+import { KELAS_TENGGAT, teksTenggat } from '@/lib/tasks/tenggat'
 import { cn } from '@/lib/utils'
 import type { Task } from '@/types'
-
-/** Selisih hari (kalender, waktu lokal) dari hari ini ke tanggal tenggat. */
-export function daysUntil(dueDate: string | null): number | null {
-  if (!dueDate) return null
-  const due = new Date(dueDate)
-  const today = new Date()
-  due.setHours(0, 0, 0, 0)
-  today.setHours(0, 0, 0, 0)
-  return Math.round((due.getTime() - today.getTime()) / 86_400_000)
-}
-
-function dueText(task: Task): { text: string; tone: 'danger' | 'strong' | 'muted' } | null {
-  const days = daysUntil(task.due_date)
-  if (days === null || !task.due_date) return null
-  const d = new Date(task.due_date)
-  if (task.status === 'done') {
-    return { text: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), tone: 'muted' }
-  }
-  if (days < 0) return { text: `lewat ${-days} hari`, tone: 'danger' }
-  if (days === 0) return { text: 'Hari ini', tone: 'strong' }
-  if (days === 1) return { text: 'Besok', tone: 'strong' }
-  if (days <= 7) return { text: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }), tone: 'muted' }
-  return { text: d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }), tone: 'muted' }
-}
 
 interface Props {
   task: Task
@@ -35,51 +12,36 @@ interface Props {
   sourceLine?: string
 }
 
-/** Satu baris tugas bergaya daftar "Tugas saya" — seluruh baris menaut ke rincian tugas. */
+/**
+ * Satu baris tugas; seluruh baris menaut ke rincian. Lencana hanya untuk hal
+ * yang tidak biasa, supaya judul dan tenggatnya yang terbaca lebih dulu.
+ */
 export function TaskRow({ task, sourceLine }: Props) {
-  const due = dueText(task)
+  const due = teksTenggat(task)
   const done = task.status === 'done'
   const returned = task.status === 'returned' && task.return_notes
   return (
     <Link
       href={`/tasks/${task.id}`}
-      className="group grid grid-cols-[22px_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1.5 border-t py-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[22px_minmax(0,1fr)_auto_110px] sm:items-center"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t py-3 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[minmax(0,1fr)_auto_104px]"
     >
-      <span
-        aria-hidden
-        className={cn(
-          'mt-0.5 flex h-5 w-5 items-center justify-center rounded-md border-[1.5px] sm:mt-0',
-          done ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card group-hover:border-primary/60',
-        )}
-      >
-        {done && <Check className="h-3.5 w-3.5" />}
-      </span>
       <span className="min-w-0">
-        <span className={cn('block text-sm font-bold leading-snug', done && 'text-muted-foreground line-through decoration-1')}>
-          {task.title}
-        </span>
-        {(sourceLine || returned) && (
-          <span className="block truncate text-xs text-muted-foreground">
+        <span className={cn('block text-pretty text-sm font-semibold leading-snug', done && 'text-muted-foreground')}>{task.title}</span>
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          {task.jenis && <span className="inline-flex shrink-0 items-center gap-1.5 font-medium"><TitikJenis jenis={task.jenis} />{labelJenis(task.jenis)}</span>}
+          {task.jenis && sourceLine && <span aria-hidden>·</span>}
+          <span className="truncate">
             {sourceLine}
             {returned && <>{sourceLine ? ' · ' : ''}dikembalikan: &ldquo;{task.return_notes}&rdquo;</>}
           </span>
-        )}
+        </span>
       </span>
-      <span className="col-start-2 flex flex-wrap items-center gap-1.5 sm:col-start-auto sm:justify-end">
-        <JenisBadge jenis={task.jenis} />
-        <TaskStatusBadge status={task.status} />
-        {task.priority === 'high' && <TaskPriorityBadge priority={task.priority} />}
-        {task.weight !== 'medium' && <TaskWeightBadge weight={task.weight} />}
-        {due && (
-          <span className={cn('ml-auto text-xs font-bold sm:hidden',
-            due.tone === 'danger' ? 'text-destructive' : due.tone === 'strong' ? 'text-foreground' : 'text-muted-foreground')}>
-            {due.text}
-          </span>
-        )}
+      <span className="flex flex-wrap items-center gap-1.5 max-sm:empty:hidden max-sm:col-span-2 max-sm:row-start-2 sm:justify-end">
+        {task.priority === 'high' && !done && <TaskPriorityBadge priority="high" />}
+        {!done && task.status !== 'todo' && <TaskStatusBadge status={task.status} />}
       </span>
-      <span className={cn('hidden text-right text-[12.5px] font-bold sm:block',
-        due?.tone === 'danger' ? 'text-destructive' : due?.tone === 'strong' ? 'text-foreground' : 'text-muted-foreground')}>
-        {due?.text ?? '—'}
+      <span className={cn('text-right text-[13px] max-sm:col-start-2 max-sm:row-start-1', due ? KELAS_TENGGAT[due.tone] : 'text-muted-foreground')}>
+        {due?.text ?? 'Tanpa tenggat'}
       </span>
     </Link>
   )

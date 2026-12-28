@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { JadikanTugas, JenisBadge } from '@/components/tasks/JenisTugas'
-import { CalendarClock, Landmark, ListChecks, UserX } from 'lucide-react'
 import { getSession } from '@/lib/auth/session'
 import {
   AGENDA_TAG_LABELS, canAssignAnyTask, canDecideRapatApproval, canIsiBiayaRapat, canKelolaPapanRapat, canViewPapanRapat,
@@ -17,7 +16,9 @@ import { agendaTagStyle } from '@/lib/rapat/agenda-tags'
 import { formatRupiah } from '@/lib/finance/period'
 import { stripMarkdown } from '@/lib/markdown'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
-import { DashTop, hrefDengan, KpiCard, Slicer } from '@/components/dashboard/kit'
+import { hrefDengan } from '@/components/dashboard/kit'
+import { BarisSaringan, SaringanPilih } from '@/components/ui/saringan'
+import { TabTautan } from '@/components/ui/tab-tautan'
 import { AksiApproval, FormBiaya } from '@/components/rapat/PapanAksi'
 import { CentangButir, UbahTindakLanjut } from '@/components/rapat/TindakLanjutAksi'
 import { Badge } from '@/components/ui/badge'
@@ -34,6 +35,9 @@ const PATH = '/rapat/papan/tabel'
 const ID_SARAN = 'saran-pic'
 const STATUS = ['belum', 'lewat', 'tanpa-pic', 'tuntas', 'semua'] as const
 type Status = typeof STATUS[number]
+const LABEL_STATUS: Record<Status, string> = {
+  belum: 'Belum tuntas', lewat: 'Lewat tenggat', 'tanpa-pic': 'Belum ada PIC', tuntas: 'Tuntas', semua: 'Semua',
+}
 
 function tgl(iso: string): string {
   return new Date(`${iso.slice(0, 10)}T00:00:00Z`)
@@ -86,62 +90,52 @@ export default async function TabelTindakLanjutPage({ searchParams }: PageProps)
       <DashboardHeader
         displayName={session.displayName}
         role={session.role}
-        title="Tabel Tindak Lanjut"
-        breadcrumbs={[{ label: 'Rapat & Notulen', href: '/rapat' }, { label: 'Papan Rapat', href: '/rapat/papan' }, { label: 'Tabel' }]}
+        title="Tindak lanjut rapat"
+        breadcrumbs={[{ label: 'Rapat & Notulen', href: '/rapat' }, { label: 'Papan Rapat', href: '/rapat/papan' }, { label: 'Tindak lanjut' }]}
         ownH1
       />
       <datalist id={ID_SARAN}>{namaPengguna.map(n => <option key={n} value={n} />)}</datalist>
       <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-8">
-        <DashTop
-          eyebrow="Rapat & Notulen"
-          title="Tabel Tindak Lanjut"
-          context={jenis ? MEETING_TYPE_LABELS[jenis] : 'Semua rapat yang bisa Anda baca'}
-          filters={
-            <Slicer label="Bentuk papan" options={[
-              { label: 'Kartu', href: hrefDengan('/rapat/papan', {}, { jenis: jenis ?? undefined }), active: false },
-              { label: 'Tabel', href: href({}), active: true },
-            ]} />
-          }
-        />
-
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 print:hidden">
-          <KpiCard icon={<ListChecks className="h-3.5 w-3.5" />} label="Belum tuntas" value={belum.length}
-            sub="Semua butir yang menunggu tindakan" href={href({ status: undefined, sifat: undefined })} />
-          <KpiCard icon={<CalendarClock className="h-3.5 w-3.5" />} label="Lewat tenggat" value={menurutStatus.lewat.length}
-            tone={menurutStatus.lewat.length > 0 ? 'destructive' : undefined}
-            sub="Tenggatnya sudah lewat" href={href({ status: 'lewat', sifat: undefined })} />
-          <KpiCard icon={<UserX className="h-3.5 w-3.5" />} label="Belum ada PIC" value={menurutStatus['tanpa-pic'].length}
-            sub="Belum jelas siapa yang mengurus" href={href({ status: 'tanpa-pic', sifat: undefined })} />
-          <KpiCard icon={<Landmark className="h-3.5 w-3.5" />} label="Bahan rapat BPH" value={belum.filter(p => p.tag === 'bahas_bph').length}
-            sub="Belum disampaikan ke BPH" href={href({ status: undefined, sifat: 'bahas_bph' })} />
+        <div>
+          <h1 className="font-heading text-3xl leading-tight">Tindak lanjut rapat</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Butir dari notulen yang perlu diurus, {jenis ? `khusus ${MEETING_TYPE_LABELS[jenis]}` : 'dari semua rapat yang bisa Anda baca'}
+          </p>
         </div>
 
-        <div className="flex flex-wrap items-end gap-x-5 gap-y-3 print:hidden">
-          <Slicer label="Status" options={[
-            { label: 'Belum tuntas', href: href({ status: undefined }), active: status === 'belum' },
-            { label: 'Lewat tenggat', href: href({ status: 'lewat' }), active: status === 'lewat' },
-            { label: 'Belum ada PIC', href: href({ status: 'tanpa-pic' }), active: status === 'tanpa-pic' },
-            { label: 'Tuntas', href: href({ status: 'tuntas' }), active: status === 'tuntas' },
-            { label: 'Semua', href: href({ status: 'semua' }), active: status === 'semua' },
-          ]} />
-          <Slicer label="Susun menurut" options={[
-            { label: 'Rapat', href: href({ susun: undefined }), active: !perPoin },
-            { label: 'Poin', href: href({ susun: 'poin' }), active: perPoin },
-          ]} />
-          <div className="w-full sm:w-64"><SearchInput placeholder="Cari poin, isi, atau PIC" /></div>
-          <Slicer label="Sifat butir" options={[
-            { label: 'Semua', href: href({ sifat: undefined }), active: !sifat, count: dasar.length },
-            ...(Object.keys(AGENDA_TAG_LABELS) as AgendaTag[])
-              .map(t => ({ t, n: dasar.filter(p => p.tag === t).length }))
-              .filter(x => x.n > 0 || x.t === sifat)
-              .map(({ t, n }) => ({ label: AGENDA_TAG_LABELS[t], href: href({ sifat: t }), active: sifat === t, count: n })),
-          ]} />
-          {bolehJenis.length > 1 && (
-            <Slicer label="Jenis rapat" options={[
-              { label: 'Semua', href: href({ jenis: undefined }), active: !jenis },
-              ...bolehJenis.map(j => ({ label: MEETING_TYPE_LABELS[j].replace(/^Rapat /, ''), href: href({ jenis: j }), active: jenis === j })),
+        <TabTautan label="Status tindak lanjut" items={STATUS.map(s => ({
+          label: LABEL_STATUS[s],
+          href: href({ status: s === 'belum' ? undefined : s }),
+          active: status === s,
+          count: menurutStatus[s].length,
+          genting: s === 'lewat',
+        }))} />
+
+        <div className="flex flex-wrap items-start gap-2 print:hidden">
+          <div className="min-w-0 flex-1 sm:max-w-64 [&_input]:h-11 [&_input]:rounded-[10px] [&_input]:bg-card md:[&_input]:h-9"><SearchInput placeholder="Cari poin, isi, atau PIC" /></div>
+          <BarisSaringan aktif={[sifat, jenis, perPoin].filter(Boolean).length}>
+            <SaringanPilih label="Sifat" options={[
+              { label: 'Semua', href: href({ sifat: undefined }), active: !sifat, count: dasar.length },
+              ...(Object.keys(AGENDA_TAG_LABELS) as AgendaTag[])
+                .map(t => ({ t, n: dasar.filter(p => p.tag === t).length }))
+                .filter(x => x.n > 0 || x.t === sifat)
+                .map(({ t, n }) => ({ label: AGENDA_TAG_LABELS[t], href: href({ sifat: t }), active: sifat === t, count: n })),
             ]} />
-          )}
+            {bolehJenis.length > 1 && (
+              <SaringanPilih label="Rapat" options={[
+                { label: 'Semua', href: href({ jenis: undefined }), active: !jenis },
+                ...bolehJenis.map(j => ({ label: MEETING_TYPE_LABELS[j].replace(/^Rapat /, ''), href: href({ jenis: j }), active: jenis === j })),
+              ]} />
+            )}
+            <SaringanPilih label="Susun menurut" options={[
+              { label: 'Rapat', href: href({ susun: undefined }), active: !perPoin },
+              { label: 'Poin', href: href({ susun: 'poin' }), active: perPoin },
+            ]} />
+            <SaringanPilih label="Bentuk" options={[
+              { label: 'Tabel', href: href({}), active: true },
+              { label: 'Kartu', href: hrefDengan('/rapat/papan', {}, { jenis: jenis ?? undefined }), active: false },
+            ]} />
+          </BarisSaringan>
         </div>
 
         {tampil.length === 0 ? (
@@ -149,36 +143,36 @@ export default async function TabelTindakLanjutPage({ searchParams }: PageProps)
             {semua.length === 0 ? 'Belum ada notulen.' : status === 'belum' && !cari && !sifat ? 'Alhamdulillah, semua butir sudah tuntas.' : 'Tidak ada butir yang cocok dengan saringan ini.'}
           </p>
         ) : (
-          <div className="overflow-hidden rounded-2xl border bg-card">
-            {/* Di HP tiap baris menjadi susunan ke bawah; tabel sungguhan mulai layar lebar. */}
-            <table className="block w-full text-sm lg:table lg:table-fixed">
-              <thead className="hidden lg:table-header-group">
-                <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
-                  <th className="w-[36%] px-4 py-2.5 font-semibold">Butir pembahasan</th>
-                  <th className="w-[13%] px-3 py-2.5 font-semibold">Sifat</th>
-                  <th className="w-[16%] px-3 py-2.5 font-semibold">PIC &amp; tenggat</th>
-                  <th className="w-[17%] px-3 py-2.5 font-semibold">Status</th>
-                  <th className="w-[18%] px-3 py-2.5 font-semibold">Catatan hasil</th>
-                </tr>
-              </thead>
-              {kelompok.map(k => (
-                <tbody key={k.kunci} className="block border-b last:border-b-0 lg:table-row-group">
-                  <tr className="block bg-muted/30 lg:table-row">
-                    <th colSpan={5} scope="colgroup" className="block px-4 py-2 text-left lg:table-cell">
-                      <span className="font-heading text-base font-medium">{k.judul}</span>
-                      <span className="ml-2 text-xs font-normal text-muted-foreground">
-                        {k.rapat
-                          ? <><Link href={`/rapat/${k.rapat.id}`} className="hover:underline">{k.rapat.subject}</Link> · {tgl(k.rapat.date)}{!jenis && ` · ${MEETING_TYPE_LABELS[k.rapat.type]}`}</>
-                          : `${k.butir.length} butir`}
-                      </span>
-                    </th>
-                  </tr>
-                  {k.butir.map(p => (
-                    <Baris key={p.id} p={p} role={session.role} hariIni={hariIni} denganRapat={!k.rapat} />
-                  ))}
-                </tbody>
-              ))}
-            </table>
+          <div className="space-y-4">
+            {kelompok.map(k => (
+              <section key={k.kunci} aria-label={k.judul} className="overflow-hidden rounded-2xl border bg-card">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 pb-3 pt-4 md:px-5">
+                  <h2 className="font-heading text-xl font-medium leading-tight">{k.judul}</h2>
+                  <p className="text-[13px] text-muted-foreground">
+                    {k.rapat
+                      ? <><Link href={`/rapat/${k.rapat.id}`} className="hover:text-foreground hover:underline">{k.rapat.subject}</Link>, {tgl(k.rapat.date)}{!jenis && ` · ${MEETING_TYPE_LABELS[k.rapat.type]}`}</>
+                      : `${k.butir.length} butir`}
+                  </p>
+                </div>
+                {/* Di HP tiap baris menjadi susunan ke bawah; tabel sungguhan mulai layar lebar. */}
+                <table className="block w-full text-sm lg:table lg:table-fixed">
+                  <thead className="hidden lg:table-header-group">
+                    <tr className="text-left text-xs text-muted-foreground">
+                      <th scope="col" className="w-[34%] px-5 pb-2 font-medium">Butir</th>
+                      <th scope="col" className="w-[15%] px-3 pb-2 font-medium">Sifat</th>
+                      <th scope="col" className="w-[16%] px-3 pb-2 font-medium">PIC dan tenggat</th>
+                      <th scope="col" className="w-[17%] px-3 pb-2 font-medium">Status</th>
+                      <th scope="col" className="w-[18%] px-3 pb-2 font-medium">Catatan hasil</th>
+                    </tr>
+                  </thead>
+                  <tbody className="block lg:table-row-group">
+                    {k.butir.map(p => (
+                      <Baris key={p.id} p={p} role={session.role} hariIni={hariIni} denganRapat={!k.rapat} />
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ))}
           </div>
         )}
       </div>
@@ -226,11 +220,11 @@ function Baris({ p, role, hariIni, denganRapat }: { p: PoinPapan; role: UserRole
   const tuntas = sudahTuntas(p, p.tugas)
   const kelola = canKelolaPapanRapat(role, p.rapat.type)
   const lewat = lewatTenggat(p, p.tugas, hariIni)
-  const sel = 'block px-4 pb-2.5 lg:table-cell lg:px-3 lg:py-3'
+  const sel = 'block px-4 pb-2.5 md:px-5 lg:table-cell lg:px-3 lg:py-3'
   const panjang = stripMarkdown(p.discussion).length > 260
   return (
-    <tr className={cn('block border-t pt-3 align-top lg:table-row lg:pt-0', tuntas && 'bg-success-wash/30')}>
-      <td className={cn(sel, 'lg:px-4')}>
+    <tr className={cn('block border-t pt-3 align-top lg:table-row lg:pt-0', tuntas && 'text-muted-foreground')}>
+      <td className={cn(sel, 'md:px-5 lg:px-5')}>
         {p.follow_up && <p className="font-medium">{p.follow_up}</p>}
         <Markdown content={p.discussion} className={cn('text-sm', panjang && 'line-clamp-4', p.follow_up && 'text-muted-foreground', tuntas && 'text-muted-foreground')} />
         {(panjang || denganRapat) && (
@@ -240,7 +234,7 @@ function Baris({ p, role, hariIni, denganRapat }: { p: PoinPapan; role: UserRole
         )}
       </td>
       <td className={sel}>
-        <Badge variant="outline" className={cn('h-auto whitespace-normal rounded-md text-left text-[11px]', agendaTagStyle(p.tag).badge)}>{AGENDA_TAG_LABELS[p.tag] ?? p.tag}</Badge>
+        <Badge variant="outline" className={cn('h-auto whitespace-normal rounded-md text-left text-xs font-semibold', agendaTagStyle(p.tag).badge)}>{AGENDA_TAG_LABELS[p.tag] ?? p.tag}</Badge>
       </td>
       <td className={sel}>
         {p.pic && <p className="font-medium">{p.pic}</p>}

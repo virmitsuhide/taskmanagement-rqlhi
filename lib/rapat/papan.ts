@@ -104,8 +104,8 @@ export function kelompokkanPoin<T extends { poin?: string | null }>(butir: T[]):
 export const LABEL_STATUS_TUGAS: Record<TaskStatus, string> = {
   todo: 'Belum mulai',
   in_progress: 'Dikerjakan',
-  problem: 'Bermasalah',
-  submitted: 'Menunggu review',
+  problem: 'Terhambat',
+  submitted: 'Diserahkan',
   done: 'Selesai',
   returned: 'Dikembalikan',
 }

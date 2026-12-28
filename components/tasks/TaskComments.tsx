@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { createTaskCommentAction, deleteTaskCommentAction } from '@/app/actions/task-comments'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Trash2, Send, MessageSquare, Download } from 'lucide-react'
+import { Trash2, Send, Download } from 'lucide-react'
 import type { TaskComment } from '@/types'
 
 interface Props {
@@ -114,10 +114,9 @@ export function TaskComments({ taskId, taskTitle, comments, currentUserId, isMod
   return (
     <div id="diskusi" className="scroll-mt-20">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h2 className="font-semibold flex items-center gap-2">
-          <MessageSquare className="h-4 w-4" />
+        <h2 className="flex items-baseline gap-2 font-heading text-xl font-medium">
           Diskusi
-          <span className="text-xs font-normal text-muted-foreground">({comments.length})</span>
+          <span className="font-sans text-[13px] font-normal text-muted-foreground">{comments.length}</span>
         </h2>
         {comments.length > 0 && (
           <Button type="button" variant="outline" size="sm" onClick={downloadLog}>
@@ -131,7 +130,7 @@ export function TaskComments({ taskId, taskTitle, comments, currentUserId, isMod
       <div className="space-y-4 mb-5">
         {comments.length === 0 && (
           <p className="text-sm text-muted-foreground py-4 text-center border border-dashed rounded-lg">
-            Belum ada diskusi. Mulai percakapan tentang task ini.
+            Belum ada diskusi. Mulai percakapan tentang tugas ini.
           </p>
         )}
         {comments.map(c => {
@@ -150,7 +149,7 @@ export function TaskComments({ taskId, taskTitle, comments, currentUserId, isMod
                     <button
                       onClick={() => handleDelete(c.id)}
                       disabled={deletingId === c.id}
-                      className="ml-auto opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition disabled:opacity-50"
+                      className="ml-auto opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 text-muted-foreground hover:text-destructive transition disabled:opacity-50"
                       aria-label="Hapus komentar"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

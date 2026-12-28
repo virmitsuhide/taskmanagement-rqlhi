@@ -21,8 +21,8 @@ export const LABEL_SARING: Record<SaringTugas, string> = {
   terlambat: 'Terlambat',
   pekan: '7 hari ke depan',
   mendesak: 'Prioritas tinggi',
-  kendala: 'Ada kendala',
-  review: 'Menunggu review',
+  kendala: 'Terhambat',
+  review: 'Diserahkan',
 }
 
 /** Bentuk minimal yang dibutuhkan — cukup kolom tugas, tanpa relasi. */

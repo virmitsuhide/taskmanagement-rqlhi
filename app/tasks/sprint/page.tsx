@@ -1,13 +1,13 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { AlertTriangle, ChevronLeft, ChevronRight, GanttChartSquare, LayoutGrid, ListChecks, Sparkles } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ChevronRight, ListChecks, Sparkles } from 'lucide-react'
 import { getSession } from '@/lib/auth/session'
 import { ROLE_LABELS, canEditSprintJabatan, getSprintJabatan, isProductOwner } from '@/lib/auth/permissions'
 import { getRingkasanSprint, getSprintJabatan as getDataSprintJabatan, type RingkasJabatan } from '@/lib/data/sprint'
 import { akhirPeriode, bolehDitutup, geserPeriode, labelPeriode, parsePeriode, periodeDari, type FaseSprint } from '@/lib/tasks/sprint'
 import { daysBetween, today } from '@/lib/tasks/gantt'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
-import { Button } from '@/components/ui/button'
+import { NavTugas } from '@/components/tasks/NavTugas'
 import { DaftarKomitmen, DaftarSaran, FormReview, KartuGoal, TombolTutupSprint } from '@/components/tasks/sprint/SprintPanels'
 import { cn } from '@/lib/utils'
 import type { UserRole } from '@/types'
@@ -72,7 +72,7 @@ export default async function SprintPage({ searchParams }: PageProps) {
               <p className="text-xs font-bold uppercase tracking-[0.1em] text-warning">Sprint Bulanan · Product Owner: Kepala RQ</p>
               <div className="flex flex-wrap items-center gap-2">
                 <Link href={href(geserPeriode(periode, -1))} aria-label="Bulan sebelumnya" className="rounded-md p-1 hover:bg-muted"><ChevronLeft className="h-5 w-5" /></Link>
-                <h1 className="text-3xl leading-tight">Sprint {labelPeriode(periode)}</h1>
+                <h1 className="font-heading text-3xl leading-tight">Sprint {labelPeriode(periode)}</h1>
                 <Link href={href(geserPeriode(periode, 1))} aria-label="Bulan berikutnya" className="rounded-md p-1 hover:bg-muted"><ChevronRight className="h-5 w-5" /></Link>
                 <span className="rounded-full px-2.5 py-0.5 text-[11px] font-medium" style={{ background: fase.wash, color: fase.warna }}>{fase.label}</span>
               </div>
@@ -84,11 +84,9 @@ export default async function SprintPage({ searchParams }: PageProps) {
                 {periode !== periodeIni && <Link href={href(periodeIni)} className="text-primary hover:underline">Ke sprint bulan ini</Link>}
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button asChild size="sm" variant="outline"><Link href="/tasks/board"><LayoutGrid className="mr-1 h-4 w-4" />Papan</Link></Button>
-              <Button asChild size="sm" variant="outline"><Link href="/tasks/gantt"><GanttChartSquare className="mr-1 h-4 w-4" />Gantt</Link></Button>
-            </div>
           </div>
+
+          <NavTugas aktif="sprint" role={session.role} />
 
           {!data.tabelAda && (
             <div className="flex gap-2 rounded-xl border p-4 text-sm" style={{ background: 'var(--warning-wash)' }}>

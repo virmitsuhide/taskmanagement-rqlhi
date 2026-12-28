@@ -42,3 +42,12 @@ export function hitungJenis(tugas: { jenis?: JenisTugas | null }[]): Record<Sari
   for (const t of tugas) n[t.jenis ?? 'belum']++
   return n
 }
+
+/** Isi saringan jenis berikut jumlahnya. "Belum dipilih" hanya muncul bila memang ada. */
+export function pilihanJenis(aktif: SaringJenis | null, jumlah: Record<SaringJenis, number>, href: (s: SaringJenis | null) => string) {
+  return [
+    { label: 'Semua', href: href(null), active: !aktif, count: Object.values(jumlah).reduce((a, b) => a + b, 0) },
+    ...JENIS_TUGAS.map(j => ({ label: INFO_JENIS[j].label, href: href(j), active: aktif === j, count: jumlah[j] })),
+    ...(jumlah.belum > 0 || aktif === 'belum' ? [{ label: LABEL_BELUM, href: href('belum'), active: aktif === 'belum', count: jumlah.belum }] : []),
+  ]
+}

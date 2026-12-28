@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { AlertTriangle, CalendarClock, CheckCircle2, Hourglass, Link2, Plus, Search, X } from 'lucide-react'
+import { AlertTriangle, CalendarClock, CheckCircle2, Hourglass, Plus, Search, X } from 'lucide-react'
 import {
   cariTugasDitungguAction, geserJadwalSetelahDitungguAction, hapusDependensiAction, tambahDependensiAction,
   type KandidatDependensi,
@@ -72,12 +72,11 @@ export function DependensiPanel({ taskId, menunggu, ditunggu, bisaAtur, bisaGese
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-5 py-3">
-        <Link2 className="h-4 w-4 text-muted-foreground" />
-        <h2 className="font-heading text-lg font-medium">Ketergantungan</h2>
+    <div className="rounded-2xl border bg-card">
+      <div className="flex flex-wrap items-center gap-2 px-5 pt-4">
+        <h2 className="font-heading text-xl font-medium">Ketergantungan</h2>
         {aktif.length > 0 && (
-          <span className="rounded-full bg-background px-2 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+          <span className="text-[13px] tabular-nums text-muted-foreground">
             menunggu {aktif.length} tugas
           </span>
         )}
@@ -93,7 +92,7 @@ export function DependensiPanel({ taskId, menunggu, ditunggu, bisaAtur, bisaGese
         )}
       </div>
 
-      <div className="space-y-4 p-5">
+      <div className="space-y-4 px-5 pb-5 pt-3">
         {!tabelAda && (
           <p className="text-sm text-muted-foreground">Fitur ketergantungan belum aktif — jalankan migrasi 0071 di Supabase.</p>
         )}

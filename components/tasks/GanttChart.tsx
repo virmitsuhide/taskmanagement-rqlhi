@@ -454,8 +454,8 @@ export function GanttLegend({ warna = 'jenis', adaBelum, hasOverdue, hasDependen
         <>
           <Swatch color="var(--muted-foreground)" label="Belum mulai" />
           <Swatch color="var(--info)" label="Dikerjakan" />
-          <Swatch color="var(--warning)" label="Menunggu review" />
-          <Swatch color="var(--destructive)" label="Bermasalah / dikembalikan" />
+          <Swatch color="var(--warning)" label="Diserahkan" />
+          <Swatch color="var(--destructive)" label="Terhambat / dikembalikan" />
           <Swatch color="var(--success)" label="Selesai" />
         </>
       )}

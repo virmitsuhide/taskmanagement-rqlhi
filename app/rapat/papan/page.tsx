@@ -120,7 +120,7 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
 
         {!arsip && (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <KpiCard icon={<ClipboardCheck className="h-3.5 w-3.5" />} label="Approval menunggu" value={nMenunggu}
+            <KpiCard icon={<ClipboardCheck className="h-3.5 w-3.5" />} label="Persetujuan menunggu" value={nMenunggu}
               sub={canDecideRapatApproval(session.role) ? 'Menunggu keputusan Anda' : 'Menunggu keputusan Kepala RQ'} />
             <KpiCard icon={<Wallet className="h-3.5 w-3.5" />} label="Biaya belum diisi" value={nBiaya}
               sub={canIsiBiayaRapat(session.role) ? 'Wajib Anda isi' : 'Menunggu bendahara'} />
@@ -133,8 +133,8 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
 
         {/* ── Kolom papan ── */}
         <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Kolom judul="Approval" ikon={<ClipboardCheck className="h-4 w-4" />} jumlah={approval.length}
-            kosong={arsip ? 'Belum ada approval di arsip.' : 'Tidak ada approval yang perlu diurus.'}>
+          <Kolom judul="Perlu Persetujuan" ikon={<ClipboardCheck className="h-4 w-4" />} jumlah={approval.length}
+            kosong={arsip ? 'Belum ada persetujuan di arsip.' : 'Tidak ada yang menunggu persetujuan.'}>
             {urut(approval).map(p => <KartuApproval key={p.id} p={p} role={session.role} arsip={arsip} />)}
           </Kolom>
           <Kolom judul="Tindak Lanjut & Tugas" ikon={<ListTodo className="h-4 w-4" />} jumlah={tindakLanjut.length}
@@ -157,7 +157,7 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
           <div>
             <h2 className="text-[11px] font-semibold uppercase tracking-[1.8px] text-muted-foreground">Rekap Bulanan</h2>
             <p className="text-xs text-muted-foreground">
-              Keputusan menurut tanggal rapat · approval menurut tanggal disetujui{jenis ? ` · ${MEETING_TYPE_LABELS[jenis]}` : ''}
+              Keputusan menurut tanggal rapat · persetujuan menurut tanggal disetujui{jenis ? ` · ${MEETING_TYPE_LABELS[jenis]}` : ''}
             </p>
           </div>
           <div className="flex items-end gap-3">
@@ -206,10 +206,10 @@ export default async function PapanRapatPage({ searchParams }: PageProps) {
             )}
           </Panel>
 
-          <Panel className="lg:col-span-5" title="Approval Disetujui" icon={<CheckCircle2 className="h-4 w-4" />}
+          <Panel className="lg:col-span-5" title="Yang Disetujui" icon={<CheckCircle2 className="h-4 w-4" />}
             sub={`${papan.disetujui.length} disetujui · total biaya ${formatRupiah(totalBiaya)}`}>
             {papan.disetujui.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Belum ada approval disetujui {bulan ? `pada ${labelBulan(bulan)}` : ''}.</p>
+              <p className="text-sm text-muted-foreground">Belum ada yang disetujui {bulan ? `pada ${labelBulan(bulan)}` : ''}.</p>
             ) : (
               <ul className="divide-y">
                 {papan.disetujui.map(p => (

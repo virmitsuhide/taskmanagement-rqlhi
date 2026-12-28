@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ExternalLink, FileCheck2, Loader2, Pencil } from 'lucide-react'
+import { ExternalLink, Loader2, Pencil } from 'lucide-react'
 import { simpanHasilAction, updateTaskStatusAction } from '@/app/actions/tasks'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -39,9 +39,11 @@ export function IsiHasil({ task }: { task: Pick<Task, 'hasil' | 'hasil_tautan'> 
 }
 
 /** Form hasil. `serahkan` = sekaligus memindahkan tugas ke Diserahkan. */
-export function FormHasil({ task, serahkan, onSelesai, onBatal }: {
+export function FormHasil({ task, serahkan, utama = true, onSelesai, onBatal }: {
   task: TugasHasil
   serahkan: boolean
+  /** false = bukan langkah yang paling wajar, tombolnya tidak menonjol. */
+  utama?: boolean
   onSelesai?: () => void
   onBatal?: () => void
 }) {
@@ -86,7 +88,7 @@ export function FormHasil({ task, serahkan, onSelesai, onBatal }: {
       </div>
       {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={pending}>
+        <Button type="submit" size={onBatal || !serahkan ? 'sm' : 'default'} variant={utama ? 'default' : 'outline'} disabled={pending} className={onBatal || !serahkan ? undefined : 'h-11 w-full'}>
           {pending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
           {serahkan ? 'Serahkan untuk diperiksa' : 'Simpan hasil'}
         </Button>
@@ -102,17 +104,16 @@ export function PanelHasil({ task, bolehUbah }: { task: TugasHasil; bolehUbah: b
   const ada = adaHasil(task)
   if (!ada && task.status !== 'submitted') return null
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <div className="flex items-center gap-2 border-b bg-muted/40 px-5 py-3">
-        <FileCheck2 className="h-4 w-4 text-muted-foreground" />
-        <h2 className="font-heading text-lg font-medium">Hasil</h2>
+    <section className="rounded-2xl border bg-card">
+      <div className="flex items-center gap-2 px-5 pt-4">
+        <h2 className="font-heading text-xl font-medium">Hasil</h2>
         {bolehUbah && !ubah && (
           <Button type="button" size="sm" variant="ghost" className="ml-auto h-7" onClick={() => setUbah(true)}>
             <Pencil className="mr-1 h-3.5 w-3.5" />{ada ? 'Ubah' : 'Isi hasil'}
           </Button>
         )}
       </div>
-      <div className="p-5">
+      <div className="px-5 pb-5 pt-2">
         {ubah
           ? <FormHasil task={task} serahkan={false} onSelesai={() => setUbah(false)} onBatal={() => setUbah(false)} />
           : ada ? <IsiHasil task={task} /> : <p className="text-sm text-muted-foreground">Diserahkan tanpa keterangan hasil.</p>}

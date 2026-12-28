@@ -19,7 +19,7 @@ import type { TaskStatus } from '@/types'
 const STATUS_LABELS: Record<TaskStatus, string> = {
   todo: 'Belum mulai',
   in_progress: 'Dikerjakan',
-  problem: 'Ada kendala',
+  problem: 'Terhambat',
   submitted: 'Menunggu Review',
   done: 'Selesai',
   returned: 'Dikembalikan',

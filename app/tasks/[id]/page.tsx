@@ -3,14 +3,14 @@ import Link from 'next/link'
 import { getSession } from '@/lib/auth/session'
 import {
   canChangeTaskStatus, canEditTask, canDeleteTask, canManageSubtasks, isManagement,
-  ROLE_LABELS, TASK_PROBLEM_LABELS, canViewTasks,
+  ROLE_LABELS, TASK_PRIORITY_LABELS, TASK_PROBLEM_LABELS, TASK_WEIGHT_LABELS, canViewTasks,
 } from '@/lib/auth/permissions'
 import { createServerClient } from '@/lib/supabase/server'
-import { updateTaskStatusFromFormAction } from '@/app/actions/tasks'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
-import { TaskStatusBadge, TaskPriorityBadge, TaskWeightBadge } from '@/components/tasks/TaskStatusBadge'
-import { JenisBadge } from '@/components/tasks/JenisTugas'
-import { FormHasil, PanelHasil } from '@/components/tasks/HasilTugas'
+import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge'
+import { TitikJenis } from '@/components/tasks/JenisTugas'
+import { BilahLangkah, LangkahTugas } from '@/components/tasks/LangkahTugas'
+import { PanelHasil } from '@/components/tasks/HasilTugas'
 import { UbahJenis } from '@/components/tasks/UbahJenis'
 import { TaskComments } from '@/components/tasks/TaskComments'
 import { SubtaskPanel } from '@/components/tasks/SubtaskPanel'
@@ -18,13 +18,12 @@ import { GanttChart, GanttLegend } from '@/components/tasks/GanttChart'
 import { getSubtasks } from '@/lib/data/gantt'
 import { dependensiUntukGantt, getPetaDependensi } from '@/lib/data/dependensi'
 import { DependensiPanel, type RelasiTampil } from '@/components/tasks/DependensiPanel'
-import { taskRange, taskProgress, parseScale, GANTT_SCALES, shortDate } from '@/lib/tasks/gantt'
+import { taskRange, taskProgress, parseScale, GANTT_SCALES } from '@/lib/tasks/gantt'
 import { TaskRowActions } from '@/components/tasks/TaskRowActions'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { Label } from '@/components/ui/label'
-import { ArrowLeft, Calendar, Clock, GanttChartSquare, PlayCircle } from 'lucide-react'
+import { labelJenis } from '@/lib/tasks/jenis'
+import { KELAS_TENGGAT, teksTenggat } from '@/lib/tasks/tenggat'
+import { LABEL_STATUS_TUGAS } from '@/lib/rapat/papan'
+import { cn } from '@/lib/utils'
 import type { Task, TaskHistory, TaskStatus, TaskComment } from '@/types'
 
 function formatDateTime(dateStr: string) {
@@ -131,21 +130,40 @@ export default async function TaskDetailPage({
         canChangeTaskStatus(session.role, task.status, next, isAssignee, isAssigner)
       )
 
+  const tenggat = teksTenggat(task)
+  const barisTenggat = task.due_date && (
+    <span className={tenggat ? KELAS_TENGGAT[tenggat.tone] : undefined}>
+      {tenggat && tenggat.tone !== 'muted' ? `${tenggat.text}, ` : ''}{formatDate(task.due_date)}
+    </span>
+  )
+  const status = (
+    <span className="flex flex-wrap items-center gap-x-2">
+      <TaskStatusBadge status={task.status} />
+      {task.status === 'problem' && task.problem_type && <span>{TASK_PROBLEM_LABELS[task.problem_type]}</span>}
+    </span>
+  )
+
   return (
     <div className="flex min-h-full flex-col">
       <DashboardHeader
         displayName={session.displayName}
         role={session.role}
         title={task.title}
-        breadcrumbs={[{ label: 'Task', href: '/tasks' }, { label: task.title }]}
+        breadcrumbs={[{ label: 'Tugas', href: '/tasks' }, { label: task.title }]}
+        showBack
         ownH1
       />
-      <div className="flex-1 bg-muted/50 dark:bg-background">
-      <div className="p-4 md:p-6 max-w-3xl space-y-5">
-        <div className="flex items-center justify-between gap-2 flex-wrap -mb-1">
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/tasks"><ArrowLeft className="h-4 w-4 mr-1" />Kembali</Link>
-          </Button>
+      {/* Ruang bawah di HP: bilah aksinya melayang di sana. */}
+      <div className={cn('mx-auto w-full max-w-6xl space-y-5 p-4 md:p-8', allowedNextStatuses.length > 0 && 'max-md:pb-24')}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0 max-w-3xl">
+            <h1 className="text-balance break-words font-heading text-3xl leading-tight">{task.title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {task.assigned_by === task.assigned_to
+                ? <>Tugas pribadi {task.assignee?.display_name}</>
+                : <>Dari {task.assigner?.display_name}{task.assigner && ` (${ROLE_LABELS[task.assigner.role]})`} untuk {task.assignee?.display_name}{task.assignee && ` (${ROLE_LABELS[task.assignee.role]})`}</>}
+            </p>
+          </div>
           <TaskRowActions
             taskId={id}
             title={task.title}
@@ -157,132 +175,64 @@ export default async function TaskDetailPage({
         </div>
 
         {isDeleted && (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4">
-            <p className="text-sm font-medium text-destructive">Tugas ini sudah dihapus.</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              Hanya manajemen yang masih bisa membukanya. Riwayat & diskusinya utuh,
+          <div className="rounded-2xl bg-destructive-wash p-4">
+            <p className="text-sm font-semibold text-destructive">Tugas ini sudah dihapus.</p>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              Hanya manajemen yang masih bisa membukanya. Riwayat dan diskusinya utuh,
               dan tugas dapat dikembalikan ke daftar lewat tombol Pulihkan.
             </p>
           </div>
         )}
 
-        {/* Task header */}
-        <div className="rounded-2xl border bg-card p-5 shadow-sm">
-          <div className="flex flex-wrap gap-2 mb-2">
-            {mayEdit || (isAssigner && !isDeleted)
-              ? <UbahJenis taskId={id} jenis={task.jenis ?? null} />
-              : <JenisBadge jenis={task.jenis} />}
-            <TaskStatusBadge status={task.status} />
-            <TaskPriorityBadge priority={task.priority} />
-            <TaskWeightBadge weight={task.weight} />
-            {task.status === 'problem' && task.problem_type && (
-              <Badge variant="outline" className="text-destructive border-destructive/40">
-                Hambatan: {TASK_PROBLEM_LABELS[task.problem_type]}
-              </Badge>
-            )}
+        {task.return_notes && task.status === 'returned' && (
+          <div className="rounded-2xl bg-warning-wash p-4">
+            <p className="text-[13px] font-semibold text-warning">Yang perlu diperbaiki</p>
+            <p className="mt-1 whitespace-pre-line text-sm">{task.return_notes}</p>
           </div>
-          <h1 className="text-3xl mb-3">{task.title}</h1>
-          {task.description && (
-            <p className="text-sm text-muted-foreground whitespace-pre-line">{task.description}</p>
-          )}
-
-          <div className="flex flex-wrap gap-4 mt-4 text-sm text-muted-foreground">
-            <span>Dari: <strong>{task.assigner?.display_name}</strong> ({task.assigner ? ROLE_LABELS[task.assigner.role] : ''})</span>
-            <span>Kepada: <strong>{task.assignee?.display_name}</strong> ({task.assignee ? ROLE_LABELS[task.assignee.role] : ''})</span>
-          </div>
-
-          {task.due_date && (
-            <div className="flex items-center gap-1.5 mt-2 text-sm">
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-              <span className={new Date(task.due_date) < new Date() && task.status !== 'done' ? 'text-destructive font-medium' : ''}>
-                Deadline: {formatDate(task.due_date)}
-              </span>
-            </div>
-          )}
-
-          {task.start_date && (
-            <div className="flex items-center gap-1.5 mt-2 text-sm text-muted-foreground">
-              <PlayCircle className="h-4 w-4" />
-              <span>Mulai: {formatDate(task.start_date)}</span>
-            </div>
-          )}
-
-          {/* Bilah kemajuan hanya muncul kalau tugas benar-benar dirinci —
-              persentase yang ditebak dari status kanban (lihat taskProgress)
-              tidak layak ditampilkan seakurat angka hasil hitungan. */}
-          {!progress.fromStatus && (
-            <div className="mt-4">
-              <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                <span>Kemajuan rincian</span>
-                <span className="tabular-nums font-medium">{progress.percent}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary transition-[width]"
-                  style={{ width: `${progress.percent}%` }}
-                />
-              </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {progress.done} dari {progress.total} langkah selesai
-                {' · '}rentang {shortDate(range.start)} – {shortDate(range.end)}
-              </p>
-            </div>
-          )}
-
-          {task.return_notes && task.status === 'returned' && (
-            <div className="mt-4 p-3 rounded-md bg-destructive/10 border border-destructive/20">
-              <p className="text-xs font-medium text-destructive mb-1">Catatan Pengembalian:</p>
-              <p className="text-sm">{task.return_notes}</p>
-            </div>
-          )}
-        </div>
-
-        <PanelHasil
-          task={task}
-          bolehUbah={!isDeleted && task.status !== 'done' && (isAssignee || session.role === 'kepala_rq')}
-        />
-
-        <SubtaskPanel taskId={id} subtasks={subtasks} canManage={mayManageSubtasks} />
-
-        {!isDeleted && (
-          <DependensiPanel
-            taskId={id}
-            menunggu={menunggu}
-            ditunggu={ditunggu}
-            bisaAtur={mayManageSubtasks}
-            bisaGeser={mayEdit}
-            tabelAda={dependensi.tabelAda}
-          />
         )}
 
-        {/* Garis waktu tugas ini saja. Sengaja dipasang tepat di bawah daftar
-            rincian: itulah tempat orang baru saja mengetik tanggal, dan akibat
-            dari tanggal itu harus terlihat tanpa berpindah halaman. */}
-        <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center gap-2 border-b bg-muted/40 px-5 py-3">
-            <GanttChartSquare className="h-4 w-4 text-muted-foreground" />
-            <h2 className="font-heading text-lg font-medium">Gantt Chart Tugas Ini</h2>
-            <div className="ml-auto flex items-center gap-2">
-              <div className="inline-flex rounded-lg bg-background p-0.5">
-                {GANTT_SCALES.map(sc => (
-                  <Link
-                    key={sc.key}
-                    href={sc.key === 'hari' ? `/tasks/${id}` : `/tasks/${id}?skala=${sc.key}`}
-                    scroll={false}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                      ganttScale === sc.key ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {sc.label}
-                  </Link>
-                ))}
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0 space-y-5">
+            {/* Di HP kolom kanan turun ke bawah, jadi yang paling dicari diulang di sini. */}
+            <Kotak className="lg:hidden">
+              <Keterangan isi={[['Status', status], ['Tenggat', barisTenggat || 'Tanpa tenggat'], ['Prioritas', TASK_PRIORITY_LABELS[task.priority]]]} />
+            </Kotak>
+
+            {task.description && (
+              <Kotak><p className="max-w-[68ch] whitespace-pre-line break-words text-[15px] leading-relaxed">{task.description}</p></Kotak>
+            )}
+
+            <PanelHasil
+              task={task}
+              bolehUbah={!isDeleted && task.status !== 'done' && (isAssignee || session.role === 'kepala_rq')}
+            />
+
+            <SubtaskPanel taskId={id} subtasks={subtasks} canManage={mayManageSubtasks} />
+
+            {/* Tepat di bawah rincian: di sanalah tanggal baru saja diketik, dan
+                akibatnya harus terlihat tanpa berpindah halaman. */}
+            <section className="rounded-2xl border bg-card">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-4">
+                <h2 className="font-heading text-xl font-medium">Garis waktu</h2>
+                <div className="ml-auto flex items-center gap-3">
+                  <div className="inline-flex rounded-lg bg-muted p-0.5" role="group" aria-label="Skala garis waktu">
+                    {GANTT_SCALES.map(sc => (
+                      <Link
+                        key={sc.key}
+                        href={sc.key === 'hari' ? `/tasks/${id}` : `/tasks/${id}?skala=${sc.key}`}
+                        scroll={false}
+                        aria-current={ganttScale === sc.key ? 'true' : undefined}
+                        className={cn('rounded-md px-2.5 py-1 text-xs font-medium transition-colors max-md:py-2',
+                          ganttScale === sc.key ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                      >
+                        {sc.label}
+                      </Link>
+                    ))}
+                  </div>
+                  <Link href="/tasks/gantt" className="text-[13px] font-semibold text-primary hover:underline">Buka Gantt</Link>
+                </div>
               </div>
-              <Button asChild size="sm" variant="ghost" className="h-7">
-                <Link href="/tasks/gantt">Semua tugas saya</Link>
-              </Button>
-            </div>
-          </div>
-          <div className="p-4">
+          <div className="p-5 pt-3">
             <GanttChart
               rows={[{ task, subtasks, range, progress }]}
               scale={ganttScale}
@@ -300,65 +250,91 @@ export default async function TaskDetailPage({
               />
             </div>
           </div>
-        </div>
+            </section>
 
-        {/* Status change actions */}
-        {allowedNextStatuses.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-            <h2 className="font-heading text-lg font-medium border-b bg-muted/40 px-5 py-3">Ubah Status</h2>
-            <div className="p-5 pb-2">
-              {allowedNextStatuses.map(nextStatus => nextStatus === 'submitted' ? (
-                <div key={nextStatus} className="mb-4 rounded-xl border p-4">
-                  <FormHasil task={task} serahkan />
-                </div>
-              ) : (
-                <StatusChangeForm
-                  key={nextStatus}
-                  taskId={id}
-                  nextStatus={nextStatus}
-                  needsNotes={nextStatus === 'returned'}
-                />
-              ))}
-            </div>
+            {!isDeleted && (
+              <DependensiPanel
+                taskId={id}
+                menunggu={menunggu}
+                ditunggu={ditunggu}
+                bisaAtur={mayManageSubtasks}
+                bisaGeser={mayEdit}
+                tabelAda={dependensi.tabelAda}
+              />
+            )}
+
+            <Kotak>
+              <TaskComments
+                taskId={id}
+                taskTitle={task.title}
+                comments={comments}
+                currentUserId={session.userId}
+                isModerator={session.role === 'kepala_rq'}
+                participants={participants}
+              />
+            </Kotak>
           </div>
-        )}
 
-        {/* History */}
-        <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-          <h2 className="font-heading text-lg font-medium border-b bg-muted/40 px-5 py-3">Riwayat</h2>
-          <div className="space-y-3 p-5">
-            {history.map(h => (
-              <div key={h.id} className="flex gap-3">
-                <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground mt-2 shrink-0" />
-                <div>
-                  <p className="text-sm">
-                    <strong>{h.changer?.display_name}</strong>{' '}
-                    <HistoryVerb entry={h} />
-                  </p>
-                  {h.notes && <p className="mt-0.5 whitespace-pre-line break-words text-xs text-muted-foreground">{h.notes}</p>}
-                  <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                    <Clock className="h-3 w-3" />{formatDateTime(h.created_at)}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+          <aside className="min-w-0 space-y-5">
+            {allowedNextStatuses.length > 0 && (
+              <Kotak judul="Langkah berikutnya" className="border-primary/60 max-lg:hidden">
+                <div className="mb-3">{status}</div>
+                <LangkahTugas key={task.status} task={task} pilihan={allowedNextStatuses} />
+              </Kotak>
+            )}
 
-        {/* Diskusi / Komentar */}
-        <div className="rounded-2xl border bg-card p-5 shadow-sm">
-          <TaskComments
-            taskId={id}
-            taskTitle={task.title}
-            comments={comments}
-            currentUserId={session.userId}
-            isModerator={session.role === 'kepala_rq'}
-            participants={participants}
-          />
+            <Kotak judul="Keterangan">
+              <Keterangan isi={[
+                ...(allowedNextStatuses.length === 0 ? [['Status', status] as [string, React.ReactNode]] : []),
+                ['Tenggat', barisTenggat || 'Tanpa tenggat'],
+                ...(task.start_date ? [['Mulai', formatDate(task.start_date)] as [string, React.ReactNode]] : []),
+                ['Jenis', mayEdit || (isAssigner && !isDeleted)
+                  ? <UbahJenis key="jenis" taskId={id} jenis={task.jenis ?? null} />
+                  : <span key="jenis" className="inline-flex items-center gap-1.5"><TitikJenis jenis={task.jenis} />{labelJenis(task.jenis)}</span>],
+                ['Prioritas', TASK_PRIORITY_LABELS[task.priority]],
+                ['Bobot', TASK_WEIGHT_LABELS[task.weight]],
+              ]} />
+            </Kotak>
+
+            <Kotak judul="Riwayat">
+              {history.length === 0 && <p className="text-sm text-muted-foreground">Belum ada perubahan tercatat.</p>}
+              <ol className="space-y-3.5">
+                {history.map(h => (
+                  <li key={h.id}>
+                    <p className="text-sm leading-snug"><span className="font-medium">{h.changer?.display_name}</span> <HistoryVerb entry={h} /></p>
+                    {h.notes && <p className="mt-0.5 whitespace-pre-line break-words text-[13px] text-muted-foreground">{h.notes}</p>}
+                    <p className="mt-0.5 text-xs text-muted-foreground">{formatDateTime(h.created_at)}</p>
+                  </li>
+                ))}
+              </ol>
+            </Kotak>
+          </aside>
         </div>
       </div>
-      </div>
+      {allowedNextStatuses.length > 0 && <BilahLangkah key={`hp-${task.status}`} task={task} pilihan={allowedNextStatuses} />}
     </div>
+  )
+}
+
+function Kotak({ judul, className, children }: { judul?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <section className={cn('min-w-0 rounded-2xl border bg-card p-5', className)}>
+      {judul && <h2 className="mb-3 font-heading text-xl font-medium leading-tight">{judul}</h2>}
+      {children}
+    </section>
+  )
+}
+
+function Keterangan({ isi }: { isi: [string, React.ReactNode][] }) {
+  return (
+    <dl className="grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2.5 text-sm">
+      {isi.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-muted-foreground">{k}</dt>
+          <dd className="min-w-0 font-medium">{v}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -384,53 +360,7 @@ function HistoryVerb({ entry }: { entry: TaskHistory }) {
     case 'dependency_removed':
       return <>melepas tugas lain yang menunggu tugas ini</>
     default:
-      if (!entry.old_status) return <>membuat task</>
-      return (
-        <>
-          mengubah status dari <Badge variant="outline" className="text-xs">{entry.old_status}</Badge>
-          {' '}ke <Badge variant="outline" className="text-xs">{entry.new_status}</Badge>
-        </>
-      )
+      if (!entry.old_status) return <>membuat tugas</>
+      return <>mengubah status dari {LABEL_STATUS_TUGAS[entry.old_status].toLowerCase()} ke {LABEL_STATUS_TUGAS[entry.new_status].toLowerCase()}</>
   }
-}
-
-function StatusChangeForm({ taskId, nextStatus, needsNotes }: {
-  taskId: string
-  nextStatus: TaskStatus
-  needsNotes: boolean
-}) {
-  const STATUS_LABELS: Record<TaskStatus, string> = {
-    todo: 'Kembalikan ke To Do',
-    in_progress: nextStatus === 'in_progress' ? 'Mulai Kerjakan' : 'Kerjakan Ulang',
-    problem: 'Tandai Bermasalah',
-    submitted: 'Kirim untuk Review',
-    done: 'Verifikasi Selesai ✓',
-    returned: 'Kembalikan (Perlu Revisi)',
-  }
-
-  return (
-    <form action={updateTaskStatusFromFormAction} className="mb-3">
-      <input type="hidden" name="task_id" value={taskId} />
-      <input type="hidden" name="new_status" value={nextStatus} />
-      {needsNotes && (
-        <div className="space-y-1.5 mb-3">
-          <Label htmlFor={`notes-${nextStatus}`}>Catatan Pengembalian</Label>
-          <Textarea
-            id={`notes-${nextStatus}`}
-            name="notes"
-            rows={2}
-            placeholder="Jelaskan apa yang perlu direvisi..."
-            required={nextStatus === 'returned'}
-          />
-        </div>
-      )}
-      <Button
-        type="submit"
-        size="sm"
-        variant={nextStatus === 'done' ? 'default' : nextStatus === 'returned' ? 'destructive' : 'outline'}
-      >
-        {STATUS_LABELS[nextStatus]}
-      </Button>
-    </form>
-  )
 }

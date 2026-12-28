@@ -243,13 +243,6 @@ export async function updateTaskProblemAction(
 }
 
 // Form-compatible wrapper for status updates (reads from FormData)
-export async function updateTaskStatusFromFormAction(formData: FormData) {
-  const taskId = formData.get('task_id') as string
-  const newStatus = formData.get('new_status') as string
-  const notes = (formData.get('notes') as string) || undefined
-  await updateTaskStatusAction(taskId, newStatus, notes)
-}
-
 export async function deleteTaskFromFormAction(formData: FormData) {
   await deleteTaskAction(formData.get('task_id') as string)
 }

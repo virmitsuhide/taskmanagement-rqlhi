@@ -1,19 +1,18 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { getSession } from '@/lib/auth/session'
-import { canAssignAnyTask, canViewAnalytics, canViewTasks, ROLE_LABELS } from '@/lib/auth/permissions'
+import { canAssignAnyTask, canViewTasks } from '@/lib/auth/permissions'
 import { createServerClient } from '@/lib/supabase/server'
-import { getGanttPeople } from '@/lib/data/gantt'
 import { getCompletedTasksByWeek, type CompletedWeek } from '@/lib/data/tasks-extra'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
 import { NewTaskMenu } from '@/components/tasks/NewTaskMenu'
-import { GanttNavMenu } from '@/components/tasks/GanttNavMenu'
-import { Button } from '@/components/ui/button'
-import { CheckSquare, CheckCircle2, BarChart3, LayoutGrid } from 'lucide-react'
+import { NavTugas } from '@/components/tasks/NavTugas'
+import { CheckSquare, CheckCircle2 } from 'lucide-react'
 import { SearchInput } from '@/components/ui/search-input'
 import { Pagination } from '@/components/ui/pagination'
 import { cn } from '@/lib/utils'
-import { TaskRow, daysUntil } from './TaskRow'
+import { daysUntil } from '@/lib/tasks/tenggat'
+import { TaskRow } from './TaskRow'
 import type { Task, TaskStatus } from '@/types'
 import { tanggalWIB } from '@/lib/rq/ujian'
 
@@ -32,7 +31,7 @@ type Origin = 'pribadi_pendek' | 'pribadi_panjang' | 'follow_up' | 'penugasan'
 const ORIGIN_LABELS: Record<Origin, string> = {
   pribadi_pendek: 'Pribadi · jangka pendek',
   pribadi_panjang: 'Pribadi · jangka panjang',
-  follow_up: 'Dari follow up rapat',
+  follow_up: 'Dari tindak lanjut rapat',
   penugasan: 'Dari penugasan atasan/rekan',
 }
 
@@ -134,10 +133,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
   const totalDelegated = delegatedCountRes.count ?? 0
   const overdueCount = overdueRes.count ?? 0
   const showDelegated = canAssignAnyTask(session.role)
-  const [ganttPeople, completedWeeks] = await Promise.all([
-    getGanttPeople(session),
-    getCompletedTasksByWeek(session.userId),
-  ])
+  const completedWeeks = await getCompletedTasksByWeek(session.userId)
 
   // ── Asal tugas (untuk kartu samping & baris keterangan) ────────
   const origins: Record<Origin, number> = { pribadi_pendek: 0, pribadi_panjang: 0, follow_up: 0, penugasan: 0 }
@@ -145,7 +141,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
 
   function sourceLine(t: Task): string {
     const o = bucketOf(t, session!.userId)
-    if (o === 'follow_up') return t.assigner && t.assigned_by !== session!.userId ? `Follow up rapat · dari ${t.assigner.display_name}` : 'Follow up rapat'
+    if (o === 'follow_up') return t.assigner && t.assigned_by !== session!.userId ? `Tindak lanjut rapat · dari ${t.assigner.display_name}` : 'Tindak lanjut rapat'
     if (o === 'penugasan') return t.assigner ? `Penugasan ${t.assigner.display_name}` : 'Penugasan atasan/rekan'
     return ORIGIN_LABELS[o]
   }
@@ -174,40 +170,22 @@ export default async function TasksPage({ searchParams }: PageProps) {
   return (
     <div className="flex min-h-full flex-col">
       <DashboardHeader displayName={session.displayName} role={session.role} title="Tugas" ownH1 />
-      <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-8">
+      <div className="mx-auto w-full max-w-7xl space-y-5 p-4 md:p-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-warm">Kolaborasi · tugas saya</p>
-            <h1 className="mt-1 max-w-3xl font-heading text-3xl leading-tight md:text-[34px]">
-              {totalActive === 0 ? (
-                <>Tidak ada tugas aktif — <i>saatnya beristirahat sejenak.</i></>
-              ) : (
-                <>
-                  {totalActive} tugas aktif
-                  {(overdueCount > 0 || (!query && activeTab === 'active' && deadline.soon.length > 0)) && (
-                    <> — <i>
-                      {overdueCount > 0 && `${overdueCount} lewat tenggat`}
-                      {overdueCount > 0 && !query && activeTab === 'active' && deadline.soon.length > 0 && ', '}
-                      {!query && activeTab === 'active' && deadline.soon.length > 0 && `${deadline.soon.length} jatuh tempo hari ini & besok`}.
-                    </i></>
-                  )}
-                </>
-              )}
-            </h1>
+            <h1 className="font-heading text-3xl leading-tight">Tugas saya</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {totalActive === 0 ? 'Tidak ada tugas aktif' : [
+                `${totalActive} tugas aktif`,
+                overdueCount > 0 && `${overdueCount} lewat tenggat`,
+                !query && activeTab === 'active' && deadline.soon.length > 0 && `${deadline.soon.length} jatuh tempo hari ini atau besok`,
+              ].filter(Boolean).join(', ')}
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link href="/tasks/board"><LayoutGrid className="mr-1 h-4 w-4" />Papan</Link>
-            </Button>
-            {canViewAnalytics(session.role) && (
-              <Button asChild size="sm" variant="outline">
-                <Link href="/tasks/analitik"><BarChart3 className="mr-1 h-4 w-4" />Analitik</Link>
-              </Button>
-            )}
-            <GanttNavMenu people={ganttPeople} selfLabel={ROLE_LABELS[session.role]} />
-            <NewTaskMenu canDelegate={canAssignAnyTask(session.role)} />
-          </div>
+          <NewTaskMenu canDelegate={canAssignAnyTask(session.role)} />
         </div>
+
+        <NavTugas aktif="daftar" role={session.role} />
 
         <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
           <section className="flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-card p-4 md:px-[22px] md:py-[18px] lg:col-span-8">
@@ -231,7 +209,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
 
             {activeTab === 'active' ? (
               activeTasks.length === 0 ? (
-                <EmptyState icon={<CheckCircle2 className="h-8 w-8" />} title={query ? 'Tidak ada tugas aktif yang cocok' : 'Tidak ada tugas aktif'} subtitle={query ? 'Coba kata kunci lain.' : 'Saatnya beristirahat sejenak ☕'} />
+                <EmptyState icon={<CheckCircle2 className="h-8 w-8" />} title={query ? 'Tidak ada tugas aktif yang cocok' : 'Tidak ada tugas aktif'} subtitle={query ? 'Coba kata kunci lain.' : 'Tugas baru akan muncul di sini.'} />
               ) : (
                 <div className="flex flex-col gap-4">
                   <DeadlineGroup title="Lewat tenggat" tone="danger" tasks={deadline.overdue} sourceLine={sourceLine} />
@@ -241,7 +219,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
                     <details className="group/later" open={nearCount === 0}>
                       <summary className="flex cursor-pointer list-none flex-col [&::-webkit-details-marker]:hidden">
                         <GroupHeading title="Nanti" count={deadline.later.length} />
-                        <span className="pl-9 pt-2 text-[12.5px] font-semibold text-primary group-open/later:hidden">
+                        <span className="pt-2 text-[13px] font-semibold text-primary group-open/later:hidden">
                           Tampilkan {deadline.later.length} tugas berikutnya &amp; tanpa tenggat
                         </span>
                       </summary>
@@ -256,7 +234,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
               <EmptyState
                 icon={<CheckSquare className="h-8 w-8" />}
                 title={activeTab === 'delegated' ? 'Belum ada tugas yang Anda delegasikan' : 'Belum ada tugas selesai'}
-                subtitle={activeTab === 'delegated' ? "Klik 'Buat Tugas' → Delegasikan" : 'Mulai kerjakan tugas Anda'}
+                subtitle={activeTab === 'delegated' ? "Klik 'Buat Tugas' lalu Delegasikan Tugas" : 'Mulai kerjakan tugas Anda'}
               />
             ) : (
               <>
@@ -321,7 +299,7 @@ export default async function TasksPage({ searchParams }: PageProps) {
 function GroupHeading({ title, count, tone }: { title: string; count: number; tone?: 'danger' | 'warm' }) {
   return (
     <div className="flex items-center gap-2 pb-1">
-      <span className={cn('text-[11.5px] font-bold uppercase tracking-[0.08em]',
+      <span className={cn('text-[13px] font-semibold',
         tone === 'danger' ? 'text-destructive' : tone === 'warm' ? 'text-accent-warm' : 'text-muted-foreground')}>
         {title}
       </span>

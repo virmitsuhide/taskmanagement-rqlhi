@@ -1186,21 +1186,21 @@ export function canManagePengurus(role: UserRole): boolean {
 }
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
-  high:   'High',
-  middle: 'Middle',
-  low:    'Low',
+  high:   'Mendesak',
+  middle: 'Sedang',
+  low:    'Rendah',
 }
 
 export const TASK_WEIGHT_LABELS: Record<TaskWeight, string> = {
-  easy:   'Easy',
-  medium: 'Medium',
-  hard:   'Hard',
+  easy:   'Ringan',
+  medium: 'Sedang',
+  hard:   'Berat',
 }
 
 export const TASK_PROBLEM_LABELS: Record<TaskProblemType, string> = {
-  bottleneck: 'Bottleneck',
-  blocked:    'Blocked',
-  wip_limit:  'WIP Limit',
+  bottleneck: 'Menumpuk di satu titik',
+  blocked:    'Terhalang pihak lain',
+  wip_limit:  'Terlalu banyak tugas',
   others:     'Lainnya',
 }
 
@@ -1210,7 +1210,7 @@ export const AGENDA_TAG_LABELS: Record<AgendaTag, string> = {
   perlu_diskusi: 'Perlu Diskusi Lanjut',
   tindak_lanjut: 'Tindak Lanjut',
   tugas:         'Tugas',
-  approval:      'Approval',
+  approval:      'Perlu Persetujuan',
   informasi_bph: 'Informasi dari BPH',
   bahas_bph:     'Sampaikan ke BPH',
 }

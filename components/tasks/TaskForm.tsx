@@ -78,13 +78,13 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
       </fieldset>
 
       <div className="space-y-1.5">
-        <Label htmlFor="title">Judul Task</Label>
+        <Label htmlFor="title">Judul</Label>
         <Input
           id="title"
           name="title"
           defaultValue={defaults?.title ?? ''}
           required
-          placeholder="Deskripsi singkat task..."
+          placeholder="Apa yang harus dikerjakan"
         />
       </div>
 
@@ -95,7 +95,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
           name="description"
           defaultValue={defaults?.description}
           rows={3}
-          placeholder="Detail lebih lanjut tentang task ini..."
+          placeholder="Penjelasan, bila perlu"
         />
       </div>
 
@@ -108,7 +108,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
         </div>
       ) : (
         <div className="space-y-1.5">
-          <Label htmlFor="assigned_to">Didelegasikan Kepada</Label>
+          <Label htmlFor="assigned_to">Didelegasikan kepada</Label>
           <Select name="assigned_to" required defaultValue={defaults?.assignedTo}>
             <SelectTrigger>
               <SelectValue placeholder="Pilih penerima tugas" />
@@ -126,9 +126,9 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
 
       {personalMode?.horizon && (
         <div className="space-y-1.5">
-          <Label>Horizon</Label>
+          <Label>Jangka waktu</Label>
           <div className="px-3 py-2 rounded-md bg-muted text-sm">
-            {personalMode.horizon === 'panjang' ? 'Jangka Panjang' : '⚡ Jangka Pendek'}
+            {personalMode.horizon === 'panjang' ? 'Jangka panjang' : 'Jangka pendek'}
           </div>
         </div>
       )}
@@ -157,7 +157,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="weight">Bobot Tugas</Label>
+          <Label htmlFor="weight">Bobot</Label>
           <Select name="weight" defaultValue="medium">
             <SelectTrigger id="weight" className="w-full">
               <SelectValue />
@@ -175,7 +175,7 @@ export function TaskForm({ assignableUsers, defaults, personalMode }: Props) {
           <p className="text-[11px] text-muted-foreground">Awal batang di Gantt. Kosong = tanggal dibuat.</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="due_date">Deadline (opsional)</Label>
+          <Label htmlFor="due_date">Tenggat (opsional)</Label>
           <Input id="due_date" name="due_date" type="date" defaultValue={defaults?.dueDate} />
         </div>
           </div>

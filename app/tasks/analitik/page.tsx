@@ -5,6 +5,7 @@ import { getTugasTim } from '@/lib/data/analitik-tim'
 import { tanggalWIB } from '@/lib/rq/ujian'
 import { bacaRentang, hitungAnalitik } from '@/lib/tasks/analitik'
 import { DashboardHeader } from '@/components/layout/DashboardHeader'
+import { NavTugas } from '@/components/tasks/NavTugas'
 import { AnalitikTimView } from '@/components/tasks/AnalitikTimView'
 import type { UserRole } from '@/types'
 
@@ -38,6 +39,7 @@ export default async function AnalitikTimPage({ searchParams }: {
         breadcrumbs={[{ label: 'Tugas', href: '/tasks' }, { label: 'Analitik Tim' }]}
       />
       <div className="mx-auto w-full max-w-7xl p-4 md:p-8">
+        <NavTugas aktif="analitik" role={session.role} className="mb-5" />
         <AnalitikTimView
           data={hitungAnalitik(tugas.filter(t => idJabatan.has(t.userId)), hariIni, rentang)}
           pemegang={pemegang}

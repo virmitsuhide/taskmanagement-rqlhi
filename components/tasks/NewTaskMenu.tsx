@@ -34,7 +34,7 @@ export function NewTaskMenu({ canDelegate }: { canDelegate: boolean }) {
             <Zap className="h-4 w-4 mt-0.5 text-info" />
             <div>
               <div className="font-medium">Tugas Pribadi · Jangka Pendek</div>
-              <div className="text-[11px] text-muted-foreground">Untuk diri sendiri, deadline dekat</div>
+              <div className="text-[11px] text-muted-foreground">Untuk diri sendiri, tenggatnya dekat</div>
             </div>
           </Link>
           <Link
